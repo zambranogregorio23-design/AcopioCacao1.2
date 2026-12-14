@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcopioCacao - Panel del Propietario</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white font-sans min-h-screen">
+
+    <!-- Barra de navegación -->
+    <nav class="bg-gray-800 p-4 flex justify-between items-center shadow-md border-b border-gray-700 sticky top-0 z-40">
+        <h1 class="text-xl font-bold text-yellow-400">👑 Panel del Propietario</h1>
+        <button id="btnLogout" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm font-semibold transition">Cerrar Sesión</button>
+    </nav>
+
+    <div class="p-4 md:p-6 max-w-6xl mx-auto mt-4 pb-20">
+        
+        <div id="accesoDenegado" class="hidden bg-red-900 border border-red-700 text-red-200 p-6 rounded-xl text-center">
+            <h2 class="text-xl font-bold mb-2">Acceso Restringido</h2>
+            <p>Esta zona es solo para el propietario del sistema.</p>
+        </div>
+
+        <div id="panelContenido" class="hidden">
+            <h2 class="text-2xl font-bold mb-6 text-white">Resumen del Negocio</h2>
+            
+            <!-- Tarjetas de Métricas -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg">
+                    <p class="text-gray-400 text-sm mb-2">Centros de Acopio</p>
+                    <p class="text-3xl font-bold text-green-400" id="totalCentros">0</p>
+                </div>
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg">
+                    <p class="text-gray-400 text-sm mb-2">Usuarios Totales</p>
+                    <p class="text-3xl font-bold text-blue-400" id="totalUsuarios">0</p>
+                </div>
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg">
+                    <p class="text-gray-400 text-sm mb-2">Solicitudes de Demo</p>
+                    <p class="text-3xl font-bold text-yellow-400" id="totalSolicitudes">0</p>
+                </div>
+            </div>
+
+            <!-- Solicitudes de Demo -->
+            <div class="bg-gray-800 rounded-xl shadow-lg p-6 mb-8 border border-gray-700">
+                <h3 class="text-xl font-bold mb-4 text-white">📩 Solicitudes de Demostración</h3>
+                <div id="contenedorSolicitudes" class="overflow-x-auto">
+                    <p class="text-center text-gray-400">Cargando solicitudes...</p>
+                </div>
+            </div>
+
+            <!-- Clientes (Centros) -->
+            <div class="bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-700">
+                <h3 class="text-xl font-bold mb-4 text-white">🏢 Centros Registrados</h3>
+                <div id="contenedorCentros" class="overflow-x-auto">
+                    <p class="text-center text-gray-400">Cargando centros...</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
+
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        async function verificarPropietario() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) { window.location.href = 'index.html'; return; }
+
+            // Verificamos si el usuario actual es administrador
+            const { data: perfil, error } = await supabaseClient
+                .from('perfiles')
+                .select('rol')
+                .eq('id', session.user.id)
+                .single();
+
+            if (error || !perfil || perfil.rol !== 'administrador') {
+                document.getElementById('accesoDenegado').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('panelContenido').classList.remove('hidden');
+            cargarMetricasPropietario();
+            cargarSolicitudes();
+            cargarCentros();
+        }
+
+        async function cargarMetricasPropietario() {
+            // Contar centros
+            const { count: countCentros } = await supabaseClient.from('centros').select('*', { count: 'exact', head: true });
+            document.getElementById('totalCentros').textContent = countCentros || 0;
+
+            // Contar usuarios (perfiles)
+            const { count: countUsuarios } = await supabaseClient.from('perfiles').select('*', { count: 'exact', head: true });
+            document.getElementById('totalUsuarios').textContent = countUsuarios || 0;
+
+            // Contar solicitudes
+            const { count: countSolicitudes } = await supabaseClient.from('solicitudes_demo').select('*', { count: 'exact', head: true });
+            document.getElementById('totalSolicitudes').textContent = countSolicitudes || 0;
+        }
+
+        async function cargarSolicitudes() {
+            const contenedor = document.getElementById('contenedorSolicitudes');
+            const { data: solicitudes, error } = await supabaseClient
+                .from('solicitudes_demo')
+                .select('*')
+                .order('creado_en', { ascending: false });
+
+            if (error) {
+                contenedor.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`;
+                return;
+            }
+            if (solicitudes.length === 0) {
+                contenedor.innerHTML = `<p class="text-gray-400 text-center">No hay solicitudes de demostración aún.</p>`;
+                return;
+            }
+
+            let html = `<table class="min-w-full divide-y divide-gray-700"><thead><tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Nombre</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Centro</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Email</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Teléfono</th>
+            </tr></thead><tbody class="divide-y divide-gray-700">`;
+
+            solicitudes.forEach(sol => {
+                html += `<tr class="hover:bg-gray-750 transition">
+                    <td class="px-4 py-3 whitespace-nowrap text-sm">${sol.nombre}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm">${sol.centro_nombre}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-green-400">${sol.email}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm">${sol.telefono}</td>
+                </tr>`;
+            });
+            html += `</tbody></table>`;
+            contenedor.innerHTML = html;
+        }
+
+        async function cargarCentros() {
+            const contenedor = document.getElementById('contenedorCentros');
+            const { data: centros, error } = await supabaseClient
+                .from('centros')
+                .select('*')
+                .order('creado_en', { ascending: false });
+
+            if (error) {
+                contenedor.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`;
+                return;
+            }
+            if (centros.length === 0) {
+                contenedor.innerHTML = `<p class="text-gray-400 text-center">No hay centros registrados.</p>`;
+                return;
+            }
+
+            let html = `<table class="min-w-full divide-y divide-gray-700"><thead><tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Nombre del Centro</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">ID</th>
+            </tr></thead><tbody class="divide-y divide-gray-700">`;
+
+            centros.forEach(c => {
+                html += `<tr class="hover:bg-gray-750 transition">
+                    <td class="px-4 py-3 whitespace-nowrap text-sm">${c.nombre}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${c.id}</td>
+                </tr>`;
+            });
+            html += `</tbody></table>`;
+            contenedor.innerHTML = html;
+        }
+
+        document.getElementById('btnLogout').addEventListener('click', async () => {
+            await supabaseClient.auth.signOut();
+            window.location.href = 'index.html';
+        });
+
+        verificarPropietario();
+    </script>
+</body>
+</html>
