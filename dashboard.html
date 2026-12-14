@@ -92,7 +92,7 @@
             </div>
         </section>
 
-        <!-- ================= COMPRAR (FASE 8) ================= -->
+        <!-- ================= COMPRAR ================= -->
         <section id="seccionComprar" class="hidden space-y-3">
             <div class="card">
                 <h2 class="text-base font-bold mb-3">Comprar</h2>
@@ -500,7 +500,7 @@
             });
         }
 
-        // --- COMPRAR (FASE 8) ---
+        // --- COMPRAR ---
         async function cargarBuscadorAgricultores() {
             const { data, error } = await supabaseClient.from('agricultores').select('*').order('nombre');
             if (error) return;
@@ -512,7 +512,6 @@
 
         function actualizarUnidadPorProducto() {
             const prod = productoSeleccionado.toLowerCase();
-            // Cacao y café/pimienta -> Libras; Maracuyá -> Kilos
             if (prod.includes('maracuyá') || prod.includes('maracuya')) {
                 unidadSeleccionada = 'kg';
                 document.getElementById('btnUnidadKg').classList.add('active');
@@ -594,9 +593,7 @@
 
             const excedente = parseFloat(document.getElementById('itemExcedente').value || 0);
 
-            // Peso neto en la unidad seleccionada
             const pesoNetoUnidad = pesoBruto * (1 - descuentoPct / 100);
-            // Si la unidad es lb, convertir a kg para guardar/calcular bono (1 lb = 0.453592 kg)
             const pesoNetoKg = unidadSeleccionada === 'lb' ? pesoNetoUnidad * 0.453592 : pesoNetoUnidad;
             const subtotal = pesoNetoUnidad * precioUnidad;
             const esCacaoSeco = productoSeleccionado.toLowerCase().includes('cacao seco');
@@ -678,15 +675,19 @@
             let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n------------------------------\nNo.         ${ticketId}\nFecha       ${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}\n------------------------------\nAgricultor  ${agricultorSeleccionado.nombre}\nCedula      ${agricultorSeleccionado.cedula}\nCod. finca  ${codigoFinca}\n------------------------------\n`;
 
             itemsFactura.forEach(it => {
+                const u = it.unidad;
                 ticketTexto += `${it.producto.toUpperCase()}\n`;
-                ticketTexto += `  Peso bruto       ${it.pesoBruto.toFixed(2)} ${it.unidad}\n`;
+                ticketTexto += `  Peso bruto       ${it.pesoBruto.toFixed(2)} ${u}\n`;
                 if (it.pesadas.length > 1) {
-                    ticketTexto += `  Pesadas: ${it.pesadas.map(p => p.toFixed(0)).join(' + ')} ${it.unidad}\n`;
+                    ticketTexto += `  Pesadas: ${it.pesadas.map(p => p.toFixed(0)).join(' + ')} ${u}\n`;
                 }
-                if (it.descuentoPct > 0) ticketTexto += `  Desc. directo ${it.descuentoPct}% Hum   -${(it.pesoBruto - it.pesoNetoUnidad).toFixed(2)} ${it.unidad}\n`;
-                ticketTexto += `  Peso neto        ${it.pesoNetoUnidad.toFixed(2)} ${it.unidad}\n`;
-                if (it.excedente > 0) ticketTexto += `  Excedente conv.  ${it.excedente.toFixed(2)} ${it.unidad}\n`;
-                ticketTexto += `  Precio por ${it.unidad === 'lb' ? 'libra' : 'kilo'}  $${it.precioUnidad.toFixed(2)}\n`;
+                if (it.descuentoPct > 0) {
+                    const descUnidad = it.pesoBruto - it.pesoNetoUnidad;
+                    ticketTexto += `  Desc. directo ${it.descuentoPct}% Hum   -${descUnidad.toFixed(2)} ${u}\n`;
+                }
+                ticketTexto += `  Peso neto        ${it.pesoNetoUnidad.toFixed(2)} ${u}\n`;
+                if (it.excedente > 0) ticketTexto += `  Excedente conv.  ${it.excedente.toFixed(2)} ${u}\n`;
+                ticketTexto += `  Precio por ${u === 'lb' ? 'libra' : 'kilo'}  $${it.precioUnidad.toFixed(2)}\n`;
                 ticketTexto += `  Subtotal         $${it.subtotal.toFixed(2)}\n`;
                 ticketTexto += `------------------------------\n`;
             });
