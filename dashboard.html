@@ -92,7 +92,7 @@
             </div>
         </section>
 
-        <!-- ================= COMPRAR (FASE 9) ================= -->
+        <!-- ================= COMPRAR (FASE 10) ================= -->
         <section id="seccionComprar" class="hidden space-y-3">
             <div class="card">
                 <h2 class="text-base font-bold mb-3">Comprar</h2>
@@ -122,7 +122,7 @@
 
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Ítem de la factura</h3>
-                <label>Peso</label>
+                <label>Peso (<span id="lblUnidadPeso">kg</span>)</label>
                 <div class="flex space-x-2 mb-2">
                     <input type="number" step="0.01" id="itemPeso" placeholder="0.00" class="w-32">
                     <button type="button" class="btn-outline px-3 py-2 text-xs font-semibold whitespace-nowrap flex-1" onclick="alertaSoloApp('Balanza Bluetooth')">Balanza Bluetooth</button>
@@ -130,29 +130,34 @@
                 <button type="button" id="btnAgregarPesada" class="btn-outline w-full py-2.5 text-sm mb-2">+ Agregar pesada (mismo ítem y humedad)</button>
                 <p class="text-xs text-gray-500 mb-2" id="pesadasAcumuladas"></p>
                 <label>Descuento directo % (opcional)</label>
-                <input type="number" step="0.01" id="itemDescuento" placeholder="Ej: 25" class="mb-2">
-                <label>Precio base por quintal (100 lb) ($)</label>
-                <input type="number" step="0.01" id="itemPrecioQuintal" placeholder="100.00" class="mb-2" oninput="sugerirPrecioUnidad()">
-                <label>Precio por <span id="lblPrecioUnidad">libra</span> ($)</label>
-                <input type="number" step="0.01" id="itemPrecio" placeholder="0.00" class="mb-3">
-                <label>Bono por quintal ($)</label>
-                <input type="number" step="0.01" id="itemBonoQuintal" placeholder="3.17" class="mb-3">
-                <label>Excedente conv. (opcional)</label>
-                <input type="number" step="0.01" id="itemExcedente" placeholder="0.00" class="mb-3">
-                <button type="button" id="btnAgregarItem" class="btn-primary w-full py-2.5">Agregar ítem a la factura</button>
+                <input type="number" step="0.01" id="itemDescuento" placeholder="Ej: 2" class="mb-2">
+                <label>Precio por <span id="lblPrecioUnidad">kg</span> (escriba solo números: 250 = $2.50)</label>
+                <input type="number" step="1" id="itemPrecio" placeholder="Ej: 250 = $2.50" class="mb-1">
+                <p class="text-xs text-gray-500 mb-2" id="precioBaseTexto">Precio base: $0.00</p>
+                <label>Precio del excedente por kg (opcional, escriba solo los números)</label>
+                <input type="number" step="1" id="itemExcedente" placeholder="Ej: 180 = $1.80" class="mb-3">
+                <button type="button" id="btnAgregarItem" class="btn-primary w-full py-2.5">+ Agregar ítem a la factura</button>
             </div>
 
             <div class="card">
-                <h3 class="text-base font-bold mb-2">Ítems de la factura</h3>
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-base font-bold">Ítems de la factura</h3>
+                    <span class="text-xs text-gray-500">Ítems: <span id="contadorItems">0</span></span>
+                </div>
                 <div id="listaItems" class="space-y-2 text-sm mb-3"><p class="text-gray-400">Sin ítems aún.</p></div>
-                <div class="grid grid-cols-2 gap-2 mb-3">
-                    <div><label>Con factura</label><select id="compraConFactura"><option value="true">Sí</option><option value="false">No</option></select></div>
-                    <div><label>Método de pago</label><select id="compraMetodo"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mixto">Mixto</option></select></div>
+                <label>Documento</label>
+                <div class="grid grid-cols-2 gap-2 mb-3" id="gridDocumento">
+                    <button type="button" id="btnConFactura" class="prod-btn active">Con factura</button>
+                    <button type="button" id="btnSinFactura" class="prod-btn">Sin factura</button>
                 </div>
-                <div class="grid grid-cols-2 gap-2 mb-3">
-                    <div><label>Retención (%)</label><input type="number" step="0.01" id="compraRetencion" value="10"></div>
-                    <div><label>Código de finca</label><input type="text" id="compraFinca" placeholder="001"></div>
+                <label>Forma de pago (sobre el neto)</label>
+                <div class="grid grid-cols-3 gap-2 mb-3" id="gridPago">
+                    <button type="button" id="btnPagoEfectivo" class="prod-btn active">Efectivo</button>
+                    <button type="button" id="btnPagoTransferencia" class="prod-btn">Transferencia</button>
+                    <button type="button" id="btnPagoMixto" class="prod-btn">Mixto</button>
                 </div>
+                <label>Código de finca</label>
+                <input type="text" id="compraFinca" placeholder="001" class="mb-3">
                 <button type="button" id="btnGenerarTicket" class="btn-primary w-full py-2.5">Generar ticket</button>
             </div>
 
@@ -383,6 +388,8 @@
         let itemsFactura = [];
         let ticketActual = null;
         let nombreTicket = 'Centro de acopio';
+        let conFacturaSeleccionado = true;
+        let metodoPagoSeleccionado = 'efectivo';
         let configCargada = false;
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
@@ -435,10 +442,6 @@
                 descuentoHumedadModo = config.descuento_humedad || 'peso';
                 nombreTicket = config.nombre_ticket || 'Centro de acopio';
             }
-            // Autocompletar campos en Comprar al iniciar
-            document.getElementById('itemBonoQuintal').value = bonoPorQuintal;
-            document.getElementById('itemPrecioQuintal').value = precioBaseDefecto;
-            document.getElementById('compraRetencion').value = retencionDefecto;
             configCargada = true;
         }
 
@@ -510,7 +513,7 @@
             });
         }
 
-        // --- COMPRAR (FASE 9) ---
+        // --- COMPRAR (FASE 10) ---
         async function cargarBuscadorAgricultores() {
             const { data, error } = await supabaseClient.from('agricultores').select('*').order('nombre');
             if (error) return;
@@ -518,19 +521,6 @@
             const input = document.getElementById('buscarAgricultor');
             input.addEventListener('input', filtrarAgricultores);
             actualizarUnidadPorProducto();
-            if (configCargada) {
-                document.getElementById('itemBonoQuintal').value = bonoPorQuintal;
-                document.getElementById('itemPrecioQuintal').value = precioBaseDefecto;
-                document.getElementById('compraRetencion').value = retencionDefecto;
-            }
-        }
-
-        function sugerirPrecioUnidad() {
-            const precioQuintal = parseFloat(document.getElementById('itemPrecioQuintal').value || 0);
-            if (precioQuintal > 0 && unidadSeleccionada === 'lb') {
-                // 1 quintal = 100 lb aprox (según APK "quintal de 100 libras")
-                document.getElementById('itemPrecio').value = (precioQuintal / 100).toFixed(2);
-            }
         }
 
         function actualizarUnidadPorProducto() {
@@ -539,14 +529,21 @@
                 unidadSeleccionada = 'kg';
                 document.getElementById('btnUnidadKg').classList.add('active');
                 document.getElementById('btnUnidadLb').classList.remove('active');
-                document.getElementById('lblPrecioUnidad').textContent = 'kilo';
+                document.getElementById('lblPrecioUnidad').textContent = 'kg';
+                document.getElementById('lblUnidadPeso').textContent = 'kg';
             } else {
                 unidadSeleccionada = 'lb';
                 document.getElementById('btnUnidadLb').classList.add('active');
                 document.getElementById('btnUnidadKg').classList.remove('active');
-                document.getElementById('lblPrecioUnidad').textContent = 'libra';
+                document.getElementById('lblPrecioUnidad').textContent = 'kg';
+                document.getElementById('lblUnidadPeso').textContent = 'lb';
             }
-            sugerirPrecioUnidad();
+            // Actualizar precio base si es Cacao seco (lb) y hay precio base
+            if (productoSeleccionado.toLowerCase().includes('cacao seco') && precioBaseDefecto > 0) {
+                document.getElementById('precioBaseTexto').textContent = `Precio base: $${precioBaseDefecto.toFixed(2)}`;
+            } else {
+                document.getElementById('precioBaseTexto').textContent = `Precio base: $0.00`;
+            }
         }
 
         function filtrarAgricultores() {
@@ -587,14 +584,43 @@
             unidadSeleccionada = 'kg';
             document.getElementById('btnUnidadKg').classList.add('active');
             document.getElementById('btnUnidadLb').classList.remove('active');
-            document.getElementById('lblPrecioUnidad').textContent = 'kilo';
+            document.getElementById('lblUnidadPeso').textContent = 'kg';
         });
         document.getElementById('btnUnidadLb').addEventListener('click', () => {
             unidadSeleccionada = 'lb';
             document.getElementById('btnUnidadLb').classList.add('active');
             document.getElementById('btnUnidadKg').classList.remove('active');
-            document.getElementById('lblPrecioUnidad').textContent = 'libra';
-            sugerirPrecioUnidad();
+            document.getElementById('lblUnidadPeso').textContent = 'lb';
+        });
+
+        document.getElementById('btnConFactura').addEventListener('click', () => {
+            conFacturaSeleccionado = true;
+            document.getElementById('btnConFactura').classList.add('active');
+            document.getElementById('btnSinFactura').classList.remove('active');
+        });
+        document.getElementById('btnSinFactura').addEventListener('click', () => {
+            conFacturaSeleccionado = false;
+            document.getElementById('btnSinFactura').classList.add('active');
+            document.getElementById('btnConFactura').classList.remove('active');
+        });
+
+        document.getElementById('btnPagoEfectivo').addEventListener('click', () => {
+            metodoPagoSeleccionado = 'efectivo';
+            document.getElementById('btnPagoEfectivo').classList.add('active');
+            document.getElementById('btnPagoTransferencia').classList.remove('active');
+            document.getElementById('btnPagoMixto').classList.remove('active');
+        });
+        document.getElementById('btnPagoTransferencia').addEventListener('click', () => {
+            metodoPagoSeleccionado = 'transferencia';
+            document.getElementById('btnPagoTransferencia').classList.add('active');
+            document.getElementById('btnPagoEfectivo').classList.remove('active');
+            document.getElementById('btnPagoMixto').classList.remove('active');
+        });
+        document.getElementById('btnPagoMixto').addEventListener('click', () => {
+            metodoPagoSeleccionado = 'mixto';
+            document.getElementById('btnPagoMixto').classList.add('active');
+            document.getElementById('btnPagoEfectivo').classList.remove('active');
+            document.getElementById('btnPagoTransferencia').classList.remove('active');
         });
 
         document.getElementById('btnAgregarPesada').addEventListener('click', () => {
@@ -613,17 +639,18 @@
             if (pesoBruto <= 0) { alert('Ingresa al menos una pesada'); return; }
 
             const descuentoPct = parseFloat(document.getElementById('itemDescuento').value || 0);
-            const precioUnidad = parseFloat(document.getElementById('itemPrecio').value || 0);
+            const precioRaw = parseFloat(document.getElementById('itemPrecio').value || 0);
+            const precioUnidad = precioRaw / 100; // 250 = $2.50
             if (precioUnidad <= 0) { alert('Ingresa un precio válido'); return; }
 
-            const bonoQuintalLocal = parseFloat(document.getElementById('itemBonoQuintal').value || bonoPorQuintal);
-            const excedente = parseFloat(document.getElementById('itemExcedente').value || 0);
+            const excedenteRaw = parseFloat(document.getElementById('itemExcedente').value || 0);
+            const excedente = excedenteRaw / 100; // 180 = $1.80
 
             const pesoNetoUnidad = pesoBruto * (1 - descuentoPct / 100);
             const pesoNetoKg = unidadSeleccionada === 'lb' ? pesoNetoUnidad * 0.453592 : pesoNetoUnidad;
             const subtotal = pesoNetoUnidad * precioUnidad;
             const esCacaoSeco = productoSeleccionado.toLowerCase().includes('cacao seco');
-            const bono = esCacaoSeco ? (pesoNetoKg / kgPorQuintal) * bonoQuintalLocal : 0;
+            const bono = esCacaoSeco ? (pesoNetoKg / kgPorQuintal) * bonoPorQuintal : 0;
 
             itemsFactura.push({
                 producto: productoSeleccionado,
@@ -650,6 +677,7 @@
 
         function renderItemsFactura() {
             const cont = document.getElementById('listaItems');
+            document.getElementById('contadorItems').textContent = itemsFactura.length;
             if (!itemsFactura.length) { cont.innerHTML = '<p class="text-gray-400">Sin ítems aún.</p>'; return; }
             cont.innerHTML = itemsFactura.map((it, idx) => `
                 <div class="border border-gray-200 rounded-lg p-2 flex justify-between items-center text-sm">
@@ -675,11 +703,10 @@
 
             const total = itemsFactura.reduce((a, it) => a + it.subtotal, 0);
             const bonoAcumulado = itemsFactura.reduce((a, it) => a + it.bono, 0);
-            const conFactura = document.getElementById('compraConFactura').value === 'true';
-            const metodo = document.getElementById('compraMetodo').value;
+            const conFactura = conFacturaSeleccionado;
+            const metodo = metodoPagoSeleccionado;
             const codigoFinca = document.getElementById('compraFinca').value || agricultorSeleccionado.codigo_finca || '';
-            let retencionPct = parseFloat(document.getElementById('compraRetencion').value || 0);
-            if (!conFactura) retencionPct = 0;
+            let retencionPct = conFactura ? retencionDefecto : 0;
             const retencion = total * (retencionPct / 100);
             const neto = total - retencion;
             const efectivo = metodo === 'efectivo' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
@@ -1185,10 +1212,7 @@
                 precioBaseDefecto = payload.precio_base;
                 descuentoHumedadModo = payload.descuento_humedad;
                 nombreTicket = payload.nombre_ticket;
-                // Actualizar campos de Comprar
-                document.getElementById('itemBonoQuintal').value = bonoPorQuintal;
-                document.getElementById('itemPrecioQuintal').value = precioBaseDefecto;
-                document.getElementById('compraRetencion').value = retencionDefecto;
+                actualizarUnidadPorProducto();
             }
             btn.textContent = 'Guardar ajustes'; btn.disabled = false;
         });
