@@ -7,35 +7,30 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f3; color: #1f2937; }
-        .verde-oliva { background-color: #4d7c2a; }
         .verde-oliva-text { color: #4d7c2a; }
         .card { background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
         .tab-active { background-color: #4d7c2a; color: white; border-radius: 10px; }
         .tab-inactive { background-color: white; color: #374151; border: 1px solid #e5e7eb; border-radius: 10px; }
         .btn-primary { background-color: #4d7c2a; color: white; border-radius: 10px; font-weight: 600; }
-        input, select { background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 12px; width: 100%; }
-        label { font-size: 13px; color: #6b7280; display: block; margin-bottom: 4px; }
-        /* Arreglo de cabecera para móvil */
-        @media (max-width: 640px) {
-            .header-title { font-size: 1.3rem !important; line-height: 1.1; }
-            .header-balance { display: none; }
-        }
+        .btn-outline { background-color: white; border: 1px solid #d1d5db; border-radius: 10px; color: #374151; }
+        input, select { background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 12px; width: 100%; font-size: 14px; }
+        label { font-size: 12px; color: #6b7280; display: block; margin-bottom: 4px; font-weight: 500; }
     </style>
 </head>
 <body class="min-h-screen pb-10">
 
-    <!-- Header corregido y responsive -->
-    <header class="bg-white border-b border-gray-200 px-3 py-2.5 flex items-center justify-between sticky top-0 z-40">
+    <!-- Header corregido -->
+    <header class="bg-white border-b border-gray-200 px-3 py-2 flex items-center justify-between sticky top-0 z-40">
         <div class="flex items-center space-x-2 min-w-0">
-            <img src="logo.png" alt="AcopioCacao" class="w-10 h-10 rounded-lg object-contain border border-gray-200 flex-shrink-0" onerror="this.style.display='none'">
+            <img src="logo.png" alt="Logo" class="w-10 h-10 rounded-lg object-contain border border-gray-200 flex-shrink-0" onerror="this.style.display='none'">
             <div class="min-w-0">
-                <h1 class="text-xl font-bold verde-oliva-text header-title truncate">AcopioCacao</h1>
-                <p class="text-xs text-gray-500 truncate">Centro de acopio</p>
+                <h1 class="text-base font-bold verde-oliva-text truncate">AcopioCacao</h1>
+                <p class="text-[10px] text-gray-500 truncate">Centro de acopio</p>
             </div>
         </div>
         <div class="flex items-center space-x-2 flex-shrink-0">
-            <span class="text-xs text-gray-500 header-balance whitespace-nowrap">Balanza: manual</span>
-            <button id="btnLogout" class="btn-outline px-3 py-1.5 text-xs font-semibold whitespace-nowrap">Salir</button>
+            <span class="text-[10px] text-gray-500 hidden sm:inline">Balanza: manual</span>
+            <button id="btnLogout" class="btn-outline px-2.5 py-1 text-[11px] font-semibold">Salir</button>
         </div>
     </header>
 
@@ -59,7 +54,7 @@
         <section id="seccionControl" class="space-y-3">
             <div class="card">
                 <h2 class="text-base font-bold mb-0.5">Centro de control ACOPIOCACAO</h2>
-                <p class="text-xs text-gray-500 mb-3">Datos de este dispositivo</p>
+                <p class="text-xs text-gray-500 mb-3">Datos actualizados</p>
                 <div class="grid grid-cols-2 gap-3 text-sm">
                     <div><p class="text-xs text-gray-500">Total de productores</p><p class="text-lg font-bold" id="ctrlTotalProd">0</p></div>
                     <div><p class="text-xs text-gray-500">Productores activos</p><p class="text-lg font-bold" id="ctrlActivos">0</p></div>
@@ -75,7 +70,7 @@
             </div>
         </section>
 
-        <!-- ================= COMPRAR (NUEVO) ================= -->
+        <!-- ================= COMPRAR ================= -->
         <section id="seccionComprar" class="hidden space-y-3">
             <div class="card">
                 <h2 class="text-base font-bold mb-3">Nueva Compra / Factura</h2>
@@ -217,6 +212,7 @@
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
+
         function mostrarTab(nombre) {
             tabs.forEach(t => {
                 const sec = document.getElementById('seccion' + t);
@@ -229,13 +225,13 @@
             const tabActiva = document.getElementById('tab' + nombre);
             if (tabActiva) tabActiva.className = 'px-3 py-1.5 text-xs font-semibold tab-active';
 
-            // Cargar datos según pestaña
             if (nombre === 'Control') cargarControl();
             if (nombre === 'Comprar') cargarSelectAgricultores();
             if (nombre === 'Agricultores') cargarAgricultores();
             if (nombre === 'Facturas') cargarFacturas();
             if (nombre === 'Caja') cargarCaja();
         }
+
         tabs.forEach(t => {
             const tb = document.getElementById('tab' + t);
             if (tb) tb.addEventListener('click', () => mostrarTab(t));
@@ -319,7 +315,6 @@
 
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
 
-            // 1. Insertar factura
             const { error: errFac } = await supabaseClient.from('facturas').insert([{
                 id: facturaId,
                 agricultor_id: agricultorId,
@@ -341,7 +336,6 @@
                 return;
             }
 
-            // 2. Insertar ítem de compra
             const { error: errItem } = await supabaseClient.from('compra_items').insert([{
                 factura_id: facturaId,
                 producto: producto,
@@ -367,6 +361,7 @@
         // --- AGRICULTORES ---
         async function cargarAgricultores() {
             const cont = document.getElementById('contenedorAgricultores');
+            cont.innerHTML = `<p class="text-gray-400 text-center">Cargando...</p>`;
             const { data, error } = await supabaseClient.from('agricultores').select('*');
             if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
             if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay agricultores registrados.</p>`; return; }
