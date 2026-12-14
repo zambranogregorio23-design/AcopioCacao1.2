@@ -690,9 +690,9 @@
             renderItemsFactura();
         };
 
-        // --- FUNCIÓN DE ALINEACIÓN DE TICKET ---
+        // --- FUNCIÓN DE ALINEACIÓN DE TICKET (ancho 35) ---
         function lineaTicket(label, value) {
-            const anchoTotal = 30;
+            const anchoTotal = 35;
             const valor = String(value);
             const espacio = Math.max(1, anchoTotal - label.length - valor.length);
             return label + ' '.repeat(espacio) + valor;
@@ -730,14 +730,14 @@
             const fmt = (n) => n.toFixed(2).replace('.', ',');
             const l = lineaTicket;
 
-            let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n------------------------------\n`;
+            let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n-----------------------------------\n`;
             ticketTexto += l('No.', ticketId) + '\n';
             ticketTexto += l('Fecha', `${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}`) + '\n';
-            ticketTexto += `------------------------------\n`;
+            ticketTexto += `-----------------------------------\n`;
             ticketTexto += l('Agricultor', agricultorSeleccionado.nombre) + '\n';
             ticketTexto += l('Cedula', agricultorSeleccionado.cedula) + '\n';
             ticketTexto += l('Cod. finca', codigoFinca) + '\n';
-            ticketTexto += `------------------------------\n`;
+            ticketTexto += `-----------------------------------\n`;
 
             itemsFactura.forEach(it => {
                 const u = it.unidad;
@@ -754,7 +754,7 @@
                 if (it.excedente > 0) ticketTexto += l('  Excedente conv.', `${it.excedente.toFixed(2)} ${u}`) + '\n';
                 ticketTexto += l(`  Precio por ${u === 'lb' ? 'libra' : 'kilo'}`, `$${fmt(it.precioUnidad)}`) + '\n';
                 ticketTexto += l('  Subtotal', `$${fmt(it.subtotal)}`) + '\n';
-                ticketTexto += `------------------------------\n`;
+                ticketTexto += `-----------------------------------\n`;
             });
 
             ticketTexto += l('Total', `$${fmt(total)}`) + '\n';
@@ -829,7 +829,9 @@
             }
 
             for (const it of t.items) {
+                const itemId = 'ITM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8);
                 const { error: errItem } = await supabaseClient.from('compra_items').insert([{
+                    id: itemId,
                     factura_id: t.id, producto: it.producto, unidad: it.unidad,
                     pesadas: it.pesadas, peso_bruto: it.pesoBruto, peso_neto: it.pesoNetoKg,
                     descuento_pct: it.descuentoPct, humedad: it.descuentoPct,
