@@ -50,14 +50,44 @@
 
         <!-- ================= SECCIÓN CIERRES DE CAJA ================= -->
         <div id="seccionCierres">
-            <h2 class="text-2xl font-bold mb-4 text-white">Cierres de Caja</h2>
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-white">Cierres de Caja</h2>
+                <button id="btnNuevoCierre" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg text-sm transition">
+                    + Nuevo Cierre
+                </button>
+            </div>
+
+            <!-- Formulario Nuevo Cierre (Oculto por defecto) -->
+            <div id="formCierreContainer" class="bg-gray-800 rounded-xl shadow-lg p-6 mb-6 border border-gray-700 hidden">
+                <h3 class="text-lg font-bold mb-4 text-white">Registrar Nuevo Cierre</h3>
+                <form id="formCierre" class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Fecha</label>
+                        <input type="date" id="fechaCierre" required class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Efectivo Inicial ($)</label>
+                        <input type="number" step="0.01" id="efectivoInicial" placeholder="0.00" required class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Efectivo Contado ($)</label>
+                        <input type="number" step="0.01" id="efectivoContado" placeholder="0.00" required class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                    </div>
+                    <div class="flex space-x-3">
+                        <button type="submit" id="btnGuardarCierre" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition">Guardar Cierre</button>
+                        <button type="button" id="btnCancelarCierre" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
+                    </div>
+                </form>
+                <p id="mensajeCierre" class="text-center mt-4 text-sm hidden"></p>
+            </div>
+
             <div id="contenedorCierres">
                 <p class="text-center text-gray-400 mt-4">Cargando cierres...</p>
             </div>
         </div>
     </div>
 
-    <!-- Modal Detalle Factura -->
+    <!-- Modal Detalle -->
     <div id="modalDetalle" class="fixed inset-0 bg-black bg-opacity-70 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-gray-800 rounded-xl shadow-2xl w-full max-w-md border border-gray-600 overflow-hidden flex flex-col max-h-[90vh]">
             <div class="bg-gray-900 p-4 flex justify-between items-center border-b border-gray-700">
@@ -94,11 +124,8 @@
         };
 
         function mostrarSeccion(seccionActiva) {
-            // Ocultar todas las secciones
             Object.values(secciones).forEach(s => s.classList.add('hidden'));
             secciones[seccionActiva].classList.remove('hidden');
-
-            // Estilos de pestañas
             Object.entries(tabs).forEach(([key, tab]) => {
                 if (key === seccionActiva.replace('seccion', 'tab')) {
                     tab.className = 'py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium';
@@ -106,8 +133,6 @@
                     tab.className = 'py-3 px-4 text-gray-400 hover:text-white font-medium';
                 }
             });
-
-            // Cargar datos según corresponda
             if (seccionActiva === 'seccionAgricultores') cargarAgricultores();
             if (seccionActiva === 'seccionFacturas') cargarFacturas();
             if (seccionActiva === 'seccionCierres') cargarCierres();
@@ -120,7 +145,7 @@
         async function verificarSesion() {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session) { window.location.href = 'index.html'; return; }
-            mostrarSeccion('seccionCierres'); // Iniciamos en Cierres
+            mostrarSeccion('seccionCierres');
         }
 
         // --- AGRICULTORES ---
@@ -226,19 +251,85 @@
             contenedor.innerHTML = html;
         }
 
+        // --- MOSTRAR/OCULTAR FORMULARIO NUEVO CIERRE ---
+        const formCierreContainer = document.getElementById('formCierreContainer');
+        const btnNuevoCierre = document.getElementById('btnNuevoCierre');
+        const btnCancelarCierre = document.getElementById('btnCancelarCierre');
+        const fechaCierre = document.getElementById('fechaCierre');
+
+        // Establecer la fecha de hoy por defecto
+        fechaCierre.value = new Date().toISOString().split('T')[0];
+
+        btnNuevoCierre.addEventListener('click', () => {
+            formCierreContainer.classList.remove('hidden');
+            btnNuevoCierre.classList.add('hidden');
+        });
+
+        btnCancelarCierre.addEventListener('click', () => {
+            formCierreContainer.classList.add('hidden');
+            btnNuevoCierre.classList.remove('hidden');
+            document.getElementById('formCierre').reset();
+            fechaCierre.value = new Date().toISOString().split('T')[0];
+        });
+
+        // --- GUARDAR NUEVO CIERRE ---
+        document.getElementById('formCierre').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btnGuardarCierre = document.getElementById('btnGuardarCierre');
+            const mensajeCierre = document.getElementById('mensajeCierre');
+
+            const fecha = fechaCierre.value;
+            const efectivoInicial = parseFloat(document.getElementById('efectivoInicial').value);
+            const efectivoContado = parseFloat(document.getElementById('efectivoContado').value);
+
+            btnGuardarCierre.textContent = 'Guardando...';
+            btnGuardarCierre.disabled = true;
+            mensajeCierre.classList.add('hidden');
+
+            // Obtenemos el usuario actual para creado_por (opcional si ya hay default)
+            const { data: { user } } = await supabaseClient.auth.getUser();
+
+            const { error } = await supabaseClient
+                .from('cierres_caja')
+                .insert([{
+                    fecha: fecha,
+                    efectivo_inicial: efectivoInicial,
+                    efectivo_contado: efectivoContado,
+                    creado_por: user?.id
+                }]);
+
+            if (error) {
+                mensajeCierre.textContent = 'Error: ' + error.message;
+                mensajeCierre.className = 'text-center mt-4 text-sm text-red-500';
+            } else {
+                mensajeCierre.textContent = '¡Cierre registrado con éxito!';
+                mensajeCierre.className = 'text-center mt-4 text-sm text-green-400';
+                document.getElementById('formCierre').reset();
+                fechaCierre.value = new Date().toISOString().split('T')[0];
+                
+                // Ocultar el formulario y mostrar lista actualizada
+                setTimeout(() => {
+                    formCierreContainer.classList.add('hidden');
+                    btnNuevoCierre.classList.remove('hidden');
+                    mensajeCierre.classList.add('hidden');
+                }, 1500);
+                cargarCierres();
+            }
+            btnGuardarCierre.textContent = 'Guardar Cierre';
+            btnGuardarCierre.disabled = false;
+        });
+
         // --- MODAL FACTURA ---
         async function abrirModalFactura(idFactura) {
             const modalDetalle = document.getElementById('modalDetalle');
             const modalTitulo = document.getElementById('modalTitulo');
             const modalContenido = document.getElementById('modalContenido');
-            const modalTotal = document.getElementById('modalTotal');
 
             modalDetalle.classList.remove('hidden');
             modalTitulo.textContent = `Factura #${idFactura}`;
             modalContenido.innerHTML = `<p class="text-center text-gray-400">Buscando items...</p>`;
 
             const { data: items, error } = await supabaseClient.from('compra_items').select('*').eq('factura_id', idFactura);
-
             if (error) { modalContenido.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
             if (items.length === 0) { modalContenido.innerHTML = `<p class="text-gray-400 text-center">No hay detalles registrados.</p>`; return; }
 
@@ -293,7 +384,6 @@
             modalTotal.textContent = `$${contado.toFixed(2)}`;
         }
 
-        // Cerrar Modal
         document.getElementById('btnCerrarModal').addEventListener('click', () => document.getElementById('modalDetalle').classList.add('hidden'));
         document.getElementById('modalDetalle').addEventListener('click', (e) => { if (e.target.id === 'modalDetalle') e.target.classList.add('hidden'); });
 
@@ -315,7 +405,6 @@
             btnGuardar.textContent = 'Guardar Agricultor'; btnGuardar.disabled = false;
         });
 
-        // Logout
         document.getElementById('btnLogout').addEventListener('click', async () => {
             await supabaseClient.auth.signOut(); window.location.href = 'index.html';
         });
