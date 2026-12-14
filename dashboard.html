@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AcopioCacao</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f3; color: #1f2937; }
         .verde-oliva-text { color: #4d7c2a; }
@@ -15,11 +16,13 @@
         .btn-outline { background-color: white; border: 1px solid #d1d5db; border-radius: 10px; color: #374151; }
         input, select { background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 12px; width: 100%; font-size: 14px; }
         label { font-size: 12px; color: #6b7280; display: block; margin-bottom: 4px; font-weight: 500; }
+        .periodo-btn { flex: 1; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; }
+        .periodo-active { background-color: #4d7c2a; color: white; }
+        .periodo-inactive { background-color: white; border: 1px solid #d1d5db; color: #374151; }
     </style>
 </head>
 <body class="min-h-screen pb-10">
 
-    <!-- Header corregido -->
     <header class="bg-white border-b border-gray-200 px-3 py-2 flex items-center justify-between sticky top-0 z-40">
         <div class="flex items-center space-x-2 min-w-0">
             <img src="logo.png" alt="Logo" class="w-10 h-10 rounded-lg object-contain border border-gray-200 flex-shrink-0" onerror="this.style.display='none'">
@@ -34,7 +37,6 @@
         </div>
     </header>
 
-    <!-- Pestañas -->
     <nav class="bg-white border-b border-gray-200 px-2 py-2 overflow-x-auto sticky top-[56px] z-30">
         <div class="flex space-x-1.5 min-w-max">
             <button id="tabControl" class="px-3 py-1.5 text-xs font-semibold tab-active">Control</button>
@@ -75,47 +77,16 @@
             <div class="card">
                 <h2 class="text-base font-bold mb-3">Nueva Compra / Factura</h2>
                 <form id="formCompra" class="space-y-3">
-                    <div>
-                        <label>Agricultor</label>
-                        <select id="compraAgricultor" required>
-                            <option value="">Selecciona un agricultor...</option>
-                        </select>
+                    <div><label>Agricultor</label><select id="compraAgricultor" required><option value="">Selecciona un agricultor...</option></select></div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label>Producto</label><select id="compraProducto"><option>Cacao en grano seco</option><option>Cacao húmedo</option><option>Cacao fermentado</option></select></div>
+                        <div><label>Peso bruto (kg)</label><input type="number" step="0.01" id="compraPesoBruto" required></div>
+                        <div><label>Peso neto (kg)</label><input type="number" step="0.01" id="compraPesoNeto" required></div>
+                        <div><label>Precio unitario ($/kg)</label><input type="number" step="0.01" id="compraPrecio" required></div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label>Producto</label>
-                            <select id="compraProducto">
-                                <option value="Cacao en grano seco">Cacao en grano seco</option>
-                                <option value="Cacao húmedo">Cacao húmedo</option>
-                                <option value="Cacao fermentado">Cacao fermentado</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label>Peso bruto (kg)</label>
-                            <input type="number" step="0.01" id="compraPesoBruto" required>
-                        </div>
-                        <div>
-                            <label>Peso neto (kg)</label>
-                            <input type="number" step="0.01" id="compraPesoNeto" required>
-                        </div>
-                        <div>
-                            <label>Precio unitario ($/kg)</label>
-                            <input type="number" step="0.01" id="compraPrecio" required>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label>Retención (%)</label>
-                            <input type="number" step="0.01" id="compraRetencion" value="10">
-                        </div>
-                        <div>
-                            <label>Método de pago</label>
-                            <select id="compraMetodo">
-                                <option value="efectivo">Efectivo</option>
-                                <option value="transferencia">Transferencia</option>
-                                <option value="mixto">Mixto</option>
-                            </select>
-                        </div>
+                        <div><label>Retención (%)</label><input type="number" step="0.01" id="compraRetencion" value="10"></div>
+                        <div><label>Método de pago</label><select id="compraMetodo"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mixto">Mixto</option></select></div>
                     </div>
                     <div class="bg-gray-50 p-3 rounded-lg flex justify-between items-center border border-gray-200">
                         <span class="text-sm font-medium text-gray-600">Total calculado:</span>
@@ -152,29 +123,66 @@
 
         <!-- ================= CAJA ================= -->
         <section id="seccionCaja" class="hidden space-y-3">
+            <div class="flex space-x-2">
+                <button id="cajaDiario" class="periodo-btn periodo-active">Diario</button>
+                <button id="cajaSemanal" class="periodo-btn periodo-inactive">Semanal</button>
+                <button id="cajaMensual" class="periodo-btn periodo-inactive">Mensual</button>
+            </div>
+
             <div class="card grid grid-cols-2 gap-3 text-sm">
-                <div><p class="text-xs text-gray-500">Compras brutas</p><p class="text-lg font-bold">$0,00</p></div>
-                <div><p class="text-xs text-gray-500">Retenciones</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Compras brutas</p><p class="text-lg font-bold" id="cajaBrutas">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Retenciones</p><p class="text-lg font-bold" id="cajaRetenciones">$0,00</p></div>
                 <div><p class="text-xs text-gray-500">Neto pagado</p><p class="text-xl font-bold verde-oliva-text" id="cajaNeto">$0,00</p></div>
-                <div><p class="text-xs text-gray-500">Bonos generados</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Bonos generados</p><p class="text-lg font-bold" id="cajaBonos">$0,00</p></div>
                 <div><p class="text-xs text-gray-500">Efectivo</p><p class="text-lg font-bold" id="cajaEfectivo">$0,00</p></div>
                 <div><p class="text-xs text-gray-500">Transferencia</p><p class="text-lg font-bold" id="cajaTransferencia">$0,00</p></div>
             </div>
-            <div class="card">
+
+            <div class="card" id="cardCuadre">
                 <h3 class="text-base font-bold mb-3">Cuadre de caja de hoy</h3>
                 <label>Efectivo inicial</label>
                 <input type="number" step="0.01" id="efectivoInicial" class="mb-3">
                 <label>Efectivo contado al cierre</label>
                 <input type="number" step="0.01" id="efectivoContado" class="mb-3">
+                <div class="flex justify-between text-sm mb-3"><span class="text-gray-500">Efectivo esperado</span><span id="efectivoEsperado">$0,00</span></div>
+                <div class="flex justify-between text-sm mb-3"><span class="text-gray-500">Diferencia</span><span id="diferenciaCierre">—</span></div>
                 <button id="btnGuardarCierre" class="btn-primary w-full py-2.5">Guardar cierre</button>
+            </div>
+
+            <div class="card">
+                <h3 class="text-base font-bold mb-3">Transferencias del período</h3>
+                <div class="space-y-1 text-sm">
+                    <p class="flex items-center"><span class="w-3 h-3 rounded-full bg-green-500 mr-2"></span> Realizadas: <span id="transRealizadas" class="ml-2 font-semibold">0 · $0,00</span></p>
+                    <p class="flex items-center"><span class="w-3 h-3 rounded-full bg-yellow-500 mr-2"></span> Pendientes: <span id="transPendientes" class="ml-2 font-semibold">0 · $0,00</span></p>
+                    <p class="flex items-center"><span class="w-3 h-3 rounded-full bg-red-500 mr-2"></span> Sin realizar: <span id="transSinRealizar" class="ml-2 font-semibold">0 · $0,00</span></p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="text-base font-bold mb-3">Tendencia del neto pagado</h3>
+                <canvas id="graficoTendencia" height="120"></canvas>
             </div>
         </section>
 
         <!-- ================= ALERTAS ================= -->
         <section id="seccionAlertas" class="hidden space-y-3">
             <div class="card">
-                <h2 class="text-base font-bold mb-2">Notificaciones</h2>
-                <p class="text-sm text-gray-500">Sin notificaciones.</p>
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-base font-bold">Notificaciones</h2>
+                    <button id="btnMarcarLeidas" class="btn-outline px-3 py-1.5 text-xs">Marcar todas como leídas</button>
+                </div>
+                <p class="text-sm text-gray-500" id="textoNotificaciones">Sin notificaciones.</p>
+            </div>
+            <div class="card">
+                <h3 class="text-base font-bold mb-3">Qué notificaciones recibir</h3>
+                <div class="space-y-2 text-sm">
+                    <label class="flex justify-between items-center py-2 border-b"><span>Compras de cacao</span><input type="checkbox" id="alertaCompras" checked class="w-5 h-5"></label>
+                    <label class="flex justify-between items-center py-2 border-b"><span>Facturas anuladas</span><input type="checkbox" id="alertaAnuladas" checked class="w-5 h-5"></label>
+                    <label class="flex justify-between items-center py-2 border-b"><span>Metas alcanzadas</span><input type="checkbox" id="alertaMetas" checked class="w-5 h-5"></label>
+                    <label class="flex justify-between items-center py-2 border-b"><span>Cupo anual superado</span><input type="checkbox" id="alertaCupo" checked class="w-5 h-5"></label>
+                    <label class="flex justify-between items-center py-2"><span>Cambios en agricultores</span><input type="checkbox" id="alertaCambios" checked class="w-5 h-5"></label>
+                </div>
+                <p class="text-xs text-gray-500 mt-4">Las notificaciones push en Android requieren un servidor y Firebase. Todavía no están incluidas; estas se ven dentro de la app.</p>
             </div>
         </section>
 
@@ -182,17 +190,23 @@
         <section id="seccionAsistente" class="hidden space-y-3">
             <div class="card">
                 <h2 class="text-base font-bold mb-1">ACOPIOCACAO AI · Asistente</h2>
-                <p class="text-xs text-gray-500 mb-4">Solo consulta: no paga, no borra, no cambia precios.</p>
-                <input type="text" placeholder="Ej: ¿cuánto cacao hemos comprado hoy?" class="mb-3">
-                <button class="btn-primary w-full py-2.5">Preguntar</button>
+                <p class="text-xs text-gray-500 mb-4">Responde con los datos de este dispositivo. Solo consulta: no paga, no borra, no cambia precios.</p>
+                <input type="text" id="preguntaAsistente" placeholder="Ej: ¿cuánto cacao hemos comprado hoy?" class="mb-3">
+                <button id="btnPreguntar" class="btn-primary w-full py-2.5">Preguntar</button>
+                <div class="grid grid-cols-2 gap-2 mt-4">
+                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Cuánto cacao hemos comprado hoy?')">¿Cuánto cacao hemos comprado hoy?</button>
+                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Cuánto ingresó hoy?')">¿Cuánto ingresó hoy?</button>
+                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Cuál es la meta del mes?')">¿Cuál es la meta del mes?</button>
+                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Qué agricultores han entregado más?')">¿Qué agricultores han entregado más?</button>
+                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Cómo registro una compra?')">¿Cómo registro una compra?</button>
+                </div>
+                <div class="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200 text-sm text-gray-700 min-h-[60px]" id="respuestaAsistente">Escribe una pregunta.</div>
             </div>
         </section>
 
         <!-- ================= AJUSTES ================= -->
         <section id="seccionAjustes" class="hidden space-y-3">
-            <div class="card">
-                <p class="text-sm text-gray-500">Versión de la app: 1.3</p>
-            </div>
+            <div class="card"><p class="text-sm text-gray-500">Versión de la app: 1.3</p></div>
             <div class="card">
                 <h2 class="text-base font-bold mb-2">Nube (Supabase)</h2>
                 <p class="text-xs text-gray-500 mb-3">Los datos se guardan en la nube automáticamente.</p>
@@ -210,6 +224,9 @@
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
         const { createClient } = supabase;
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let periodoCaja = 'diario';
+        let graficoTendencia = null;
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
 
@@ -230,6 +247,7 @@
             if (nombre === 'Agricultores') cargarAgricultores();
             if (nombre === 'Facturas') cargarFacturas();
             if (nombre === 'Caja') cargarCaja();
+            if (nombre === 'Alertas') cargarAlertas();
         }
 
         tabs.forEach(t => {
@@ -266,6 +284,17 @@
             let ingMes = 0;
             (facturasMes || []).forEach(f => { ingMes += parseFloat(f.total || 0); });
             document.getElementById('ctrlIngresosMes').textContent = `$${ingMes.toFixed(2)}`;
+
+            // Quintales (suponiendo 45.36 kg por quintal)
+            const { data: itemsHoy } = await supabaseClient.from('compra_items').select('peso_neto, facturas!inner(fecha)').gte('facturas.fecha', hoy + 'T00:00:00');
+            let qqHoy = 0;
+            (itemsHoy || []).forEach(i => { qqHoy += parseFloat(i.peso_neto || 0) / 45.36; });
+            document.getElementById('ctrlQqHoy').textContent = qqHoy.toFixed(2);
+
+            const { data: itemsMes } = await supabaseClient.from('compra_items').select('peso_neto, facturas!inner(fecha)').gte('facturas.fecha', inicioMes);
+            let qqMes = 0;
+            (itemsMes || []).forEach(i => { qqMes += parseFloat(i.peso_neto || 0) / 45.36; });
+            document.getElementById('ctrlQqMes').textContent = qqMes.toFixed(2);
         }
 
         // --- COMPRAR ---
@@ -389,18 +418,101 @@
         }
 
         // --- CAJA ---
+        document.getElementById('cajaDiario').addEventListener('click', () => { periodoCaja = 'diario'; actualizarBotonesPeriodo(); cargarCaja(); });
+        document.getElementById('cajaSemanal').addEventListener('click', () => { periodoCaja = 'semanal'; actualizarBotonesPeriodo(); cargarCaja(); });
+        document.getElementById('cajaMensual').addEventListener('click', () => { periodoCaja = 'mensual'; actualizarBotonesPeriodo(); cargarCaja(); });
+
+        function actualizarBotonesPeriodo() {
+            ['Diario','Semanal','Mensual'].forEach(p => {
+                const btn = document.getElementById('caja' + p);
+                btn.className = 'periodo-btn ' + (periodoCaja === p.toLowerCase() ? 'periodo-active' : 'periodo-inactive');
+            });
+            document.getElementById('cardCuadre').classList.toggle('hidden', periodoCaja !== 'diario');
+        }
+
+        function rangoFechas(periodo) {
+            const hoy = new Date();
+            let inicio = new Date();
+            if (periodo === 'semanal') inicio.setDate(hoy.getDate() - 7);
+            if (periodo === 'mensual') inicio.setDate(1);
+            return { inicio: inicio.toISOString(), fin: hoy.toISOString() };
+        }
+
         async function cargarCaja() {
-            const hoy = new Date().toISOString().split('T')[0];
-            const { data } = await supabaseClient.from('facturas').select('neto, efectivo, transferencia').gte('fecha', hoy + 'T00:00:00').lte('fecha', hoy + 'T23:59:59');
-            let neto = 0, ef = 0, tr = 0;
+            const { inicio, fin } = rangoFechas(periodoCaja);
+            const { data } = await supabaseClient.from('facturas').select('neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha').gte('fecha', inicio).lte('fecha', fin);
+
+            let brutas = 0, ret = 0, neto = 0, ef = 0, tr = 0;
+            let transR = {c:0,m:0}, transP = {c:0,m:0}, transS = {c:0,m:0};
+
             (data || []).forEach(f => {
+                brutas += parseFloat(f.total || 0);
+                ret += parseFloat(f.retencion || 0);
                 neto += parseFloat(f.neto || 0);
                 ef += parseFloat(f.efectivo || 0);
                 tr += parseFloat(f.transferencia || 0);
+                if (parseFloat(f.transferencia || 0) > 0) {
+                    const est = f.estado_transferencia || 'pendiente';
+                    if (est === 'realizada') { transR.c++; transR.m += parseFloat(f.transferencia); }
+                    else if (est === 'pendiente') { transP.c++; transP.m += parseFloat(f.transferencia); }
+                    else { transS.c++; transS.m += parseFloat(f.transferencia); }
+                }
             });
+
+            document.getElementById('cajaBrutas').textContent = `$${brutas.toFixed(2)}`;
+            document.getElementById('cajaRetenciones').textContent = `$${ret.toFixed(2)}`;
             document.getElementById('cajaNeto').textContent = `$${neto.toFixed(2)}`;
             document.getElementById('cajaEfectivo').textContent = `$${ef.toFixed(2)}`;
             document.getElementById('cajaTransferencia').textContent = `$${tr.toFixed(2)}`;
+
+            document.getElementById('transRealizadas').textContent = `${transR.c} · $${transR.m.toFixed(2)}`;
+            document.getElementById('transPendientes').textContent = `${transP.c} · $${transP.m.toFixed(2)}`;
+            document.getElementById('transSinRealizar').textContent = `${transS.c} · $${transS.m.toFixed(2)}`;
+
+            // Cuadre del día
+            if (periodoCaja === 'diario') {
+                const efInicial = parseFloat(document.getElementById('efectivoInicial').value || 0);
+                const efEsperado = efInicial + ef;
+                document.getElementById('efectivoEsperado').textContent = `$${efEsperado.toFixed(2)}`;
+            }
+
+            // Gráfico de tendencia
+            dibujarGraficoTendencia(data || []);
+        }
+
+        function dibujarGraficoTendencia(facturas) {
+            const canvas = document.getElementById('graficoTendencia');
+            if (!canvas) return;
+            if (graficoTendencia) graficoTendencia.destroy();
+
+            const agrupado = {};
+            facturas.forEach(f => {
+                const d = new Date(f.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+                agrupado[d] = (agrupado[d] || 0) + parseFloat(f.neto || 0);
+            });
+            const labels = Object.keys(agrupado).sort();
+            const valores = labels.map(l => agrupado[l]);
+
+            graficoTendencia = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Neto pagado ($)',
+                        data: valores,
+                        borderColor: '#4d7c2a',
+                        backgroundColor: 'rgba(77, 124, 42, 0.15)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v } } }
+                }
+            });
         }
 
         document.getElementById('btnGuardarCierre').addEventListener('click', async () => {
@@ -418,6 +530,73 @@
             else { alert('Cierre guardado con éxito'); document.getElementById('efectivoInicial').value = ''; document.getElementById('efectivoContado').value = ''; cargarControl(); }
         });
 
+        // --- ALERTAS ---
+        async function cargarAlertas() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
+            if (!perfil) return;
+
+            const { data: config } = await supabaseClient.from('configuracion_alerta').select('*').eq('centro_id', perfil.centro_id).maybeSingle();
+            if (config) {
+                document.getElementById('alertaCompras').checked = config.notif_compras;
+                document.getElementById('alertaAnuladas').checked = config.notif_anuladas;
+                document.getElementById('alertaMetas').checked = config.notif_metas;
+                document.getElementById('alertaCupo').checked = config.notif_cupo;
+                document.getElementById('alertaCambios').checked = config.notif_cambios;
+            }
+        }
+
+        ['alertaCompras','alertaAnuladas','alertaMetas','alertaCupo','alertaCambios'].forEach(id => {
+            document.getElementById(id).addEventListener('change', async () => {
+                const { data: { user } } = await supabaseClient.auth.getUser();
+                const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
+                if (!perfil) return;
+
+                const payload = {
+                    centro_id: perfil.centro_id,
+                    notif_compras: document.getElementById('alertaCompras').checked,
+                    notif_anuladas: document.getElementById('alertaAnuladas').checked,
+                    notif_metas: document.getElementById('alertaMetas').checked,
+                    notif_cupo: document.getElementById('alertaCupo').checked,
+                    notif_cambios: document.getElementById('alertaCambios').checked
+                };
+                await supabaseClient.from('configuracion_alerta').upsert([payload], { onConflict: 'centro_id' });
+            });
+        });
+
+        // --- ASISTENTE ---
+        function preguntaRapida(texto) {
+            document.getElementById('preguntaAsistente').value = texto;
+            document.getElementById('btnPreguntar').click();
+        }
+
+        document.getElementById('btnPreguntar').addEventListener('click', async () => {
+            const q = document.getElementById('preguntaAsistente').value.toLowerCase();
+            const resp = document.getElementById('respuestaAsistente');
+            resp.textContent = 'Consultando datos...';
+
+            const hoy = new Date().toISOString().split('T')[0];
+            const inicioMes = hoy.substring(0, 7) + '-01';
+
+            if (q.includes('cuánto cacao') || q.includes('cuanto cacao') || q.includes('comprado hoy')) {
+                const { data } = await supabaseClient.from('compra_items').select('peso_neto, facturas!inner(fecha)').gte('facturas.fecha', hoy + 'T00:00:00');
+                let kg = 0; (data || []).forEach(i => kg += parseFloat(i.peso_neto || 0));
+                resp.textContent = `Hoy se han comprado ${kg.toFixed(2)} kg de cacao (${(kg/45.36).toFixed(2)} quintales).`;
+            } else if (q.includes('ingresó hoy') || q.includes('ingreso')) {
+                const { data } = await supabaseClient.from('facturas').select('total').gte('fecha', hoy + 'T00:00:00');
+                let total = 0; (data || []).forEach(f => total += parseFloat(f.total || 0));
+                resp.textContent = `Los ingresos de hoy son $${total.toFixed(2)}.`;
+            } else if (q.includes('meta')) {
+                resp.textContent = 'Aún no tienes una meta configurada para este mes.';
+            } else if (q.includes('agricultor')) {
+                const { data } = await supabaseClient.from('agricultores').select('nombre').limit(5);
+                resp.textContent = data.length ? `Agricultores registrados recientemente: ${data.map(a => a.nombre).join(', ')}.` : 'No hay agricultores registrados.';
+            } else {
+                resp.textContent = 'Para registrar una compra ve a la pestaña "Comprar", selecciona un agricultor y llena los datos.';
+            }
+        });
+
+        // --- AGRICULTOR GUARDAR ---
         document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
             e.preventDefault();
             const cedula = document.getElementById('cedula').value;
