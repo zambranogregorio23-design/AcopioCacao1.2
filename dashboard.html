@@ -177,10 +177,10 @@
                     </div>
                 </div>
 
-                <!-- RESUMEN DE FACTURA (Fase 12) -->
+                <!-- RESUMEN DE FACTURA -->
                 <div class="bg-gray-50 rounded-lg border border-gray-200 p-3 mb-3 space-y-2 text-sm" id="resumenFactura">
                     <div class="flex justify-between"><span class="text-gray-500">Ítems</span><span class="font-semibold" id="resItems">0</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">Peso total</span><span class="font-semibold" id="resPesoTotal">0.0 kg</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Peso total</span><span class="font-semibold" id="resPesoTotal">0.0 lb</span></div>
                     <div class="flex justify-between"><span class="text-gray-500">Bono a acumular</span><span class="font-semibold" id="resBono">$0,00</span></div>
                     <div class="flex justify-between"><span class="text-gray-500">Total bruto</span><span class="font-semibold" id="resTotalBruto">$0,00</span></div>
                     <div class="flex justify-between"><span class="text-gray-500">Retención</span><span class="font-semibold" id="resRetencion">$0,00</span></div>
@@ -427,8 +427,6 @@
         let metodoPagoSeleccionado = 'efectivo';
         let estadoTransferencia = 'sin_realizar';
         let voucherTransferencia = '';
-        let montoEfectivoMixto = 0;
-        let montoTransferenciaMixto = 0;
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
 
@@ -688,7 +686,6 @@
             document.getElementById('btnTransfPendiente').classList.remove('active');
         });
 
-        // Escuchar cambios en montos mixtos
         document.getElementById('compraMontoEfectivo').addEventListener('input', actualizarResumenFactura);
         document.getElementById('compraMontoTransferencia').addEventListener('input', actualizarResumenFactura);
 
@@ -768,13 +765,15 @@
             actualizarResumenFactura();
         };
 
-        // --- ACTUALIZAR RESUMEN DE FACTURA EN TIEMPO REAL (Fase 12) ---
+        // --- ACTUALIZAR RESUMEN EN TIEMPO REAL (Peso total en unidad seleccionada) ---
         function actualizarResumenFactura() {
             const totalBruto = itemsFactura.reduce((a, it) => a + it.subtotal, 0);
             const bonoAcum = itemsFactura.reduce((a, it) => a + it.bono, 0);
-            const pesoTotalKg = itemsFactura.reduce((a, it) => a + it.pesoNetoKg, 0);
 
-            // Retención: si conFacturaSeleccionado -> retencionDefecto; si no -> 0 (según APK, sin factura no hay retención en el ticket, pero sí se puede mostrar en el resumen)
+            // Peso total en la unidad seleccionada (si no hay ítems, usar unidad actual)
+            const pesoTotalUnidad = itemsFactura.reduce((a, it) => a + it.pesoNetoUnidad, 0);
+            const unidadResumen = itemsFactura.length > 0 ? itemsFactura[0].unidad : unidadSeleccionada;
+
             let retencionPct = conFacturaSeleccionado ? retencionDefecto : 0;
             const retencion = totalBruto * (retencionPct / 100);
             const neto = totalBruto - retencion;
@@ -792,7 +791,7 @@
             }
 
             document.getElementById('resItems').textContent = itemsFactura.length;
-            document.getElementById('resPesoTotal').textContent = `${pesoTotalKg.toFixed(1)} kg`;
+            document.getElementById('resPesoTotal').textContent = `${pesoTotalUnidad.toFixed(1)} ${unidadResumen}`;
             document.getElementById('resBono').textContent = `$${bonoAcum.toFixed(2).replace('.', ',')}`;
             document.getElementById('resTotalBruto').textContent = `$${totalBruto.toFixed(2).replace('.', ',')}`;
             document.getElementById('resRetencion').textContent = `$${retencion.toFixed(2).replace('.', ',')}`;
@@ -891,10 +890,6 @@
             }
             ticketTexto += l(`Retención ${retencionPct}%`, `$${fmt(retencion)}`) + '\n';
             ticketTexto += l('NETO', `$${fmt(neto)}`) + '\n';
-            if (metodo === 'transferencia' || metodo === 'mixto') {
-                ticketTexto += l('Estado transf.', estadoTransferencia.toUpperCase()) + '\n';
-                if (voucher) ticketTexto += l('Voucher', voucher) + '\n';
-            }
             ticketTexto += l('Efectivo', `$${fmt(efectivo)}`) + '\n';
             ticketTexto += l('Transferencia', `$${fmt(transferencia)}`) + '\n';
             ticketTexto += l('Bono acumulado', `$${fmt(bonoAcumulado)}`) + '\n\n';
