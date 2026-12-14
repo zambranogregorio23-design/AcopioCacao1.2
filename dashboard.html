@@ -145,6 +145,7 @@
                     <span class="text-xs text-gray-500">Ítems: <span id="contadorItems">0</span></span>
                 </div>
                 <div id="listaItems" class="space-y-2 text-sm mb-3"><p class="text-gray-400">Sin ítems aún.</p></div>
+
                 <label>Documento</label>
                 <div class="grid grid-cols-2 gap-2 mb-3" id="gridDocumento">
                     <button type="button" id="btnConFactura" class="prod-btn active">Con factura</button>
@@ -157,7 +158,7 @@
                     <button type="button" id="btnPagoMixto" class="prod-btn">Mixto</button>
                 </div>
 
-                <!-- Bloque de transferencia (oculto por defecto) -->
+                <!-- Bloque de transferencia -->
                 <div id="bloqueTransferencia" class="hidden mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
                     <label>Estado de la transferencia</label>
                     <div class="grid grid-cols-3 gap-2 mb-3" id="gridEstadoTransf">
@@ -176,9 +177,23 @@
                     </div>
                 </div>
 
+                <!-- RESUMEN DE FACTURA (Fase 12) -->
+                <div class="bg-gray-50 rounded-lg border border-gray-200 p-3 mb-3 space-y-2 text-sm" id="resumenFactura">
+                    <div class="flex justify-between"><span class="text-gray-500">Ítems</span><span class="font-semibold" id="resItems">0</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Peso total</span><span class="font-semibold" id="resPesoTotal">0.0 kg</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Bono a acumular</span><span class="font-semibold" id="resBono">$0,00</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Total bruto</span><span class="font-semibold" id="resTotalBruto">$0,00</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Retención</span><span class="font-semibold" id="resRetencion">$0,00</span></div>
+                    <div class="flex justify-between items-center border-t border-gray-300 pt-2 mt-2">
+                        <span class="text-gray-700 font-semibold">Neto a pagar</span>
+                        <span class="text-lg font-bold verde-oliva-text" id="resNeto">$0,00</span>
+                    </div>
+                    <div class="flex justify-between"><span class="text-gray-500">Efectivo / Transferencia</span><span class="font-semibold" id="resEfectivoTransf">$0,00 / $0,00</span></div>
+                </div>
+
                 <label>Código de finca</label>
                 <input type="text" id="compraFinca" placeholder="001" class="mb-3">
-                <button type="button" id="btnGenerarTicket" class="btn-primary w-full py-2.5">Generar ticket</button>
+                <button type="button" id="btnGenerarTicket" class="btn-primary w-full py-2.5">Guardar factura y generar ticket</button>
             </div>
 
             <div class="card hidden" id="cardTicket">
@@ -561,6 +576,7 @@
                 document.getElementById('lblUnidadPeso').textContent = 'lb';
             }
             document.getElementById('precioBaseTexto').textContent = `Precio base: $${precioBaseDefecto.toFixed(2)}`;
+            actualizarResumenFactura();
         }
 
         function filtrarAgricultores() {
@@ -602,23 +618,27 @@
             document.getElementById('btnUnidadKg').classList.add('active');
             document.getElementById('btnUnidadLb').classList.remove('active');
             document.getElementById('lblUnidadPeso').textContent = 'kg';
+            actualizarResumenFactura();
         });
         document.getElementById('btnUnidadLb').addEventListener('click', () => {
             unidadSeleccionada = 'lb';
             document.getElementById('btnUnidadLb').classList.add('active');
             document.getElementById('btnUnidadKg').classList.remove('active');
             document.getElementById('lblUnidadPeso').textContent = 'lb';
+            actualizarResumenFactura();
         });
 
         document.getElementById('btnConFactura').addEventListener('click', () => {
             conFacturaSeleccionado = true;
             document.getElementById('btnConFactura').classList.add('active');
             document.getElementById('btnSinFactura').classList.remove('active');
+            actualizarResumenFactura();
         });
         document.getElementById('btnSinFactura').addEventListener('click', () => {
             conFacturaSeleccionado = false;
             document.getElementById('btnSinFactura').classList.add('active');
             document.getElementById('btnConFactura').classList.remove('active');
+            actualizarResumenFactura();
         });
 
         document.getElementById('btnPagoEfectivo').addEventListener('click', () => {
@@ -628,6 +648,7 @@
             document.getElementById('btnPagoMixto').classList.remove('active');
             document.getElementById('bloqueTransferencia').classList.add('hidden');
             document.getElementById('bloqueMixto').classList.add('hidden');
+            actualizarResumenFactura();
         });
         document.getElementById('btnPagoTransferencia').addEventListener('click', () => {
             metodoPagoSeleccionado = 'transferencia';
@@ -636,6 +657,7 @@
             document.getElementById('btnPagoMixto').classList.remove('active');
             document.getElementById('bloqueTransferencia').classList.remove('hidden');
             document.getElementById('bloqueMixto').classList.add('hidden');
+            actualizarResumenFactura();
         });
         document.getElementById('btnPagoMixto').addEventListener('click', () => {
             metodoPagoSeleccionado = 'mixto';
@@ -644,6 +666,7 @@
             document.getElementById('btnPagoTransferencia').classList.remove('active');
             document.getElementById('bloqueTransferencia').classList.remove('hidden');
             document.getElementById('bloqueMixto').classList.remove('hidden');
+            actualizarResumenFactura();
         });
 
         document.getElementById('btnTransfRealizada').addEventListener('click', () => {
@@ -664,6 +687,10 @@
             document.getElementById('btnTransfRealizada').classList.remove('active');
             document.getElementById('btnTransfPendiente').classList.remove('active');
         });
+
+        // Escuchar cambios en montos mixtos
+        document.getElementById('compraMontoEfectivo').addEventListener('input', actualizarResumenFactura);
+        document.getElementById('compraMontoTransferencia').addEventListener('input', actualizarResumenFactura);
 
         document.getElementById('btnAgregarPesada').addEventListener('click', () => {
             const peso = parseFloat(document.getElementById('itemPeso').value || 0);
@@ -709,6 +736,7 @@
             });
 
             renderItemsFactura();
+            actualizarResumenFactura();
             pesadasActuales = [];
             document.getElementById('pesadasAcumuladas').textContent = '';
             document.getElementById('itemPeso').value = '';
@@ -737,7 +765,40 @@
         window.eliminarItem = (idx) => {
             itemsFactura.splice(idx, 1);
             renderItemsFactura();
+            actualizarResumenFactura();
         };
+
+        // --- ACTUALIZAR RESUMEN DE FACTURA EN TIEMPO REAL (Fase 12) ---
+        function actualizarResumenFactura() {
+            const totalBruto = itemsFactura.reduce((a, it) => a + it.subtotal, 0);
+            const bonoAcum = itemsFactura.reduce((a, it) => a + it.bono, 0);
+            const pesoTotalKg = itemsFactura.reduce((a, it) => a + it.pesoNetoKg, 0);
+
+            // Retención: si conFacturaSeleccionado -> retencionDefecto; si no -> 0 (según APK, sin factura no hay retención en el ticket, pero sí se puede mostrar en el resumen)
+            let retencionPct = conFacturaSeleccionado ? retencionDefecto : 0;
+            const retencion = totalBruto * (retencionPct / 100);
+            const neto = totalBruto - retencion;
+
+            let efectivo = metodoPagoSeleccionado === 'efectivo' ? neto : (metodoPagoSeleccionado === 'mixto' ? neto / 2 : 0);
+            let transferencia = metodoPagoSeleccionado === 'transferencia' ? neto : (metodoPagoSeleccionado === 'mixto' ? neto / 2 : 0);
+
+            if (metodoPagoSeleccionado === 'mixto') {
+                const efMixto = parseFloat(document.getElementById('compraMontoEfectivo').value || 0);
+                const trMixto = parseFloat(document.getElementById('compraMontoTransferencia').value || 0);
+                if (efMixto > 0 || trMixto > 0) {
+                    efectivo = efMixto;
+                    transferencia = trMixto;
+                }
+            }
+
+            document.getElementById('resItems').textContent = itemsFactura.length;
+            document.getElementById('resPesoTotal').textContent = `${pesoTotalKg.toFixed(1)} kg`;
+            document.getElementById('resBono').textContent = `$${bonoAcum.toFixed(2).replace('.', ',')}`;
+            document.getElementById('resTotalBruto').textContent = `$${totalBruto.toFixed(2).replace('.', ',')}`;
+            document.getElementById('resRetencion').textContent = `$${retencion.toFixed(2).replace('.', ',')}`;
+            document.getElementById('resNeto').textContent = `$${neto.toFixed(2).replace('.', ',')}`;
+            document.getElementById('resEfectivoTransf').textContent = `$${efectivo.toFixed(2).replace('.', ',')} / $${transferencia.toFixed(2).replace('.', ',')}`;
+        }
 
         function lineaTicket(label, value) {
             const anchoTotal = 35;
@@ -762,7 +823,7 @@
                 return;
             }
 
-            const retencionPct = retencionDefecto;
+            const retencionPct = conFactura ? retencionDefecto : 0;
             const retencion = total * (retencionPct / 100);
             const neto = total - retencion;
 
@@ -922,6 +983,7 @@
             itemsFactura = [];
             pesadasActuales = [];
             renderItemsFactura();
+            actualizarResumenFactura();
             document.getElementById('cardTicket').classList.add('hidden');
             ticketActual = null;
             cargarControl();
@@ -1319,6 +1381,7 @@
                 descuentoHumedadModo = payload.descuento_humedad;
                 nombreTicket = payload.nombre_ticket;
                 actualizarUnidadPorProducto();
+                actualizarResumenFactura();
             }
             btn.textContent = 'Guardar ajustes'; btn.disabled = false;
         });
