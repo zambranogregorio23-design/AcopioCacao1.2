@@ -131,11 +131,11 @@
                 <p class="text-xs text-gray-500 mb-2" id="pesadasAcumuladas"></p>
                 <label>Descuento directo % (opcional)</label>
                 <input type="number" step="0.01" id="itemDescuento" placeholder="Ej: 2" class="mb-2">
-                <label>Precio por <span id="lblPrecioUnidad">kg</span> (escriba solo números: 250 = $2.50)</label>
-                <input type="number" step="1" id="itemPrecio" placeholder="Ej: 250 = $2.50" class="mb-1">
+                <label>Precio por <span id="lblPrecioUnidad">libra</span> ($)</label>
+                <input type="number" step="0.01" id="itemPrecio" placeholder="2.15" class="mb-1">
                 <p class="text-xs text-gray-500 mb-2" id="precioBaseTexto">Precio base: $0.00</p>
-                <label>Precio del excedente por kg (opcional, escriba solo los números)</label>
-                <input type="number" step="1" id="itemExcedente" placeholder="Ej: 180 = $1.80" class="mb-3">
+                <label>Precio del excedente por kg (opcional)</label>
+                <input type="number" step="0.01" id="itemExcedente" placeholder="0.00" class="mb-3">
                 <button type="button" id="btnAgregarItem" class="btn-primary w-full py-2.5">+ Agregar ítem a la factura</button>
             </div>
 
@@ -412,7 +412,7 @@
         let kgPorQuintal = 45.36;
         let bonoPorQuintal = 3.17;
         let retencionDefecto = 10;
-        let precioBaseDefecto = 100;
+        let precioBaseDefecto = 100; // por quintal de 100 lb
         let descuentoHumedadModo = 'peso';
         let graficos = {};
         let agricultoresCache = [];
@@ -564,16 +564,22 @@
                 unidadSeleccionada = 'kg';
                 document.getElementById('btnUnidadKg').classList.add('active');
                 document.getElementById('btnUnidadLb').classList.remove('active');
-                document.getElementById('lblPrecioUnidad').textContent = 'kg';
+                document.getElementById('lblPrecioUnidad').textContent = 'kilo';
                 document.getElementById('lblUnidadPeso').textContent = 'kg';
             } else {
                 unidadSeleccionada = 'lb';
                 document.getElementById('btnUnidadLb').classList.add('active');
                 document.getElementById('btnUnidadKg').classList.remove('active');
-                document.getElementById('lblPrecioUnidad').textContent = 'kg';
+                document.getElementById('lblPrecioUnidad').textContent = 'libra';
                 document.getElementById('lblUnidadPeso').textContent = 'lb';
             }
-            document.getElementById('precioBaseTexto').textContent = `Precio base: $${precioBaseDefecto.toFixed(2)}`;
+
+            // Sugerir precio por unidad desde precioBaseDefecto (por quintal de 100 lb)
+            const precioSugeridoLb = precioBaseDefecto / 100; // ej. 215/100 = 2.15
+            const precioSugeridoKg = precioSugeridoLb / 0.453592;
+            document.getElementById('itemPrecio').value = unidadSeleccionada === 'lb' ? precioSugeridoLb.toFixed(2) : precioSugeridoKg.toFixed(2);
+            document.getElementById('precioBaseTexto').textContent = `Precio base: $${precioBaseDefecto.toFixed(2)} / 100 lb`;
+
             actualizarResumenFactura();
         }
 
@@ -616,6 +622,7 @@
             document.getElementById('btnUnidadKg').classList.add('active');
             document.getElementById('btnUnidadLb').classList.remove('active');
             document.getElementById('lblUnidadPeso').textContent = 'kg';
+            document.getElementById('lblPrecioUnidad').textContent = 'kilo';
             actualizarResumenFactura();
         });
         document.getElementById('btnUnidadLb').addEventListener('click', () => {
@@ -623,6 +630,7 @@
             document.getElementById('btnUnidadLb').classList.add('active');
             document.getElementById('btnUnidadKg').classList.remove('active');
             document.getElementById('lblUnidadPeso').textContent = 'lb';
+            document.getElementById('lblPrecioUnidad').textContent = 'libra';
             actualizarResumenFactura();
         });
 
@@ -705,12 +713,10 @@
             if (pesoBruto <= 0) { alert('Ingresa al menos una pesada'); return; }
 
             const descuentoPct = parseFloat(document.getElementById('itemDescuento').value || 0);
-            const precioRaw = parseFloat(document.getElementById('itemPrecio').value || 0);
-            const precioUnidad = precioRaw / 100;
+            const precioUnidad = parseFloat(document.getElementById('itemPrecio').value || 0);
             if (precioUnidad <= 0) { alert('Ingresa un precio válido'); return; }
 
-            const excedenteRaw = parseFloat(document.getElementById('itemExcedente').value || 0);
-            const excedente = excedenteRaw / 100;
+            const excedente = parseFloat(document.getElementById('itemExcedente').value || 0);
 
             const pesoNetoUnidad = pesoBruto * (1 - descuentoPct / 100);
             const pesoNetoKg = unidadSeleccionada === 'lb' ? pesoNetoUnidad * 0.453592 : pesoNetoUnidad;
@@ -738,7 +744,6 @@
             document.getElementById('pesadasAcumuladas').textContent = '';
             document.getElementById('itemPeso').value = '';
             document.getElementById('itemDescuento').value = '';
-            document.getElementById('itemPrecio').value = '';
             document.getElementById('itemExcedente').value = '';
         });
 
@@ -765,12 +770,10 @@
             actualizarResumenFactura();
         };
 
-        // --- ACTUALIZAR RESUMEN EN TIEMPO REAL (Peso total en unidad seleccionada) ---
         function actualizarResumenFactura() {
             const totalBruto = itemsFactura.reduce((a, it) => a + it.subtotal, 0);
             const bonoAcum = itemsFactura.reduce((a, it) => a + it.bono, 0);
 
-            // Peso total en la unidad seleccionada (si no hay ítems, usar unidad actual)
             const pesoTotalUnidad = itemsFactura.reduce((a, it) => a + it.pesoNetoUnidad, 0);
             const unidadResumen = itemsFactura.length > 0 ? itemsFactura[0].unidad : unidadSeleccionada;
 
