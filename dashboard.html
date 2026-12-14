@@ -690,10 +690,12 @@
             renderItemsFactura();
         };
 
-        // Función auxiliar para alinear a la derecha con espacios
-        function padRight(label, value, width = 32) {
-            const left = label.padEnd(width - value.length, ' ');
-            return left + value;
+        // --- FUNCIÓN DE ALINEACIÓN DE TICKET ---
+        function lineaTicket(label, value) {
+            const anchoTotal = 30;
+            const valor = String(value);
+            const espacio = Math.max(1, anchoTotal - label.length - valor.length);
+            return label + ' '.repeat(espacio) + valor;
         }
 
         document.getElementById('btnGenerarTicket').addEventListener('click', () => {
@@ -706,7 +708,6 @@
             const metodo = metodoPagoSeleccionado;
             const codigoFinca = document.getElementById('compraFinca').value || agricultorSeleccionado.codigo_finca || '';
 
-            // Retención SIEMPRE según Ajustes
             const retencionPct = retencionDefecto;
             const retencion = total * (retencionPct / 100);
             const neto = total - retencion;
@@ -726,47 +727,47 @@
                 conFactura, metodo, retencionPct
             };
 
-            // Formato de moneda con coma (como APK): 161,25
             const fmt = (n) => n.toFixed(2).replace('.', ',');
+            const l = lineaTicket;
 
             let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n------------------------------\n`;
-            ticketTexto += `No.         ${ticketId}\n`;
-            ticketTexto += `Fecha       ${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}\n`;
+            ticketTexto += l('No.', ticketId) + '\n';
+            ticketTexto += l('Fecha', `${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}`) + '\n';
             ticketTexto += `------------------------------\n`;
-            ticketTexto += `Agricultor  ${agricultorSeleccionado.nombre}\n`;
-            ticketTexto += `Cedula      ${agricultorSeleccionado.cedula}\n`;
-            ticketTexto += `Cod. finca  ${codigoFinca}\n`;
+            ticketTexto += l('Agricultor', agricultorSeleccionado.nombre) + '\n';
+            ticketTexto += l('Cedula', agricultorSeleccionado.cedula) + '\n';
+            ticketTexto += l('Cod. finca', codigoFinca) + '\n';
             ticketTexto += `------------------------------\n`;
 
             itemsFactura.forEach(it => {
                 const u = it.unidad;
                 ticketTexto += `${it.producto.toUpperCase()}\n`;
-                ticketTexto += `  Peso bruto       ${it.pesoBruto.toFixed(2)} ${u}\n`;
+                ticketTexto += l('  Peso bruto', `${it.pesoBruto.toFixed(2)} ${u}`) + '\n';
                 if (it.pesadas.length > 1) {
-                    ticketTexto += `  Pesadas: ${it.pesadas.map(p => p.toFixed(0)).join(' + ')} ${u}\n`;
+                    ticketTexto += l('  Pesadas', it.pesadas.map(p => p.toFixed(0)).join(' + ') + ' ' + u) + '\n';
                 }
                 if (it.descuentoPct > 0) {
                     const descUnidad = it.pesoBruto - it.pesoNetoUnidad;
-                    ticketTexto += `  Desc. directo ${it.descuentoPct}% Hum   -${descUnidad.toFixed(2)} ${u}\n`;
+                    ticketTexto += l(`  Desc. directo ${it.descuentoPct}% Hum`, `-${descUnidad.toFixed(2)} ${u}`) + '\n';
                 }
-                ticketTexto += `  Peso neto        ${it.pesoNetoUnidad.toFixed(2)} ${u}\n`;
-                if (it.excedente > 0) ticketTexto += `  Excedente conv.  ${it.excedente.toFixed(2)} ${u}\n`;
-                ticketTexto += `  Precio por ${u === 'lb' ? 'libra' : 'kilo'}  $${fmt(it.precioUnidad)}\n`;
-                ticketTexto += `  Subtotal         $${fmt(it.subtotal)}\n`;
+                ticketTexto += l('  Peso neto', `${it.pesoNetoUnidad.toFixed(2)} ${u}`) + '\n';
+                if (it.excedente > 0) ticketTexto += l('  Excedente conv.', `${it.excedente.toFixed(2)} ${u}`) + '\n';
+                ticketTexto += l(`  Precio por ${u === 'lb' ? 'libra' : 'kilo'}`, `$${fmt(it.precioUnidad)}`) + '\n';
+                ticketTexto += l('  Subtotal', `$${fmt(it.subtotal)}`) + '\n';
                 ticketTexto += `------------------------------\n`;
             });
 
-            ticketTexto += `Total              $${fmt(total)}\n`;
+            ticketTexto += l('Total', `$${fmt(total)}`) + '\n';
             if (conFactura) {
-                ticketTexto += `Con factura        $${fmt(total)}\n`;
+                ticketTexto += l('Con factura', `$${fmt(total)}`) + '\n';
             } else {
-                ticketTexto += `Sin factura        $0,00\n`;
+                ticketTexto += l('Sin factura', '$0,00') + '\n';
             }
-            ticketTexto += `Retención ${retencionPct}%      $${fmt(retencion)}\n`;
-            ticketTexto += `NETO               $${fmt(neto)}\n`;
-            ticketTexto += `Efectivo           $${fmt(efectivo)}\n`;
-            ticketTexto += `Transferencia      $${fmt(transferencia)}\n`;
-            ticketTexto += `Bono acumulado     $${fmt(bonoAcumulado)}\n\n`;
+            ticketTexto += l(`Retención ${retencionPct}%`, `$${fmt(retencion)}`) + '\n';
+            ticketTexto += l('NETO', `$${fmt(neto)}`) + '\n';
+            ticketTexto += l('Efectivo', `$${fmt(efectivo)}`) + '\n';
+            ticketTexto += l('Transferencia', `$${fmt(transferencia)}`) + '\n';
+            ticketTexto += l('Bono acumulado', `$${fmt(bonoAcumulado)}`) + '\n\n';
             ticketTexto += `Firma agricultor\n`;
 
             document.getElementById('ticketContenido').textContent = ticketTexto;
@@ -797,6 +798,16 @@
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
 
             const { data: { user } } = await supabaseClient.auth.getUser();
+            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
+            const centroId = perfil?.centro_id;
+
+            if (!centroId) {
+                msg.textContent = 'No se encontró tu centro. Revisa tu perfil.';
+                msg.className = 'text-center mt-3 text-sm text-red-500';
+                btn.textContent = 'Guardar factura'; btn.disabled = false;
+                return;
+            }
+
             const t = ticketActual;
 
             const { error: errFac } = await supabaseClient.from('facturas').insert([{
@@ -806,13 +817,15 @@
                 con_factura: t.conFactura, codigo_finca: t.codigoFinca,
                 bono_acumulado: t.bonoAcumulado,
                 estado_transferencia: t.transferencia > 0 ? 'pendiente' : null,
-                creado_por: user.id
+                creado_por: user.id,
+                centro_id: centroId
             }]);
 
             if (errFac) {
                 msg.textContent = 'Error en factura: ' + errFac.message;
                 msg.className = 'text-center mt-3 text-sm text-red-500';
-                btn.textContent = 'Guardar factura'; btn.disabled = false; return;
+                btn.textContent = 'Guardar factura'; btn.disabled = false;
+                return;
             }
 
             for (const it of t.items) {
@@ -821,12 +834,14 @@
                     pesadas: it.pesadas, peso_bruto: it.pesoBruto, peso_neto: it.pesoNetoKg,
                     descuento_pct: it.descuentoPct, humedad: it.descuentoPct,
                     precio_unitario: it.precioUnidad, precio_base: it.precioUnidad,
-                    bono: it.bono, excedente: it.excedente, total: it.subtotal
+                    bono: it.bono, excedente: it.excedente, total: it.subtotal,
+                    centro_id: centroId
                 }]);
                 if (errItem) {
                     msg.textContent = 'Factura creada, error en ítem: ' + errItem.message;
                     msg.className = 'text-center mt-3 text-sm text-yellow-600';
-                    btn.textContent = 'Guardar factura'; btn.disabled = false; return;
+                    btn.textContent = 'Guardar factura'; btn.disabled = false;
+                    return;
                 }
             }
 
