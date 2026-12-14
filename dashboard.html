@@ -3,490 +3,256 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AcopioCacao - Dashboard</title>
+    <title>AcopioCacao</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f3; color: #1f2937; }
+        .verde-oliva { background-color: #4d7c2a; }
+        .verde-oliva-text { color: #4d7c2a; }
+        .card { background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px; }
+        .tab-active { background-color: #4d7c2a; color: white; border-radius: 10px; }
+        .tab-inactive { background-color: white; color: #374151; border: 1px solid #e5e7eb; border-radius: 10px; }
+        .btn-primary { background-color: #4d7c2a; color: white; border-radius: 10px; font-weight: 600; }
+        .btn-outline { background-color: white; border: 1px solid #d1d5db; border-radius: 10px; color: #374151; }
+        input { background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 10px; }
+    </style>
 </head>
-<body class="bg-gray-900 text-white font-sans min-h-screen relative">
+<body class="min-h-screen">
 
-    <!-- Barra de navegación -->
-    <nav class="bg-gray-800 p-4 flex justify-between items-center shadow-md border-b border-gray-700 sticky top-0 z-40">
-        <h1 class="text-xl font-bold text-green-400">AcopioCacao</h1>
-        <button id="btnLogout" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm font-semibold transition">Cerrar Sesión</button>
+    <!-- Header con logo y título -->
+    <header class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+        <div class="flex items-center space-x-3">
+            <img src="logo.png" alt="AcopioCacao" class="w-12 h-12 rounded-xl object-contain bg-white border border-gray-200" onerror="this.style.display='none'">
+            <div>
+                <h1 class="text-2xl font-bold verde-oliva-text">AcopioCacao</h1>
+                <p class="text-sm text-gray-500">Centro de acopio</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3">
+            <span class="text-sm text-gray-500">Balanza: manual</span>
+            <button id="btnLogout" class="btn-outline px-3 py-1.5 text-sm font-semibold">Salir</button>
+        </div>
+    </header>
+
+    <!-- Pestañas horizontales -->
+    <nav class="bg-white border-b border-gray-200 px-4 py-2 overflow-x-auto sticky top-[73px] z-30">
+        <div class="flex space-x-2 min-w-max">
+            <button id="tabControl" class="px-4 py-2 text-sm font-semibold tab-active">Control</button>
+            <button id="tabAgricultores" class="px-4 py-2 text-sm font-semibold tab-inactive">Agricultores</button>
+            <button id="tabFacturas" class="px-4 py-2 text-sm font-semibold tab-inactive">Facturas</button>
+            <button id="tabCaja" class="px-4 py-2 text-sm font-semibold tab-inactive">Caja</button>
+            <button id="tabAlertas" class="px-4 py-2 text-sm font-semibold tab-inactive">Alertas</button>
+            <button id="tabAsistente" class="px-4 py-2 text-sm font-semibold tab-inactive">Asistente</button>
+            <button id="tabAjustes" class="px-4 py-2 text-sm font-semibold tab-inactive">Ajustes</button>
+        </div>
     </nav>
 
-    <!-- Pestañas -->
-    <div class="bg-gray-800 border-b border-gray-700 px-4 sticky top-[60px] z-30 overflow-x-auto">
-        <div class="max-w-4xl mx-auto flex space-x-4 min-w-max">
-            <button id="tabInicio" class="py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium">Inicio</button>
-            <button id="tabAgricultores" class="py-3 px-4 text-gray-400 hover:text-white font-medium">Agricultores</button>
-            <button id="tabFacturas" class="py-3 px-4 text-gray-400 hover:text-white font-medium">Facturas</button>
-            <button id="tabCierres" class="py-3 px-4 text-gray-400 hover:text-white font-medium">Cierres</button>
-        </div>
-    </div>
+    <div class="p-4 max-w-4xl mx-auto space-y-4">
 
-    <div class="p-4 md:p-6 max-w-4xl mx-auto mt-4 pb-20">
-        
-        <!-- ================= SECCIÓN INICIO (MÉTRICAS) ================= -->
-        <div id="seccionInicio">
-            <h2 class="text-2xl font-bold mb-6 text-white">Resumen de Hoy</h2>
-            
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                <!-- Tarjeta 1: Facturado -->
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg relative overflow-hidden">
-                    <div class="absolute top-0 right-0 p-4 opacity-10">
-                        <svg class="w-16 h-16 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    </div>
-                    <p class="text-gray-400 text-sm mb-2">Total Facturado Hoy</p>
-                    <p class="text-3xl font-bold text-green-400" id="metricaFacturado">$0.00</p>
-                </div>
-
-                <!-- Tarjeta 2: Kilos -->
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg relative overflow-hidden">
-                    <div class="absolute top-0 right-0 p-4 opacity-10">
-                        <svg class="w-16 h-16 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path></svg>
-                    </div>
-                    <p class="text-gray-400 text-sm mb-2">Kilos Recibidos Hoy</p>
-                    <p class="text-3xl font-bold text-blue-400" id="metricaKilos">0 kg</p>
-                </div>
-
-                <!-- Tarjeta 3: Agricultores -->
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg relative overflow-hidden">
-                    <div class="absolute top-0 right-0 p-4 opacity-10">
-                        <svg class="w-16 h-16 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                    </div>
-                    <p class="text-gray-400 text-sm mb-2">Agricultores Activos</p>
-                    <p class="text-3xl font-bold text-purple-400" id="metricaAgricultores">0</p>
+        <!-- ================= CONTROL ================= -->
+        <section id="seccionControl">
+            <div class="card">
+                <h2 class="text-lg font-bold mb-1">Centro de control ACOPIOCACAO</h2>
+                <p class="text-xs text-gray-500 mb-4">Datos de este dispositivo</p>
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div><p class="text-gray-500">Total de productores</p><p class="text-xl font-bold" id="ctrlTotalProd">0</p></div>
+                    <div><p class="text-gray-500">Productores activos</p><p class="text-xl font-bold" id="ctrlActivos">0</p></div>
+                    <div><p class="text-gray-500">Agricultores nuevos del mes</p><p class="text-xl font-bold" id="ctrlNuevosMes">0</p></div>
+                    <div><p class="text-gray-500">Quintales comprados hoy</p><p class="text-xl font-bold" id="ctrlQqHoy">0.00</p></div>
+                    <div><p class="text-gray-500">Quintales comprados del mes</p><p class="text-xl font-bold" id="ctrlQqMes">0.00</p></div>
+                    <div><p class="text-gray-500">Ingresos del día</p><p class="text-xl font-bold" id="ctrlIngresosHoy">$0,00</p></div>
+                    <div><p class="text-gray-500">Ingresos del mes</p><p class="text-xl font-bold" id="ctrlIngresosMes">$0,00</p></div>
+                    <div><p class="text-gray-500">Efectivo pagado hoy</p><p class="text-xl font-bold" id="ctrlEfectivoHoy">$0,00</p></div>
+                    <div><p class="text-gray-500">Saldo de caja (cierre de hoy)</p><p class="text-xl font-bold" id="ctrlSaldoCaja">Sin cierre hoy</p></div>
+                    <div><p class="text-gray-500">Cumplimiento meta mensual</p><p class="text-xl font-bold" id="ctrlMeta">Sin meta</p></div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- ================= SECCIÓN AGRICULTORES ================= -->
-        <div id="seccionAgricultores" class="hidden">
-            <div class="bg-gray-800 rounded-xl shadow-lg p-6 mb-6 border border-gray-700">
-                <h2 class="text-xl font-bold mb-4 text-white">Registrar Nuevo Agricultor</h2>
-                <form id="formAgricultor" class="space-y-4">
-                    <div><input type="text" id="cedula" placeholder="Cédula" required class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white"></div>
-                    <div><input type="text" id="nombre" placeholder="Nombre completo" required class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white"></div>
-                    <button type="submit" id="btnGuardar" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200">Guardar Agricultor</button>
+        <!-- ================= AGRICULTORES ================= -->
+        <section id="seccionAgricultores" class="hidden space-y-4">
+            <div class="card">
+                <h2 class="text-lg font-bold mb-3">Registrar Nuevo Agricultor</h2>
+                <form id="formAgricultor" class="space-y-3">
+                    <input type="text" id="cedula" placeholder="Cédula" required class="w-full px-3 py-2">
+                    <input type="text" id="nombre" placeholder="Nombre completo" required class="w-full px-3 py-2">
+                    <button type="submit" id="btnGuardar" class="btn-primary w-full py-2.5">Guardar Agricultor</button>
                 </form>
-                <p id="mensajeForm" class="text-center mt-4 text-sm hidden"></p>
+                <p id="mensajeForm" class="text-center mt-3 text-sm hidden"></p>
             </div>
-            <div class="bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-700">
-                <h2 class="text-xl font-bold mb-4 text-white">Agricultores de tu Centro</h2>
-                <div id="contenedorAgricultores" class="overflow-x-auto"><p class="text-center text-gray-400">Cargando datos...</p></div>
+            <div class="card">
+                <h2 class="text-lg font-bold mb-3">Agricultores del Centro</h2>
+                <div id="contenedorAgricultores" class="overflow-x-auto text-sm"><p class="text-gray-400 text-center">Cargando...</p></div>
             </div>
-        </div>
+        </section>
 
-        <!-- ================= SECCIÓN FACTURAS ================= -->
-        <div id="seccionFacturas" class="hidden">
-            <h2 class="text-2xl font-bold mb-4 text-white">Historial de Facturas</h2>
-            <div id="contenedorFacturas"><p class="text-center text-gray-400 mt-4">Cargando facturas...</p></div>
-        </div>
+        <!-- ================= FACTURAS ================= -->
+        <section id="seccionFacturas" class="hidden space-y-4">
+            <h2 class="text-xl font-bold">Facturas</h2>
+            <div id="contenedorFacturas"><p class="text-gray-400 text-center">Cargando facturas...</p></div>
+        </section>
 
-        <!-- ================= SECCIÓN CIERRES DE CAJA ================= -->
-        <div id="seccionCierres" class="hidden">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-2xl font-bold text-white">Cierres de Caja</h2>
-                <button id="btnNuevoCierre" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg text-sm transition">
-                    + Nuevo Cierre
-                </button>
+        <!-- ================= CAJA ================= -->
+        <section id="seccionCaja" class="hidden space-y-4">
+            <div class="flex space-x-2">
+                <button class="flex-1 py-2 text-sm font-semibold tab-active" id="btnCajaDiario">Diario</button>
+                <button class="flex-1 py-2 text-sm font-semibold tab-inactive" id="btnCajaSemanal">Semanal</button>
+                <button class="flex-1 py-2 text-sm font-semibold tab-inactive" id="btnCajaMensual">Mensual</button>
             </div>
-            <div id="formCierreContainer" class="bg-gray-800 rounded-xl shadow-lg p-6 mb-6 border border-gray-700 hidden">
-                <h3 class="text-lg font-bold mb-4 text-white">Registrar Nuevo Cierre</h3>
-                <form id="formCierre" class="space-y-4">
-                    <div>
-                        <label class="block text-sm text-gray-400 mb-1">Fecha</label>
-                        <input type="date" id="fechaCierre" required class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-gray-400 mb-1">Efectivo Inicial ($)</label>
-                        <input type="number" step="0.01" id="efectivoInicial" placeholder="0.00" required class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-gray-400 mb-1">Efectivo Contado ($)</label>
-                        <input type="number" step="0.01" id="efectivoContado" placeholder="0.00" required class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
-                    </div>
-                    <div class="flex space-x-3">
-                        <button type="submit" id="btnGuardarCierre" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition">Guardar Cierre</button>
-                        <button type="button" id="btnCancelarCierre" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
-                    </div>
-                </form>
-                <p id="mensajeCierre" class="text-center mt-4 text-sm hidden"></p>
+            <div class="card grid grid-cols-2 gap-4 text-sm">
+                <div><p class="text-gray-500">Compras brutas</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-gray-500">Retenciones</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-gray-500">Neto pagado</p><p class="text-2xl font-bold verde-oliva-text">$0,00</p></div>
+                <div><p class="text-gray-500">Bonos generados</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-gray-500">Efectivo</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-gray-500">Transferencia</p><p class="text-lg font-bold">$0,00</p></div>
             </div>
-            <div id="contenedorCierres">
-                <p class="text-center text-gray-400 mt-4">Cargando cierres...</p>
+            <div class="card">
+                <h3 class="text-lg font-bold mb-3">Cuadre de caja de hoy</h3>
+                <label class="text-sm text-gray-500">Efectivo inicial</label>
+                <input type="number" step="0.01" id="efectivoInicial" class="w-full px-3 py-2 mb-3">
+                <label class="text-sm text-gray-500">Efectivo contado al cierre</label>
+                <input type="number" step="0.01" id="efectivoContado" class="w-full px-3 py-2 mb-3">
+                <button id="btnGuardarCierre" class="btn-primary w-full py-2.5">Guardar cierre</button>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <!-- Modal Detalle -->
-    <div id="modalDetalle" class="fixed inset-0 bg-black bg-opacity-70 hidden z-50 flex items-center justify-center p-4">
-        <div class="bg-gray-800 rounded-xl shadow-2xl w-full max-w-md border border-gray-600 overflow-hidden flex flex-col max-h-[90vh]">
-            <div class="bg-gray-900 p-4 flex justify-between items-center border-b border-gray-700">
-                <h3 class="text-lg font-bold text-white" id="modalTitulo">Detalle</h3>
-                <button id="btnCerrarModal" class="text-gray-400 hover:text-white bg-gray-800 rounded-full p-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
+        <!-- ================= ALERTAS ================= -->
+        <section id="seccionAlertas" class="hidden space-y-4">
+            <div class="card">
+                <h2 class="text-lg font-bold mb-2">Notificaciones</h2>
+                <p class="text-sm text-gray-500">Sin notificaciones.</p>
             </div>
-            <div class="p-4 overflow-y-auto" id="modalContenido"><p class="text-center text-gray-400">Cargando...</p></div>
-            <div class="bg-gray-900 p-4 border-t border-gray-700 flex justify-between items-center" id="modalFooter">
-                <span class="text-gray-400 font-medium">Total:</span>
-                <span class="text-green-400 font-bold text-xl" id="modalTotal">$0.00</span>
+        </section>
+
+        <!-- ================= ASISTENTE ================= -->
+        <section id="seccionAsistente" class="hidden space-y-4">
+            <div class="card">
+                <h2 class="text-lg font-bold mb-1">ACOPIOCACAO AI · Asistente</h2>
+                <p class="text-xs text-gray-500 mb-4">Solo consulta: no paga, no borra, no cambia precios.</p>
+                <input type="text" placeholder="Ej: ¿cuánto cacao hemos comprado hoy?" class="w-full px-3 py-2 mb-3">
+                <button class="btn-primary w-full py-2.5">Preguntar</button>
             </div>
-        </div>
+        </section>
+
+        <!-- ================= AJUSTES ================= -->
+        <section id="seccionAjustes" class="hidden space-y-4">
+            <div class="card">
+                <p class="text-sm text-gray-500">Versión de la app: 1.3</p>
+            </div>
+            <div class="card">
+                <h2 class="text-lg font-bold mb-2">Nube (Supabase)</h2>
+                <p class="text-sm text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
+                <label class="text-sm text-gray-500">Dirección del proyecto (Project URL)</label>
+                <input type="text" value="https://tjbdegjktmemdovbzaez.supabase.co" class="w-full px-3 py-2 mb-3" readonly>
+                <label class="text-sm text-gray-500">Clave pública (anon o publishable)</label>
+                <input type="text" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 mb-3" readonly>
+                <p class="text-sm text-gray-600 mt-2">Sesión iniciada: <span id="correoSesion"></span></p>
+            </div>
+        </section>
+
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
-
         const { createClient } = supabase;
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const tabs = {
-            tabInicio: document.getElementById('tabInicio'),
-            tabAgricultores: document.getElementById('tabAgricultores'),
-            tabFacturas: document.getElementById('tabFacturas'),
-            tabCierres: document.getElementById('tabCierres')
-        };
-        const secciones = {
-            seccionInicio: document.getElementById('seccionInicio'),
-            seccionAgricultores: document.getElementById('seccionAgricultores'),
-            seccionFacturas: document.getElementById('seccionFacturas'),
-            seccionCierres: document.getElementById('seccionCierres')
-        };
-
-        function mostrarSeccion(seccionActiva) {
-            Object.values(secciones).forEach(s => s.classList.add('hidden'));
-            secciones[seccionActiva].classList.remove('hidden');
-            Object.entries(tabs).forEach(([key, tab]) => {
-                if (key === seccionActiva.replace('seccion', 'tab')) {
-                    tab.className = 'py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium';
-                } else {
-                    tab.className = 'py-3 px-4 text-gray-400 hover:text-white font-medium';
-                }
+        const tabs = ['Control','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
+        function mostrarTab(nombre) {
+            tabs.forEach(t => {
+                document.getElementById('seccion' + t).classList.add('hidden');
+                document.getElementById('tab' + t).className = 'px-4 py-2 text-sm font-semibold tab-inactive';
             });
-            if (seccionActiva === 'seccionInicio') cargarMetricas();
-            if (seccionActiva === 'seccionAgricultores') cargarAgricultores();
-            if (seccionActiva === 'seccionFacturas') cargarFacturas();
-            if (seccionActiva === 'seccionCierres') cargarCierres();
+            document.getElementById('seccion' + nombre).classList.remove('hidden');
+            document.getElementById('tab' + nombre).className = 'px-4 py-2 text-sm font-semibold tab-active';
         }
-
-        tabs.tabInicio.addEventListener('click', () => mostrarSeccion('seccionInicio'));
-        tabs.tabAgricultores.addEventListener('click', () => mostrarSeccion('seccionAgricultores'));
-        tabs.tabFacturas.addEventListener('click', () => mostrarSeccion('seccionFacturas'));
-        tabs.tabCierres.addEventListener('click', () => mostrarSeccion('seccionCierres'));
+        tabs.forEach(t => document.getElementById('tab' + t).addEventListener('click', () => mostrarTab(t)));
 
         async function verificarSesion() {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session) { window.location.href = 'index.html'; return; }
-            mostrarSeccion('seccionInicio');
+            document.getElementById('correoSesion').textContent = session.user.email;
+            cargarControl();
         }
 
-        // --- MÉTRICAS DEL DÍA ---
-        async function cargarMetricas() {
-            // Fecha de hoy en formato YYYY-MM-DD (hora local)
-            const hoy = new Date();
-            const offset = hoy.getTimezoneOffset() * 60000;
-            const fechaLocal = new Date(hoy.getTime() - offset).toISOString().split('T')[0];
+        async function cargarControl() {
+            const { count: totalProd } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true });
+            document.getElementById('ctrlTotalProd').textContent = totalProd || 0;
+            document.getElementById('ctrlActivos').textContent = totalProd || 0;
 
-            // 1. Facturado hoy: sumamos la columna 'total' de facturas de hoy
-            const { data: facturasHoy, error: errFact } = await supabaseClient
-                .from('facturas')
-                .select('total')
-                .gte('fecha', fechaLocal + 'T00:00:00')
-                .lte('fecha', fechaLocal + 'T23:59:59');
+            const hoy = new Date().toISOString().split('T')[0];
+            const inicioMes = hoy.substring(0, 7) + '-01';
 
-            let totalFacturado = 0;
-            if (!errFact && facturasHoy) {
-                totalFacturado = facturasHoy.reduce((acc, f) => acc + parseFloat(f.total || 0), 0);
-            }
-            document.getElementById('metricaFacturado').textContent = `$${totalFacturado.toFixed(2)}`;
+            const { count: nuevosMes } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true }).gte('creado_en', inicioMes);
+            document.getElementById('ctrlNuevosMes').textContent = nuevosMes || 0;
 
-            // 2. Kilos recibidos hoy: sumamos 'peso_neto' de compra_items de facturas de hoy
-            // Hacemos un select con inner join para filtrar por fecha de la factura
-            const { data: itemsHoy, error: errItems } = await supabaseClient
-                .from('compra_items')
-                .select('peso_neto, facturas!inner(fecha)')
-                .gte('facturas.fecha', fechaLocal + 'T00:00:00')
-                .lte('facturas.fecha', fechaLocal + 'T23:59:59');
+            const { data: facturasHoy } = await supabaseClient.from('facturas').select('total, neto, efectivo').gte('fecha', hoy + 'T00:00:00').lte('fecha', hoy + 'T23:59:59');
+            let ingHoy = 0, efHoy = 0;
+            (facturasHoy || []).forEach(f => { ingHoy += parseFloat(f.total || 0); efHoy += parseFloat(f.efectivo || 0); });
+            document.getElementById('ctrlIngresosHoy').textContent = `$${ingHoy.toFixed(2)}`;
+            document.getElementById('ctrlEfectivoHoy').textContent = `$${efHoy.toFixed(2)}`;
 
-            let totalKilos = 0;
-            if (!errItems && itemsHoy) {
-                totalKilos = itemsHoy.reduce((acc, i) => acc + parseFloat(i.peso_neto || 0), 0);
-            }
-            document.getElementById('metricaKilos').textContent = `${totalKilos.toFixed(2)} kg`;
-
-            // 3. Agricultores activos (total de agricultores en el centro)
-            const { count: countAgri, error: errAgri } = await supabaseClient
-                .from('agricultores')
-                .select('*', { count: 'exact', head: true });
-
-            if (!errAgri) {
-                document.getElementById('metricaAgricultores').textContent = countAgri || 0;
-            } else {
-                document.getElementById('metricaAgricultores').textContent = '0';
-            }
+            const { data: facturasMes } = await supabaseClient.from('facturas').select('total').gte('fecha', inicioMes);
+            let ingMes = 0;
+            (facturasMes || []).forEach(f => { ingMes += parseFloat(f.total || 0); });
+            document.getElementById('ctrlIngresosMes').textContent = `$${ingMes.toFixed(2)}`;
         }
 
-        // --- AGRICULTORES ---
         async function cargarAgricultores() {
-            const contenedor = document.getElementById('contenedorAgricultores');
-            const { data: agricultores, error } = await supabaseClient.from('agricultores').select('*');
-            if (error) { contenedor.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
-            if (agricultores.length === 0) { contenedor.innerHTML = `<p class="text-gray-400 text-center">No hay agricultores registrados.</p>`; return; }
-
-            let html = `<table class="min-w-full divide-y divide-gray-700"><thead><tr>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Cédula</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Nombre</th>
-            </tr></thead><tbody class="divide-y divide-gray-700">`;
-            agricultores.forEach(agri => {
-                html += `<tr class="hover:bg-gray-750 transition"><td class="px-4 py-3 whitespace-nowrap text-sm">${agri.cedula}</td><td class="px-4 py-3 whitespace-nowrap text-sm">${agri.nombre}</td></tr>`;
-            });
+            const cont = document.getElementById('contenedorAgricultores');
+            const { data, error } = await supabaseClient.from('agricultores').select('*');
+            if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
+            if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay agricultores registrados.</p>`; return; }
+            let html = `<table class="w-full text-sm"><thead><tr class="text-left text-gray-500 border-b"><th class="py-2">Cédula</th><th class="py-2">Nombre</th></tr></thead><tbody>`;
+            data.forEach(a => html += `<tr class="border-b"><td class="py-2">${a.cedula}</td><td class="py-2">${a.nombre}</td></tr>`);
             html += `</tbody></table>`;
-            contenedor.innerHTML = html;
+            cont.innerHTML = html;
         }
 
-        // --- FACTURAS ---
         async function cargarFacturas() {
-            const contenedor = document.getElementById('contenedorFacturas');
-            contenedor.innerHTML = `<p class="text-center text-gray-400 mt-4">Cargando facturas...</p>`;
-            const { data: facturas, error } = await supabaseClient.from('facturas').select(`id, fecha, total, neto, agricultores ( nombre )`).order('fecha', { ascending: false });
-            if (error) { contenedor.innerHTML = `<p class="text-red-500 text-center mt-4">Error: ${error.message}</p>`; return; }
-            if (facturas.length === 0) { contenedor.innerHTML = `<p class="text-gray-400 text-center mt-4">No hay facturas registradas.</p>`; return; }
-
-            let html = `<div class="grid grid-cols-1 gap-4">`;
-            facturas.forEach(fac => {
-                const fechaObj = new Date(fac.fecha);
-                const fechaStr = fac.fecha ? fechaObj.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A';
-                const nombreAgri = fac.agricultores ? fac.agricultores.nombre : 'Desconocido';
-                const totalStr = fac.total ? `$${parseFloat(fac.total).toFixed(2)}` : '$0.00';
-                const netoStr = fac.neto ? `$${parseFloat(fac.neto).toFixed(2)}` : '$0.00';
-
-                html += `
-                    <div onclick="abrirModalFactura('${fac.id}')" class="bg-gray-800 rounded-xl p-5 border border-gray-700 shadow-md hover:border-green-500 cursor-pointer transition duration-200">
-                        <div class="flex justify-between items-start mb-3">
-                            <div><p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Factura #${fac.id}</p><p class="text-sm text-gray-300 mt-1">${fechaStr}</p></div>
-                            <div class="bg-green-900 text-green-400 text-xs font-bold px-3 py-1 rounded-full border border-green-700">Pagada</div>
-                        </div>
-                        <div class="border-t border-gray-700 pt-3 mt-3">
-                            <div class="flex items-center mb-4"><div class="bg-gray-700 p-2 rounded-full mr-3"><svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg></div><p class="text-white font-medium text-lg">${nombreAgri}</p></div>
-                            <div class="flex justify-between items-end bg-gray-900 p-3 rounded-lg">
-                                <div><p class="text-xs text-gray-400 mb-1">Neto a pagar</p><p class="text-green-400 font-bold text-xl">${netoStr}</p></div>
-                                <div class="text-right"><p class="text-xs text-gray-400 mb-1">Total bruto</p><p class="text-gray-300 font-semibold">${totalStr}</p></div>
-                            </div>
-                        </div>
-                    </div>
-                `;
+            const cont = document.getElementById('contenedorFacturas');
+            const { data, error } = await supabaseClient.from('facturas').select('id, fecha, total, neto, agricultores(nombre)').order('fecha', { ascending: false });
+            if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
+            if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay facturas registradas.</p>`; return; }
+            let html = `<div class="space-y-3">`;
+            data.forEach(f => {
+                const fecha = new Date(f.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+                const agri = f.agricultores ? f.agricultores.nombre : 'Desconocido';
+                html += `<div class="card"><div class="flex justify-between"><div><p class="text-xs text-gray-500">FACTURA #${f.id}</p><p class="text-sm">${fecha}</p></div><span class="text-xs font-bold px-2 py-1 rounded-full bg-green-100 text-green-800">Pagada</span></div><div class="border-t mt-3 pt-3 flex justify-between items-end"><div><p class="text-xs text-gray-500">Agricultor</p><p class="font-semibold">${agri}</p></div><div class="text-right"><p class="text-xs text-gray-500">Neto</p><p class="text-lg font-bold verde-oliva-text">$${parseFloat(f.neto || 0).toFixed(2)}</p></div></div></div>`;
             });
             html += `</div>`;
-            contenedor.innerHTML = html;
+            cont.innerHTML = html;
         }
-
-        // --- CIERRES DE CAJA ---
-        async function cargarCierres() {
-            const contenedor = document.getElementById('contenedorCierres');
-            contenedor.innerHTML = `<p class="text-center text-gray-400 mt-4">Cargando cierres...</p>`;
-
-            const { data: cierres, error } = await supabaseClient
-                .from('cierres_caja')
-                .select('*')
-                .order('fecha', { ascending: false });
-
-            if (error) { contenedor.innerHTML = `<p class="text-red-500 text-center mt-4">Error: ${error.message}</p>`; return; }
-            if (cierres.length === 0) { contenedor.innerHTML = `<p class="text-gray-400 text-center mt-4">No hay cierres registrados.</p>`; return; }
-
-            let html = `<div class="grid grid-cols-1 gap-4">`;
-            cierres.forEach(cierre => {
-                const fechaStr = new Date(cierre.fecha + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
-                const inicial = parseFloat(cierre.efectivo_inicial || 0);
-                const contado = parseFloat(cierre.efectivo_contado || 0);
-                const diferencia = contado - inicial;
-                const diffColor = diferencia >= 0 ? 'text-green-400' : 'text-red-400';
-                const diffSigno = diferencia >= 0 ? '+' : '';
-
-                html += `
-                    <div onclick="abrirModalCierre('${cierre.fecha}', ${inicial}, ${contado})" 
-                         class="bg-gray-800 rounded-xl p-5 border border-gray-700 shadow-md hover:border-green-500 cursor-pointer transition duration-200">
-                        <div class="flex justify-between items-center mb-3">
-                            <p class="text-sm text-gray-300 font-medium capitalize">${fechaStr}</p>
-                            <div class="bg-gray-700 text-gray-300 text-xs font-bold px-3 py-1 rounded-full">Cierre</div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-4 mt-3 bg-gray-900 p-3 rounded-lg">
-                            <div>
-                                <p class="text-xs text-gray-400 mb-1">Efectivo inicial</p>
-                                <p class="text-gray-300 font-semibold">$${inicial.toFixed(2)}</p>
-                            </div>
-                            <div class="text-right">
-                                <p class="text-xs text-gray-400 mb-1">Efectivo contado</p>
-                                <p class="${diffColor} font-bold text-lg">$${contado.toFixed(2)}</p>
-                            </div>
-                        </div>
-                        <div class="mt-2 text-right text-xs font-medium ${diffColor}">
-                            Diferencia: ${diffSigno}$${diferencia.toFixed(2)}
-                        </div>
-                    </div>
-                `;
-            });
-            html += `</div>`;
-            contenedor.innerHTML = html;
-        }
-
-        // --- FORMULARIO NUEVO CIERRE ---
-        const formCierreContainer = document.getElementById('formCierreContainer');
-        const btnNuevoCierre = document.getElementById('btnNuevoCierre');
-        const btnCancelarCierre = document.getElementById('btnCancelarCierre');
-        const fechaCierre = document.getElementById('fechaCierre');
-
-        fechaCierre.value = new Date().toISOString().split('T')[0];
-
-        btnNuevoCierre.addEventListener('click', () => {
-            formCierreContainer.classList.remove('hidden');
-            btnNuevoCierre.classList.add('hidden');
-        });
-
-        btnCancelarCierre.addEventListener('click', () => {
-            formCierreContainer.classList.add('hidden');
-            btnNuevoCierre.classList.remove('hidden');
-            document.getElementById('formCierre').reset();
-            fechaCierre.value = new Date().toISOString().split('T')[0];
-        });
-
-        document.getElementById('formCierre').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btnGuardarCierre = document.getElementById('btnGuardarCierre');
-            const mensajeCierre = document.getElementById('mensajeCierre');
-
-            const fecha = fechaCierre.value;
-            const efectivoInicial = parseFloat(document.getElementById('efectivoInicial').value);
-            const efectivoContado = parseFloat(document.getElementById('efectivoContado').value);
-
-            btnGuardarCierre.textContent = 'Guardando...';
-            btnGuardarCierre.disabled = true;
-            mensajeCierre.classList.add('hidden');
-
-            const { data: { user } } = await supabaseClient.auth.getUser();
-
-            const { error } = await supabaseClient
-                .from('cierres_caja')
-                .insert([{
-                    fecha: fecha,
-                    efectivo_inicial: efectivoInicial,
-                    efectivo_contado: efectivoContado,
-                    creado_por: user?.id
-                }]);
-
-            if (error) {
-                mensajeCierre.textContent = 'Error: ' + error.message;
-                mensajeCierre.className = 'text-center mt-4 text-sm text-red-500';
-            } else {
-                mensajeCierre.textContent = '¡Cierre registrado con éxito!';
-                mensajeCierre.className = 'text-center mt-4 text-sm text-green-400';
-                document.getElementById('formCierre').reset();
-                fechaCierre.value = new Date().toISOString().split('T')[0];
-                
-                setTimeout(() => {
-                    formCierreContainer.classList.add('hidden');
-                    btnNuevoCierre.classList.remove('hidden');
-                    mensajeCierre.classList.add('hidden');
-                }, 1500);
-                cargarCierres();
-            }
-            btnGuardarCierre.textContent = 'Guardar Cierre';
-            btnGuardarCierre.disabled = false;
-        });
-
-        // --- MODALES ---
-        async function abrirModalFactura(idFactura) {
-            const modalDetalle = document.getElementById('modalDetalle');
-            const modalTitulo = document.getElementById('modalTitulo');
-            const modalContenido = document.getElementById('modalContenido');
-            const modalTotal = document.getElementById('modalTotal');
-
-            modalDetalle.classList.remove('hidden');
-            modalTitulo.textContent = `Factura #${idFactura}`;
-            modalContenido.innerHTML = `<p class="text-center text-gray-400">Buscando items...</p>`;
-            modalTotal.textContent = '...';
-
-            const { data: items, error } = await supabaseClient.from('compra_items').select('*').eq('factura_id', idFactura);
-            if (error) { modalContenido.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
-            if (items.length === 0) { modalContenido.innerHTML = `<p class="text-gray-400 text-center">No hay detalles registrados.</p>`; return; }
-
-            let htmlItems = `<div class="space-y-3">`;
-            items.forEach(item => {
-                const desc = item.producto || 'Producto';
-                const cant = item.peso_neto || 0;
-                const subtotal = item.total ? `$${parseFloat(item.total).toFixed(2)}` : '$0.00';
-                const precio = item.precio_unitario ? `$${parseFloat(item.precio_unitario).toFixed(2)}/kg` : '';
-
-                htmlItems += `
-                    <div class="bg-gray-700 p-3 rounded-lg flex justify-between items-center border border-gray-600">
-                        <div>
-                            <p class="text-white font-medium">${desc}</p>
-                            <p class="text-sm text-gray-400">${cant} kg ${precio ? '× ' + precio : ''}</p>
-                        </div>
-                        <span class="text-green-400 font-bold">${subtotal}</span>
-                    </div>
-                `;
-            });
-            htmlItems += `</div>`;
-            modalContenido.innerHTML = htmlItems;
-        }
-
-        async function abrirModalCierre(fecha, inicial, contado) {
-            const modalDetalle = document.getElementById('modalDetalle');
-            const modalTitulo = document.getElementById('modalTitulo');
-            const modalContenido = document.getElementById('modalContenido');
-            const modalTotal = document.getElementById('modalTotal');
-
-            modalDetalle.classList.remove('hidden');
-            modalTitulo.textContent = `Cierre de Caja`;
-            modalContenido.innerHTML = `
-                <div class="space-y-4">
-                    <div class="bg-gray-700 p-4 rounded-lg">
-                        <p class="text-xs text-gray-400 mb-1">Fecha</p>
-                        <p class="text-white font-medium">${fecha}</p>
-                    </div>
-                    <div class="bg-gray-700 p-4 rounded-lg flex justify-between">
-                        <div>
-                            <p class="text-xs text-gray-400 mb-1">Efectivo inicial</p>
-                            <p class="text-white font-bold">$${inicial.toFixed(2)}</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-xs text-gray-400 mb-1">Efectivo contado</p>
-                            <p class="text-green-400 font-bold">$${contado.toFixed(2)}</p>
-                        </div>
-                    </div>
-                </div>
-            `;
-            modalTotal.textContent = `$${contado.toFixed(2)}`;
-        }
-
-        document.getElementById('btnCerrarModal').addEventListener('click', () => document.getElementById('modalDetalle').classList.add('hidden'));
-        document.getElementById('modalDetalle').addEventListener('click', (e) => { if (e.target.id === 'modalDetalle') e.target.classList.add('hidden'); });
 
         // Guardar Agricultor
         document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
             e.preventDefault();
             const cedula = document.getElementById('cedula').value;
             const nombre = document.getElementById('nombre').value;
-            const btnGuardar = document.getElementById('btnGuardar');
-            const mensajeForm = document.getElementById('mensajeForm');
-            btnGuardar.textContent = 'Guardando...'; btnGuardar.disabled = true; mensajeForm.classList.add('hidden');
-            const { error } = await supabaseClient.from('agricultores').insert([{ cedula: cedula, nombre: nombre }]);
-            if (error) {
-                mensajeForm.textContent = 'Error: ' + error.message; mensajeForm.className = 'text-center mt-4 text-sm text-red-500';
-            } else {
-                mensajeForm.textContent = '¡Agricultor guardado!'; mensajeForm.className = 'text-center mt-4 text-sm text-green-400';
-                document.getElementById('formAgricultor').reset(); cargarAgricultores();
-            }
-            btnGuardar.textContent = 'Guardar Agricultor'; btnGuardar.disabled = false;
+            const btn = document.getElementById('btnGuardar');
+            const msg = document.getElementById('mensajeForm');
+            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+            const { error } = await supabaseClient.from('agricultores').insert([{ cedula, nombre }]);
+            if (error) { msg.textContent = 'Error: ' + error.message; msg.className = 'text-center mt-3 text-sm text-red-500'; }
+            else { msg.textContent = '¡Agricultor guardado!'; msg.className = 'text-center mt-3 text-sm text-green-600'; document.getElementById('formAgricultor').reset(); cargarAgricultores(); cargarControl(); }
+            btn.textContent = 'Guardar Agricultor'; btn.disabled = false;
         });
 
-        document.getElementById('btnLogout').addEventListener('click', async () => {
-            await supabaseClient.auth.signOut(); window.location.href = 'index.html';
+        // Guardar Cierre de Caja
+        document.getElementById('btnGuardarCierre').addEventListener('click', async () => {
+            const inicial = parseFloat(document.getElementById('efectivoInicial').value);
+            const contado = parseFloat(document.getElementById('efectivoContado').value);
+            if (isNaN(inicial) || isNaN(contado)) { alert('Ingresa valores válidos'); return; }
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const { error } = await supabaseClient.from('cierres_caja').insert([{ fecha: new Date().toISOString().split('T')[0], efectivo_inicial: inicial, efectivo_contado: contado, creado_por: user.id }]);
+            if (error) alert('Error: ' + error.message);
+            else { alert('Cierre guardado con éxito'); document.getElementById('efectivoInicial').value = ''; document.getElementById('efectivoContado').value = ''; }
         });
+
+        document.getElementById('btnLogout').addEventListener('click', async () => { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; });
 
         verificarSesion();
     </script>
