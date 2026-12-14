@@ -92,7 +92,7 @@
             </div>
         </section>
 
-        <!-- ================= COMPRAR (FASE 10) ================= -->
+        <!-- ================= COMPRAR ================= -->
         <section id="seccionComprar" class="hidden space-y-3">
             <div class="card">
                 <h2 class="text-base font-bold mb-3">Comprar</h2>
@@ -122,7 +122,7 @@
 
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Ítem de la factura</h3>
-                <label>Peso (<span id="lblUnidadPeso">kg</span>)</label>
+                <label>Peso (<span id="lblUnidadPeso">lb</span>)</label>
                 <div class="flex space-x-2 mb-2">
                     <input type="number" step="0.01" id="itemPeso" placeholder="0.00" class="w-32">
                     <button type="button" class="btn-outline px-3 py-2 text-xs font-semibold whitespace-nowrap flex-1" onclick="alertaSoloApp('Balanza Bluetooth')">Balanza Bluetooth</button>
@@ -390,7 +390,6 @@
         let nombreTicket = 'Centro de acopio';
         let conFacturaSeleccionado = true;
         let metodoPagoSeleccionado = 'efectivo';
-        let configCargada = false;
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
 
@@ -442,7 +441,6 @@
                 descuentoHumedadModo = config.descuento_humedad || 'peso';
                 nombreTicket = config.nombre_ticket || 'Centro de acopio';
             }
-            configCargada = true;
         }
 
         // --- CONTROL ---
@@ -513,7 +511,7 @@
             });
         }
 
-        // --- COMPRAR (FASE 10) ---
+        // --- COMPRAR ---
         async function cargarBuscadorAgricultores() {
             const { data, error } = await supabaseClient.from('agricultores').select('*').order('nombre');
             if (error) return;
@@ -538,12 +536,7 @@
                 document.getElementById('lblPrecioUnidad').textContent = 'kg';
                 document.getElementById('lblUnidadPeso').textContent = 'lb';
             }
-            // Actualizar precio base si es Cacao seco (lb) y hay precio base
-            if (productoSeleccionado.toLowerCase().includes('cacao seco') && precioBaseDefecto > 0) {
-                document.getElementById('precioBaseTexto').textContent = `Precio base: $${precioBaseDefecto.toFixed(2)}`;
-            } else {
-                document.getElementById('precioBaseTexto').textContent = `Precio base: $0.00`;
-            }
+            document.getElementById('precioBaseTexto').textContent = `Precio base: $${precioBaseDefecto.toFixed(2)}`;
         }
 
         function filtrarAgricultores() {
@@ -640,11 +633,11 @@
 
             const descuentoPct = parseFloat(document.getElementById('itemDescuento').value || 0);
             const precioRaw = parseFloat(document.getElementById('itemPrecio').value || 0);
-            const precioUnidad = precioRaw / 100; // 250 = $2.50
+            const precioUnidad = precioRaw / 100;
             if (precioUnidad <= 0) { alert('Ingresa un precio válido'); return; }
 
             const excedenteRaw = parseFloat(document.getElementById('itemExcedente').value || 0);
-            const excedente = excedenteRaw / 100; // 180 = $1.80
+            const excedente = excedenteRaw / 100;
 
             const pesoNetoUnidad = pesoBruto * (1 - descuentoPct / 100);
             const pesoNetoKg = unidadSeleccionada === 'lb' ? pesoNetoUnidad * 0.453592 : pesoNetoUnidad;
@@ -706,14 +699,16 @@
             const conFactura = conFacturaSeleccionado;
             const metodo = metodoPagoSeleccionado;
             const codigoFinca = document.getElementById('compraFinca').value || agricultorSeleccionado.codigo_finca || '';
-            let retencionPct = conFactura ? retencionDefecto : 0;
+
+            // Retención SIEMPRE se aplica según Ajustes (con o sin factura)
+            const retencionPct = retencionDefecto;
             const retencion = total * (retencionPct / 100);
             const neto = total - retencion;
+
             const efectivo = metodo === 'efectivo' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
             const transferencia = metodo === 'transferencia' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
             const ticketId = 'Fm' + Math.random().toString(36).substring(2, 10);
             const ahora = new Date();
-            const montoConFactura = conFactura ? total : 0;
 
             ticketActual = {
                 id: ticketId,
@@ -722,7 +717,7 @@
                 codigoFinca,
                 items: itemsFactura,
                 total, retencion, neto, efectivo, transferencia, bonoAcumulado,
-                conFactura, montoConFactura, metodo, retencionPct
+                conFactura, metodo, retencionPct
             };
 
             let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n------------------------------\nNo.         ${ticketId}\nFecha       ${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}\n------------------------------\nAgricultor  ${agricultorSeleccionado.nombre}\nCedula      ${agricultorSeleccionado.cedula}\nCod. finca  ${codigoFinca}\n------------------------------\n`;
@@ -746,7 +741,11 @@
             });
 
             ticketTexto += `Total              $${total.toFixed(2)}\n`;
-            ticketTexto += `Con factura        $${montoConFactura.toFixed(2)}\n`;
+            if (conFactura) {
+                ticketTexto += `Con factura        $${total.toFixed(2)}\n`;
+            } else {
+                ticketTexto += `Sin factura        $0.00\n`;
+            }
             ticketTexto += `NETO               $${neto.toFixed(2)}\n`;
             ticketTexto += `Efectivo           $${efectivo.toFixed(2)}\n`;
             ticketTexto += `Transferencia      $${transferencia.toFixed(2)}\n`;
