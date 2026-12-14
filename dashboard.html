@@ -156,6 +156,26 @@
                     <button type="button" id="btnPagoTransferencia" class="prod-btn">Transferencia</button>
                     <button type="button" id="btnPagoMixto" class="prod-btn">Mixto</button>
                 </div>
+
+                <!-- Bloque de transferencia (oculto por defecto) -->
+                <div id="bloqueTransferencia" class="hidden mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                    <label>Estado de la transferencia</label>
+                    <div class="grid grid-cols-3 gap-2 mb-3" id="gridEstadoTransf">
+                        <button type="button" id="btnTransfRealizada" class="prod-btn">🟢 Realizada</button>
+                        <button type="button" id="btnTransfPendiente" class="prod-btn">🟡 Pendiente</button>
+                        <button type="button" id="btnTransfSinRealizar" class="prod-btn active">🔴 Sin realizar</button>
+                    </div>
+                    <label>Número de voucher</label>
+                    <input type="text" id="compraVoucher" placeholder="Ej: 0012345" class="mb-1">
+                    <p class="text-xs text-gray-500">Para marcar Realizada, escriba el número de voucher.</p>
+                    <div id="bloqueMixto" class="hidden mt-3">
+                        <label>Monto en efectivo ($)</label>
+                        <input type="number" step="0.01" id="compraMontoEfectivo" placeholder="0.00" class="mb-2">
+                        <label>Monto por transferencia ($)</label>
+                        <input type="number" step="0.01" id="compraMontoTransferencia" placeholder="0.00" class="mb-2">
+                    </div>
+                </div>
+
                 <label>Código de finca</label>
                 <input type="text" id="compraFinca" placeholder="001" class="mb-3">
                 <button type="button" id="btnGenerarTicket" class="btn-primary w-full py-2.5">Generar ticket</button>
@@ -390,6 +410,10 @@
         let nombreTicket = 'Centro de acopio';
         let conFacturaSeleccionado = true;
         let metodoPagoSeleccionado = 'efectivo';
+        let estadoTransferencia = 'sin_realizar';
+        let voucherTransferencia = '';
+        let montoEfectivoMixto = 0;
+        let montoTransferenciaMixto = 0;
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
 
@@ -602,18 +626,43 @@
             document.getElementById('btnPagoEfectivo').classList.add('active');
             document.getElementById('btnPagoTransferencia').classList.remove('active');
             document.getElementById('btnPagoMixto').classList.remove('active');
+            document.getElementById('bloqueTransferencia').classList.add('hidden');
+            document.getElementById('bloqueMixto').classList.add('hidden');
         });
         document.getElementById('btnPagoTransferencia').addEventListener('click', () => {
             metodoPagoSeleccionado = 'transferencia';
             document.getElementById('btnPagoTransferencia').classList.add('active');
             document.getElementById('btnPagoEfectivo').classList.remove('active');
             document.getElementById('btnPagoMixto').classList.remove('active');
+            document.getElementById('bloqueTransferencia').classList.remove('hidden');
+            document.getElementById('bloqueMixto').classList.add('hidden');
         });
         document.getElementById('btnPagoMixto').addEventListener('click', () => {
             metodoPagoSeleccionado = 'mixto';
             document.getElementById('btnPagoMixto').classList.add('active');
             document.getElementById('btnPagoEfectivo').classList.remove('active');
             document.getElementById('btnPagoTransferencia').classList.remove('active');
+            document.getElementById('bloqueTransferencia').classList.remove('hidden');
+            document.getElementById('bloqueMixto').classList.remove('hidden');
+        });
+
+        document.getElementById('btnTransfRealizada').addEventListener('click', () => {
+            estadoTransferencia = 'realizada';
+            document.getElementById('btnTransfRealizada').classList.add('active');
+            document.getElementById('btnTransfPendiente').classList.remove('active');
+            document.getElementById('btnTransfSinRealizar').classList.remove('active');
+        });
+        document.getElementById('btnTransfPendiente').addEventListener('click', () => {
+            estadoTransferencia = 'pendiente';
+            document.getElementById('btnTransfPendiente').classList.add('active');
+            document.getElementById('btnTransfRealizada').classList.remove('active');
+            document.getElementById('btnTransfSinRealizar').classList.remove('active');
+        });
+        document.getElementById('btnTransfSinRealizar').addEventListener('click', () => {
+            estadoTransferencia = 'sin_realizar';
+            document.getElementById('btnTransfSinRealizar').classList.add('active');
+            document.getElementById('btnTransfRealizada').classList.remove('active');
+            document.getElementById('btnTransfPendiente').classList.remove('active');
         });
 
         document.getElementById('btnAgregarPesada').addEventListener('click', () => {
@@ -690,7 +739,6 @@
             renderItemsFactura();
         };
 
-        // --- FUNCIÓN DE ALINEACIÓN DE TICKET (ancho 35) ---
         function lineaTicket(label, value) {
             const anchoTotal = 35;
             const valor = String(value);
@@ -707,13 +755,29 @@
             const conFactura = conFacturaSeleccionado;
             const metodo = metodoPagoSeleccionado;
             const codigoFinca = document.getElementById('compraFinca').value || agricultorSeleccionado.codigo_finca || '';
+            const voucher = document.getElementById('compraVoucher').value || '';
+
+            if ((metodo === 'transferencia' || metodo === 'mixto') && estadoTransferencia === 'realizada' && !voucher) {
+                alert('Para marcar Realizada, escriba el número de voucher.');
+                return;
+            }
 
             const retencionPct = retencionDefecto;
             const retencion = total * (retencionPct / 100);
             const neto = total - retencion;
 
-            const efectivo = metodo === 'efectivo' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
-            const transferencia = metodo === 'transferencia' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
+            let efectivo = metodo === 'efectivo' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
+            let transferencia = metodo === 'transferencia' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
+
+            if (metodo === 'mixto') {
+                const efMixto = parseFloat(document.getElementById('compraMontoEfectivo').value || 0);
+                const trMixto = parseFloat(document.getElementById('compraMontoTransferencia').value || 0);
+                if (efMixto > 0 || trMixto > 0) {
+                    efectivo = efMixto;
+                    transferencia = trMixto;
+                }
+            }
+
             const ticketId = 'Fm' + Math.random().toString(36).substring(2, 10);
             const ahora = new Date();
 
@@ -724,7 +788,8 @@
                 codigoFinca,
                 items: itemsFactura,
                 total, retencion, neto, efectivo, transferencia, bonoAcumulado,
-                conFactura, metodo, retencionPct
+                conFactura, metodo, retencionPct,
+                estadoTransferencia, voucher
             };
 
             const fmt = (n) => n.toFixed(2).replace('.', ',');
@@ -765,6 +830,10 @@
             }
             ticketTexto += l(`Retención ${retencionPct}%`, `$${fmt(retencion)}`) + '\n';
             ticketTexto += l('NETO', `$${fmt(neto)}`) + '\n';
+            if (metodo === 'transferencia' || metodo === 'mixto') {
+                ticketTexto += l('Estado transf.', estadoTransferencia.toUpperCase()) + '\n';
+                if (voucher) ticketTexto += l('Voucher', voucher) + '\n';
+            }
             ticketTexto += l('Efectivo', `$${fmt(efectivo)}`) + '\n';
             ticketTexto += l('Transferencia', `$${fmt(transferencia)}`) + '\n';
             ticketTexto += l('Bono acumulado', `$${fmt(bonoAcumulado)}`) + '\n\n';
@@ -816,7 +885,8 @@
                 neto: t.neto, efectivo: t.efectivo, transferencia: t.transferencia,
                 con_factura: t.conFactura, codigo_finca: t.codigoFinca,
                 bono_acumulado: t.bonoAcumulado,
-                estado_transferencia: t.transferencia > 0 ? 'pendiente' : null,
+                estado_transferencia: t.transferencia > 0 ? t.estadoTransferencia : null,
+                voucher: t.voucher || null,
                 creado_por: user.id,
                 centro_id: centroId
             }]);
@@ -916,7 +986,7 @@
             contenido.innerHTML = `<p class="text-gray-400 text-center">Cargando items...</p>`;
             modal.classList.remove('hidden');
 
-            const { data: factura } = await supabaseClient.from('facturas').select('anulada, estado_transferencia, transferencia').eq('id', idFactura).single();
+            const { data: factura } = await supabaseClient.from('facturas').select('anulada, estado_transferencia, transferencia, voucher').eq('id', idFactura).single();
             const btnAnular = document.getElementById('btnAnularFactura');
             const btnToggle = document.getElementById('btnToggleTransferencia');
 
@@ -932,7 +1002,10 @@
             if (error) { contenido.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
             if (!items.length) { contenido.innerHTML = `<p class="text-gray-400 text-center">Sin items registrados.</p>`; return; }
 
-            let html = `<div class="mb-3 text-xs text-gray-500">Agricultor: <span class="font-semibold text-gray-700">${nombreAgri}</span></div><div class="space-y-2">`;
+            let html = `<div class="mb-3 text-xs text-gray-500">Agricultor: <span class="font-semibold text-gray-700">${nombreAgri}</span></div>`;
+            if (factura && factura.voucher) html += `<div class="mb-2 text-xs text-gray-500">Voucher: <span class="font-semibold text-gray-700">${factura.voucher}</span></div>`;
+            if (factura && factura.estado_transferencia) html += `<div class="mb-2 text-xs text-gray-500">Estado transferencia: <span class="font-semibold text-gray-700">${factura.estado_transferencia}</span></div>`;
+            html += `<div class="space-y-2">`;
             items.forEach(it => {
                 const pesoNeto = parseFloat(it.peso_neto || 0);
                 const precio = parseFloat(it.precio_unitario || 0);
