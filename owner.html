@@ -38,6 +38,28 @@
                 </div>
             </div>
 
+            <!-- Formulario de Asignación de Administrador (oculto) -->
+            <div id="formAsignarAdmin" class="bg-gray-800 rounded-xl shadow-lg p-6 mb-8 border-2 border-yellow-500 hidden">
+                <h3 class="text-xl font-bold mb-4 text-yellow-400">👤 Asignar Administrador al Nuevo Centro</h3>
+                <p class="text-sm text-gray-400 mb-4" id="infoCentroCreado"></p>
+                <form id="asignarAdminForm" class="space-y-4">
+                    <input type="hidden" id="centroIdAsignar">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Correo del cliente (debe estar registrado en la app)</label>
+                        <input type="email" id="emailAdmin" required placeholder="cliente@ejemplo.com" class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-yellow-400 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Nombre del administrador</label>
+                        <input type="text" id="nombreAdmin" required placeholder="Nombre completo" class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-yellow-400 text-white">
+                    </div>
+                    <div class="flex space-x-3">
+                        <button type="submit" id="btnAsignar" class="flex-1 bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg transition">Asignar Administrador</button>
+                        <button type="button" id="btnCancelarAsignar" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
+                    </div>
+                </form>
+                <p id="mensajeAsignar" class="text-center mt-4 text-sm hidden"></p>
+            </div>
+
             <div class="bg-gray-800 rounded-xl shadow-lg p-6 mb-8 border border-gray-700">
                 <h3 class="text-xl font-bold mb-4 text-white">📩 Solicitudes de Demostración</h3>
                 <div id="contenedorSolicitudes" class="overflow-x-auto">
@@ -127,7 +149,7 @@
                         </div>
                         ${estado === 'pendiente' ? `
                             <div class="flex space-x-2">
-                                <button onclick="aprobarSolicitud('${sol.id}', '${sol.centro_nombre}')" class="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-2 rounded-lg transition">✓ Aprobar y Crear Centro</button>
+                                <button onclick="aprobarSolicitud('${sol.id}', '${sol.centro_nombre}', '${sol.nombre}', '${sol.email}')" class="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-2 rounded-lg transition">✓ Aprobar y Crear Centro</button>
                                 <button onclick="rechazarSolicitud('${sol.id}')" class="bg-red-600 hover:bg-red-700 text-white text-sm font-bold py-2 px-4 rounded-lg transition">✗ Rechazar</button>
                             </div>
                         ` : ''}
@@ -138,14 +160,12 @@
             contenedor.innerHTML = html;
         }
 
-        window.aprobarSolicitud = async (id, nombreCentro) => {
+        window.aprobarSolicitud = async (id, nombreCentro, nombreCliente, emailCliente) => {
             if (!confirm(`¿Aprobar solicitud y crear el centro "${nombreCentro}"?`)) return;
 
-            // 1. Crear el centro
             const { data: centroId, error: errCentro } = await supabaseClient.rpc('crear_centro_cliente', { nombre_centro: nombreCentro });
             if (errCentro) { alert('Error al crear centro: ' + errCentro.message); return; }
 
-            // 2. Marcar la solicitud como aprobada
             const { error: errSolicitud } = await supabaseClient
                 .from('solicitudes_demo')
                 .update({ estado: 'aprobada' })
@@ -153,7 +173,14 @@
 
             if (errSolicitud) { alert('Error al actualizar solicitud: ' + errSolicitud.message); return; }
 
-            alert(`¡Centro "${nombreCentro}" creado con éxito!\nEl ID del nuevo centro es: ${centroId}\n\nAhora puedes asignarle usuarios a este centro desde Supabase.`);
+            // Mostramos el formulario de asignación de administrador
+            document.getElementById('formAsignarAdmin').classList.remove('hidden');
+            document.getElementById('centroIdAsignar').value = centroId;
+            document.getElementById('infoCentroCreado').textContent = `Centro "${nombreCentro}" creado (ID: ${centroId}). Asigna el administrador:`;
+            document.getElementById('emailAdmin').value = emailCliente;
+            document.getElementById('nombreAdmin').value = nombreCliente;
+            document.getElementById('formAsignarAdmin').scrollIntoView({ behavior: 'smooth' });
+
             cargarSolicitudes();
             cargarCentros();
             cargarMetricasPropietario();
@@ -168,6 +195,46 @@
             if (error) { alert('Error: ' + error.message); return; }
             cargarSolicitudes();
         };
+
+        // --- ASIGNAR ADMINISTRADOR ---
+        document.getElementById('btnCancelarAsignar').addEventListener('click', () => {
+            document.getElementById('formAsignarAdmin').classList.add('hidden');
+            document.getElementById('mensajeAsignar').classList.add('hidden');
+        });
+
+        document.getElementById('asignarAdminForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnAsignar');
+            const msg = document.getElementById('mensajeAsignar');
+            const email = document.getElementById('emailAdmin').value;
+            const nombre = document.getElementById('nombreAdmin').value;
+            const centroId = document.getElementById('centroIdAsignar').value;
+
+            btn.textContent = 'Asignando...'; btn.disabled = true; msg.classList.add('hidden');
+
+            const { data: resultado, error } = await supabaseClient.rpc('asignar_admin_centro', {
+                p_email: email,
+                p_nombre: nombre,
+                p_centro_id: centroId
+            });
+
+            if (error) {
+                msg.textContent = 'Error: ' + error.message;
+                msg.className = 'text-center mt-4 text-sm text-red-500';
+            } else if (resultado && resultado.startsWith('OK')) {
+                msg.textContent = '¡Administrador asignado! El cliente ya puede entrar con su correo y contraseña.';
+                msg.className = 'text-center mt-4 text-sm text-green-400';
+                setTimeout(() => {
+                    document.getElementById('formAsignarAdmin').classList.add('hidden');
+                    msg.classList.add('hidden');
+                }, 3000);
+            } else {
+                msg.textContent = resultado || 'Error desconocido';
+                msg.className = 'text-center mt-4 text-sm text-yellow-400';
+            }
+
+            btn.textContent = 'Asignar Administrador'; btn.disabled = false;
+        });
 
         async function cargarCentros() {
             const contenedor = document.getElementById('contenedorCentros');
