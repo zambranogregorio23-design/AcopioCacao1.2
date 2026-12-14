@@ -17,14 +17,49 @@
     <!-- Pestañas -->
     <div class="bg-gray-800 border-b border-gray-700 px-4 sticky top-[60px] z-30 overflow-x-auto">
         <div class="max-w-4xl mx-auto flex space-x-4 min-w-max">
+            <button id="tabInicio" class="py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium">Inicio</button>
             <button id="tabAgricultores" class="py-3 px-4 text-gray-400 hover:text-white font-medium">Agricultores</button>
             <button id="tabFacturas" class="py-3 px-4 text-gray-400 hover:text-white font-medium">Facturas</button>
-            <button id="tabCierres" class="py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium">Cierres de Caja</button>
+            <button id="tabCierres" class="py-3 px-4 text-gray-400 hover:text-white font-medium">Cierres</button>
         </div>
     </div>
 
     <div class="p-4 md:p-6 max-w-4xl mx-auto mt-4 pb-20">
         
+        <!-- ================= SECCIÓN INICIO (MÉTRICAS) ================= -->
+        <div id="seccionInicio">
+            <h2 class="text-2xl font-bold mb-6 text-white">Resumen de Hoy</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <!-- Tarjeta 1: Facturado -->
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <svg class="w-16 h-16 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-2">Total Facturado Hoy</p>
+                    <p class="text-3xl font-bold text-green-400" id="metricaFacturado">$0.00</p>
+                </div>
+
+                <!-- Tarjeta 2: Kilos -->
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <svg class="w-16 h-16 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path></svg>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-2">Kilos Recibidos Hoy</p>
+                    <p class="text-3xl font-bold text-blue-400" id="metricaKilos">0 kg</p>
+                </div>
+
+                <!-- Tarjeta 3: Agricultores -->
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <svg class="w-16 h-16 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-2">Agricultores Activos</p>
+                    <p class="text-3xl font-bold text-purple-400" id="metricaAgricultores">0</p>
+                </div>
+            </div>
+        </div>
+
         <!-- ================= SECCIÓN AGRICULTORES ================= -->
         <div id="seccionAgricultores" class="hidden">
             <div class="bg-gray-800 rounded-xl shadow-lg p-6 mb-6 border border-gray-700">
@@ -49,15 +84,13 @@
         </div>
 
         <!-- ================= SECCIÓN CIERRES DE CAJA ================= -->
-        <div id="seccionCierres">
+        <div id="seccionCierres" class="hidden">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-2xl font-bold text-white">Cierres de Caja</h2>
                 <button id="btnNuevoCierre" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg text-sm transition">
                     + Nuevo Cierre
                 </button>
             </div>
-
-            <!-- Formulario Nuevo Cierre (Oculto por defecto) -->
             <div id="formCierreContainer" class="bg-gray-800 rounded-xl shadow-lg p-6 mb-6 border border-gray-700 hidden">
                 <h3 class="text-lg font-bold mb-4 text-white">Registrar Nuevo Cierre</h3>
                 <form id="formCierre" class="space-y-4">
@@ -80,7 +113,6 @@
                 </form>
                 <p id="mensajeCierre" class="text-center mt-4 text-sm hidden"></p>
             </div>
-
             <div id="contenedorCierres">
                 <p class="text-center text-gray-400 mt-4">Cargando cierres...</p>
             </div>
@@ -98,7 +130,7 @@
             </div>
             <div class="p-4 overflow-y-auto" id="modalContenido"><p class="text-center text-gray-400">Cargando...</p></div>
             <div class="bg-gray-900 p-4 border-t border-gray-700 flex justify-between items-center" id="modalFooter">
-                <span class="text-gray-400 font-medium" id="modalFooterLabel">Total:</span>
+                <span class="text-gray-400 font-medium">Total:</span>
                 <span class="text-green-400 font-bold text-xl" id="modalTotal">$0.00</span>
             </div>
         </div>
@@ -113,11 +145,13 @@
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const tabs = {
+            tabInicio: document.getElementById('tabInicio'),
             tabAgricultores: document.getElementById('tabAgricultores'),
             tabFacturas: document.getElementById('tabFacturas'),
             tabCierres: document.getElementById('tabCierres')
         };
         const secciones = {
+            seccionInicio: document.getElementById('seccionInicio'),
             seccionAgricultores: document.getElementById('seccionAgricultores'),
             seccionFacturas: document.getElementById('seccionFacturas'),
             seccionCierres: document.getElementById('seccionCierres')
@@ -133,11 +167,13 @@
                     tab.className = 'py-3 px-4 text-gray-400 hover:text-white font-medium';
                 }
             });
+            if (seccionActiva === 'seccionInicio') cargarMetricas();
             if (seccionActiva === 'seccionAgricultores') cargarAgricultores();
             if (seccionActiva === 'seccionFacturas') cargarFacturas();
             if (seccionActiva === 'seccionCierres') cargarCierres();
         }
 
+        tabs.tabInicio.addEventListener('click', () => mostrarSeccion('seccionInicio'));
         tabs.tabAgricultores.addEventListener('click', () => mostrarSeccion('seccionAgricultores'));
         tabs.tabFacturas.addEventListener('click', () => mostrarSeccion('seccionFacturas'));
         tabs.tabCierres.addEventListener('click', () => mostrarSeccion('seccionCierres'));
@@ -145,7 +181,53 @@
         async function verificarSesion() {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session) { window.location.href = 'index.html'; return; }
-            mostrarSeccion('seccionCierres');
+            mostrarSeccion('seccionInicio');
+        }
+
+        // --- MÉTRICAS DEL DÍA ---
+        async function cargarMetricas() {
+            // Fecha de hoy en formato YYYY-MM-DD (hora local)
+            const hoy = new Date();
+            const offset = hoy.getTimezoneOffset() * 60000;
+            const fechaLocal = new Date(hoy.getTime() - offset).toISOString().split('T')[0];
+
+            // 1. Facturado hoy: sumamos la columna 'total' de facturas de hoy
+            const { data: facturasHoy, error: errFact } = await supabaseClient
+                .from('facturas')
+                .select('total')
+                .gte('fecha', fechaLocal + 'T00:00:00')
+                .lte('fecha', fechaLocal + 'T23:59:59');
+
+            let totalFacturado = 0;
+            if (!errFact && facturasHoy) {
+                totalFacturado = facturasHoy.reduce((acc, f) => acc + parseFloat(f.total || 0), 0);
+            }
+            document.getElementById('metricaFacturado').textContent = `$${totalFacturado.toFixed(2)}`;
+
+            // 2. Kilos recibidos hoy: sumamos 'peso_neto' de compra_items de facturas de hoy
+            // Hacemos un select con inner join para filtrar por fecha de la factura
+            const { data: itemsHoy, error: errItems } = await supabaseClient
+                .from('compra_items')
+                .select('peso_neto, facturas!inner(fecha)')
+                .gte('facturas.fecha', fechaLocal + 'T00:00:00')
+                .lte('facturas.fecha', fechaLocal + 'T23:59:59');
+
+            let totalKilos = 0;
+            if (!errItems && itemsHoy) {
+                totalKilos = itemsHoy.reduce((acc, i) => acc + parseFloat(i.peso_neto || 0), 0);
+            }
+            document.getElementById('metricaKilos').textContent = `${totalKilos.toFixed(2)} kg`;
+
+            // 3. Agricultores activos (total de agricultores en el centro)
+            const { count: countAgri, error: errAgri } = await supabaseClient
+                .from('agricultores')
+                .select('*', { count: 'exact', head: true });
+
+            if (!errAgri) {
+                document.getElementById('metricaAgricultores').textContent = countAgri || 0;
+            } else {
+                document.getElementById('metricaAgricultores').textContent = '0';
+            }
         }
 
         // --- AGRICULTORES ---
@@ -251,13 +333,12 @@
             contenedor.innerHTML = html;
         }
 
-        // --- MOSTRAR/OCULTAR FORMULARIO NUEVO CIERRE ---
+        // --- FORMULARIO NUEVO CIERRE ---
         const formCierreContainer = document.getElementById('formCierreContainer');
         const btnNuevoCierre = document.getElementById('btnNuevoCierre');
         const btnCancelarCierre = document.getElementById('btnCancelarCierre');
         const fechaCierre = document.getElementById('fechaCierre');
 
-        // Establecer la fecha de hoy por defecto
         fechaCierre.value = new Date().toISOString().split('T')[0];
 
         btnNuevoCierre.addEventListener('click', () => {
@@ -272,7 +353,6 @@
             fechaCierre.value = new Date().toISOString().split('T')[0];
         });
 
-        // --- GUARDAR NUEVO CIERRE ---
         document.getElementById('formCierre').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btnGuardarCierre = document.getElementById('btnGuardarCierre');
@@ -286,7 +366,6 @@
             btnGuardarCierre.disabled = true;
             mensajeCierre.classList.add('hidden');
 
-            // Obtenemos el usuario actual para creado_por (opcional si ya hay default)
             const { data: { user } } = await supabaseClient.auth.getUser();
 
             const { error } = await supabaseClient
@@ -307,7 +386,6 @@
                 document.getElementById('formCierre').reset();
                 fechaCierre.value = new Date().toISOString().split('T')[0];
                 
-                // Ocultar el formulario y mostrar lista actualizada
                 setTimeout(() => {
                     formCierreContainer.classList.add('hidden');
                     btnNuevoCierre.classList.remove('hidden');
@@ -319,15 +397,17 @@
             btnGuardarCierre.disabled = false;
         });
 
-        // --- MODAL FACTURA ---
+        // --- MODALES ---
         async function abrirModalFactura(idFactura) {
             const modalDetalle = document.getElementById('modalDetalle');
             const modalTitulo = document.getElementById('modalTitulo');
             const modalContenido = document.getElementById('modalContenido');
+            const modalTotal = document.getElementById('modalTotal');
 
             modalDetalle.classList.remove('hidden');
             modalTitulo.textContent = `Factura #${idFactura}`;
             modalContenido.innerHTML = `<p class="text-center text-gray-400">Buscando items...</p>`;
+            modalTotal.textContent = '...';
 
             const { data: items, error } = await supabaseClient.from('compra_items').select('*').eq('factura_id', idFactura);
             if (error) { modalContenido.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
@@ -354,7 +434,6 @@
             modalContenido.innerHTML = htmlItems;
         }
 
-        // --- MODAL CIERRE ---
         async function abrirModalCierre(fecha, inicial, contado) {
             const modalDetalle = document.getElementById('modalDetalle');
             const modalTitulo = document.getElementById('modalTitulo');
