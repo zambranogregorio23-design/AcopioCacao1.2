@@ -396,4 +396,493 @@
 
             const map7 = {};
             for (let i = 0; i < 7; i++) {
-                const d = new
+                const d = new Date(hoy); d.setDate(hoy.getDate() - (6 - i));
+                map7[d.toISOString().split('T')[0]] = 0;
+            }
+            (items7 || []).forEach(it => {
+                const f = it.facturas?.fecha?.split('T')[0];
+                if (f && map7[f] !== undefined) map7[f] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
+            });
+
+            if (grafico7Dias) grafico7Dias.destroy();
+            grafico7Dias = new Chart(document.getElementById('grafico7Dias'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(map7).map(d => d.split('-').reverse().slice(0,2).join('/')),
+                    datasets: [{ label: 'Quintales', data: Object.values(map7), backgroundColor: '#4d7c2a', borderRadius: 6 }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+
+            // 30 días
+            const { data: items30 } = await supabaseClient
+                .from('compra_items')
+                .select('peso_neto, facturas!inner(fecha)')
+                .gte('facturas.fecha', hace30.toISOString().split('T')[0] + 'T00:00:00');
+
+            const map30 = {};
+            for (let i = 0; i < 30; i++) {
+                const d = new Date(hoy); d.setDate(hoy.getDate() - (29 - i));
+                map30[d.toISOString().split('T')[0]] = 0;
+            }
+            (items30 || []).forEach(it => {
+                const f = it.facturas?.fecha?.split('T')[0];
+                if (f && map30[f] !== undefined) map30[f] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
+            });
+
+            if (grafico30Dias) grafico30Dias.destroy();
+            grafico30Dias = new Chart(document.getElementById('grafico30Dias'), {
+                type: 'line',
+                data: {
+                    labels: Object.keys(map30).map(d => d.split('-').reverse().slice(0,2).join('/')),
+                    datasets: [{ label: 'Quintales', data: Object.values(map30), borderColor: '#4d7c2a', backgroundColor: 'rgba(77,124,42,0.15)', fill: true, tension: 0.3, pointRadius: 0 }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { ticks: { maxTicksLimit: 8 } } } }
+            });
+        }
+
+        // --- COMPRAR ---
+        async function cargarSelectAgricultores() {
+            const sel = document.getElementById('compraAgricultor');
+            const { data, error } = await supabaseClient.from('agricultores').select('id, nombre, cedula');
+            if (error) return;
+            sel.innerHTML = '<option value="">Selecciona un agricultor...</option>';
+            data.forEach(a => {
+                const opt = document.createElement('option');
+                opt.value = a.id;
+                opt.textContent = `${a.nombre} (${a.cedula})`;
+                sel.appendChild(opt);
+            });
+        }
+
+        function calcularTotalCompra() {
+            const pesoNeto = parseFloat(document.getElementById('compraPesoNeto').value || 0);
+            const precio = parseFloat(document.getElementById('compraPrecio').value || 0);
+            const retencionPct = parseFloat(document.getElementById('compraRetencion').value || 0);
+            const bruto = pesoNeto * precio;
+            const retencion = bruto * (retencionPct / 100);
+            const total = bruto - retencion;
+            document.getElementById('compraTotalPreview').textContent = `$${total.toFixed(2)}`;
+            return { bruto, retencion, total, pesoNeto, precio };
+        }
+
+        ['compraPesoNeto','compraPrecio','compraRetencion'].forEach(id => {
+            document.getElementById(id).addEventListener('input', calcularTotalCompra);
+        });
+
+        document.getElementById('formCompra').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnGuardarCompra');
+            const msg = document.getElementById('mensajeCompra');
+            const agricultorId = document.getElementById('compraAgricultor').value;
+            const producto = document.getElementById('compraProducto').value;
+            const pesoBruto = parseFloat(document.getElementById('compraPesoBruto').value || 0);
+            const pesoNeto = parseFloat(document.getElementById('compraPesoNeto').value || 0);
+            const precio = parseFloat(document.getElementById('compraPrecio').value || 0);
+            const retencionPct = parseFloat(document.getElementById('compraRetencion').value || 0);
+            const metodo = document.getElementById('compraMetodo').value;
+
+            const { bruto, retencion, total } = calcularTotalCompra();
+            const facturaId = 'FAC-' + Date.now();
+            const { data: { user } } = await supabaseClient.auth.getUser();
+
+            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+
+            const { error: errFac } = await supabaseClient.from('facturas').insert([{
+                id: facturaId, agricultor_id: agricultorId, fecha: new Date().toISOString(),
+                total: bruto, retencion: retencion, retencion_pct: retencionPct, neto: total,
+                efectivo: metodo === 'efectivo' || metodo === 'mixto' ? total : 0,
+                transferencia: metodo === 'transferencia' ? total : 0,
+                estado_transferencia: metodo === 'transferencia' ? 'pendiente' : null,
+                creado_por: user.id
+            }]);
+
+            if (errFac) { msg.textContent = 'Error en factura: ' + errFac.message; msg.className = 'text-center mt-3 text-sm text-red-500'; btn.textContent = 'Guardar Factura'; btn.disabled = false; return; }
+
+            const { error: errItem } = await supabaseClient.from('compra_items').insert([{
+                factura_id: facturaId, producto: producto, peso_bruto: pesoBruto, peso_neto: pesoNeto, precio_unitario: precio, total: total
+            }]);
+
+            if (errItem) {
+                msg.textContent = 'Factura creada, pero error en ítem: ' + errItem.message;
+                msg.className = 'text-center mt-3 text-sm text-yellow-600';
+            } else {
+                msg.textContent = `¡Factura ${facturaId} creada con éxito!`;
+                msg.className = 'text-center mt-3 text-sm text-green-600';
+                document.getElementById('formCompra').reset();
+                document.getElementById('compraTotalPreview').textContent = '$0.00';
+                cargarControl();
+            }
+            btn.textContent = 'Guardar Factura'; btn.disabled = false;
+        });
+
+        // --- AGRICULTORES ---
+        async function cargarAgricultores() {
+            const cont = document.getElementById('contenedorAgricultores');
+            cont.innerHTML = `<p class="text-gray-400 text-center">Cargando...</p>`;
+            const { data, error } = await supabaseClient.from('agricultores').select('*');
+            if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
+            if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay agricultores registrados.</p>`; return; }
+            let html = `<table class="w-full text-sm"><thead><tr class="text-left text-gray-500 border-b"><th class="py-2">Cédula</th><th class="py-2">Nombre</th></tr></thead><tbody>`;
+            data.forEach(a => html += `<tr class="border-b"><td class="py-2">${a.cedula}</td><td class="py-2">${a.nombre}</td></tr>`);
+            html += `</tbody></table>`;
+            cont.innerHTML = html;
+        }
+
+        // --- FACTURAS + MODAL ---
+        async function cargarFacturas() {
+            const cont = document.getElementById('contenedorFacturas');
+            cont.innerHTML = `<p class="text-gray-400 text-center">Cargando facturas...</p>`;
+            const { data, error } = await supabaseClient.from('facturas').select('id, fecha, total, neto, estado_transferencia, agricultores(nombre, cedula)').order('fecha', { ascending: false });
+            if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
+            if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay facturas registradas.</p>`; return; }
+
+            let html = `<div class="space-y-3">`;
+            data.forEach(f => {
+                const fecha = new Date(f.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+                const agri = f.agricultores ? f.agricultores.nombre : 'Desconocido';
+                const ced = f.agricultores ? f.agricultores.cedula : '';
+                html += `
+                    <div onclick="abrirModalFactura('${f.id}', '${agri}', ${parseFloat(f.neto || 0)})" class="card cursor-pointer hover:border-green-600 transition">
+                        <div class="flex justify-between">
+                            <div><p class="text-xs text-gray-500">FACTURA #${f.id}</p><p class="text-sm">${fecha}</p></div>
+                            <span class="text-xs font-bold px-2 py-1 rounded-full bg-green-100 text-green-800">Ver detalle</span>
+                        </div>
+                        <div class="border-t mt-3 pt-3 flex justify-between items-end">
+                            <div><p class="text-xs text-gray-500">Agricultor</p><p class="font-semibold">${agri}</p><p class="text-xs text-gray-400">${ced}</p></div>
+                            <div class="text-right"><p class="text-xs text-gray-500">Neto</p><p class="text-lg font-bold verde-oliva-text">$${parseFloat(f.neto || 0).toFixed(2)}</p></div>
+                        </div>
+                    </div>`;
+            });
+            html += `</div>`;
+            cont.innerHTML = html;
+        }
+
+        window.abrirModalFactura = async (idFactura, nombreAgri, neto) => {
+            const modal = document.getElementById('modalFactura');
+            const titulo = document.getElementById('modalFacturaTitulo');
+            const contenido = document.getElementById('modalFacturaContenido');
+            const totalEl = document.getElementById('modalFacturaTotal');
+
+            titulo.textContent = `Factura #${idFactura}`;
+            totalEl.textContent = `$${neto.toFixed(2)}`;
+            contenido.innerHTML = `<p class="text-gray-400 text-center">Cargando items...</p>`;
+            modal.classList.remove('hidden');
+
+            const { data: items, error } = await supabaseClient.from('compra_items').select('*').eq('factura_id', idFactura);
+            if (error) { contenido.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
+            if (!items.length) { contenido.innerHTML = `<p class="text-gray-400 text-center">Sin items registrados.</p>`; return; }
+
+            let html = `<div class="mb-3 text-xs text-gray-500">Agricultor: <span class="font-semibold text-gray-700">${nombreAgri}</span></div><div class="space-y-2">`;
+            items.forEach(it => {
+                const pesoNeto = parseFloat(it.peso_neto || 0);
+                const precio = parseFloat(it.precio_unitario || 0);
+                const tot = parseFloat(it.total || 0);
+                html += `
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 flex justify-between items-center">
+                        <div>
+                            <p class="font-semibold text-sm">${it.producto || 'Cacao'}</p>
+                            <p class="text-xs text-gray-500">${pesoNeto.toFixed(2)} kg × $${precio.toFixed(2)}/kg</p>
+                        </div>
+                        <span class="font-bold text-sm verde-oliva-text">$${tot.toFixed(2)}</span>
+                    </div>`;
+            });
+            html += `</div>`;
+            contenido.innerHTML = html;
+        };
+
+        document.getElementById('btnCerrarModalFactura').addEventListener('click', () => document.getElementById('modalFactura').classList.add('hidden'));
+        document.getElementById('modalFactura').addEventListener('click', (e) => { if (e.target.id === 'modalFactura') e.target.classList.add('hidden'); });
+
+        // --- CAJA ---
+        document.getElementById('cajaDiario').addEventListener('click', () => { periodoCaja = 'diario'; actualizarBotonesPeriodo(); cargarCaja(); });
+        document.getElementById('cajaSemanal').addEventListener('click', () => { periodoCaja = 'semanal'; actualizarBotonesPeriodo(); cargarCaja(); });
+        document.getElementById('cajaMensual').addEventListener('click', () => { periodoCaja = 'mensual'; actualizarBotonesPeriodo(); cargarCaja(); });
+
+        function actualizarBotonesPeriodo() {
+            ['Diario','Semanal','Mensual'].forEach(p => {
+                const btn = document.getElementById('caja' + p);
+                btn.className = 'periodo-btn ' + (periodoCaja === p.toLowerCase() ? 'periodo-active' : 'periodo-inactive');
+            });
+            document.getElementById('cardCuadre').classList.toggle('hidden', periodoCaja !== 'diario');
+        }
+
+        function rangoFechas(periodo) {
+            const hoy = new Date();
+            let inicio = new Date();
+            if (periodo === 'semanal') inicio.setDate(hoy.getDate() - 7);
+            if (periodo === 'mensual') inicio.setDate(1);
+            return { inicio: inicio.toISOString(), fin: hoy.toISOString() };
+        }
+
+        async function cargarCaja() {
+            const { inicio, fin } = rangoFechas(periodoCaja);
+            const { data } = await supabaseClient.from('facturas').select('neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha').gte('fecha', inicio).lte('fecha', fin);
+
+            let brutas = 0, ret = 0, neto = 0, ef = 0, tr = 0;
+            let transR = {c:0,m:0}, transP = {c:0,m:0}, transS = {c:0,m:0};
+
+            (data || []).forEach(f => {
+                brutas += parseFloat(f.total || 0);
+                ret += parseFloat(f.retencion || 0);
+                neto += parseFloat(f.neto || 0);
+                ef += parseFloat(f.efectivo || 0);
+                tr += parseFloat(f.transferencia || 0);
+                if (parseFloat(f.transferencia || 0) > 0) {
+                    const est = f.estado_transferencia || 'pendiente';
+                    if (est === 'realizada') { transR.c++; transR.m += parseFloat(f.transferencia); }
+                    else if (est === 'pendiente') { transP.c++; transP.m += parseFloat(f.transferencia); }
+                    else { transS.c++; transS.m += parseFloat(f.transferencia); }
+                }
+            });
+
+            document.getElementById('cajaBrutas').textContent = `$${brutas.toFixed(2)}`;
+            document.getElementById('cajaRetenciones').textContent = `$${ret.toFixed(2)}`;
+            document.getElementById('cajaNeto').textContent = `$${neto.toFixed(2)}`;
+            document.getElementById('cajaEfectivo').textContent = `$${ef.toFixed(2)}`;
+            document.getElementById('cajaTransferencia').textContent = `$${tr.toFixed(2)}`;
+
+            document.getElementById('transRealizadas').textContent = `${transR.c} · $${transR.m.toFixed(2)}`;
+            document.getElementById('transPendientes').textContent = `${transP.c} · $${transP.m.toFixed(2)}`;
+            document.getElementById('transSinRealizar').textContent = `${transS.c} · $${transS.m.toFixed(2)}`;
+
+            if (periodoCaja === 'diario') {
+                actualizarCuadre(ef);
+            }
+
+            dibujarGraficoTendencia(data || []);
+        }
+
+        let efectivoDelDia = 0;
+        function actualizarCuadre(efectivoHoy) {
+            efectivoDelDia = efectivoHoy;
+            const inicial = parseFloat(document.getElementById('efectivoInicial').value || 0);
+            const contado = parseFloat(document.getElementById('efectivoContado').value || 0);
+            const esperado = inicial + efectivoDelDia;
+            document.getElementById('efectivoEsperado').textContent = `$${esperado.toFixed(2)}`;
+            if (!isNaN(contado) && contado > 0) {
+                const dif = contado - esperado;
+                const el = document.getElementById('diferenciaCierre');
+                el.textContent = `${dif >= 0 ? '+' : ''}$${dif.toFixed(2)}`;
+                el.className = dif >= 0 ? 'font-semibold text-green-600' : 'font-semibold text-red-600';
+            }
+        }
+
+        ['efectivoInicial','efectivoContado'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => actualizarCuadre(efectivoDelDia));
+        });
+
+        function dibujarGraficoTendencia(facturas) {
+            const canvas = document.getElementById('graficoTendencia');
+            if (!canvas) return;
+            if (graficoTendencia) graficoTendencia.destroy();
+
+            const agrupado = {};
+            facturas.forEach(f => {
+                const d = new Date(f.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+                agrupado[d] = (agrupado[d] || 0) + parseFloat(f.neto || 0);
+            });
+            const labels = Object.keys(agrupado).sort();
+            const valores = labels.map(l => agrupado[l]);
+
+            graficoTendencia = new Chart(canvas, {
+                type: 'line',
+                data: { labels, datasets: [{ label: 'Neto pagado ($)', data: valores, borderColor: '#4d7c2a', backgroundColor: 'rgba(77, 124, 42, 0.15)', fill: true, tension: 0.3, pointRadius: 3 }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v } } } }
+            });
+        }
+
+        document.getElementById('btnGuardarCierre').addEventListener('click', async () => {
+            const inicial = parseFloat(document.getElementById('efectivoInicial').value);
+            const contado = parseFloat(document.getElementById('efectivoContado').value);
+            if (isNaN(inicial) || isNaN(contado)) { alert('Ingresa valores válidos'); return; }
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const { error } = await supabaseClient.from('cierres_caja').insert([{
+                fecha: new Date().toISOString().split('T')[0],
+                efectivo_inicial: inicial, efectivo_contado: contado, creado_por: user.id
+            }]);
+            if (error) alert('Error: ' + error.message);
+            else { alert('Cierre guardado con éxito'); cargarControl(); }
+        });
+
+        // --- ALERTAS ---
+        async function cargarAlertas() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
+            if (!perfil) return;
+
+            const { data: config } = await supabaseClient.from('configuracion_alerta').select('*').eq('centro_id', perfil.centro_id).maybeSingle();
+            if (config) {
+                document.getElementById('alertaCompras').checked = config.notif_compras;
+                document.getElementById('alertaAnuladas').checked = config.notif_anuladas;
+                document.getElementById('alertaMetas').checked = config.notif_metas;
+                document.getElementById('alertaCupo').checked = config.notif_cupo;
+                document.getElementById('alertaCambios').checked = config.notif_cambios;
+            }
+        }
+
+        ['alertaCompras','alertaAnuladas','alertaMetas','alertaCupo','alertaCambios'].forEach(id => {
+            document.getElementById(id).addEventListener('change', async () => {
+                const { data: { user } } = await supabaseClient.auth.getUser();
+                const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
+                if (!perfil) return;
+
+                const payload = {
+                    centro_id: perfil.centro_id,
+                    notif_compras: document.getElementById('alertaCompras').checked,
+                    notif_anuladas: document.getElementById('alertaAnuladas').checked,
+                    notif_metas: document.getElementById('alertaMetas').checked,
+                    notif_cupo: document.getElementById('alertaCupo').checked,
+                    notif_cambios: document.getElementById('alertaCambios').checked
+                };
+                await supabaseClient.from('configuracion_alerta').upsert([payload], { onConflict: 'centro_id' });
+            });
+        });
+
+        document.getElementById('btnMarcarLeidas').addEventListener('click', () => {
+            document.getElementById('textoNotificaciones').textContent = 'Sin notificaciones.';
+        });
+
+        // --- ASISTENTE ---
+        function preguntaRapida(texto) {
+            document.getElementById('preguntaAsistente').value = texto;
+            document.getElementById('btnPreguntar').click();
+        }
+
+        document.getElementById('btnPreguntar').addEventListener('click', async () => {
+            const q = document.getElementById('preguntaAsistente').value.toLowerCase();
+            const resp = document.getElementById('respuestaAsistente');
+            resp.textContent = 'Consultando datos...';
+
+            const hoy = new Date().toISOString().split('T')[0];
+
+            if (q.includes('cuánto cacao') || q.includes('cuanto cacao') || q.includes('comprado hoy')) {
+                const { data } = await supabaseClient.from('compra_items').select('peso_neto, facturas!inner(fecha)').gte('facturas.fecha', hoy + 'T00:00:00');
+                let kg = 0; (data || []).forEach(i => kg += parseFloat(i.peso_neto || 0));
+                resp.textContent = `Hoy se han comprado ${kg.toFixed(2)} kg de cacao (${(kg/kgPorQuintal).toFixed(2)} quintales).`;
+            } else if (q.includes('ingresó hoy') || q.includes('ingreso')) {
+                const { data } = await supabaseClient.from('facturas').select('total').gte('fecha', hoy + 'T00:00:00');
+                let total = 0; (data || []).forEach(f => total += parseFloat(f.total || 0));
+                resp.textContent = `Los ingresos de hoy son $${total.toFixed(2)}.`;
+            } else if (q.includes('meta')) {
+                resp.textContent = 'Aún no tienes una meta configurada para este mes.';
+            } else if (q.includes('agricultor')) {
+                const { data } = await supabaseClient.from('agricultores').select('nombre').limit(5);
+                resp.textContent = data.length ? `Agricultores registrados recientemente: ${data.map(a => a.nombre).join(', ')}.` : 'No hay agricultores registrados.';
+            } else {
+                resp.textContent = 'Para registrar una compra ve a la pestaña "Comprar", selecciona un agricultor y llena los datos.';
+            }
+        });
+
+        // --- AJUSTES ---
+        async function cargarAjustes() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
+            if (!perfil) return;
+
+            const { data: config } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', perfil.centro_id).maybeSingle();
+            if (config) {
+                document.getElementById('cfgNombreTicket').value = config.nombre_ticket || '';
+                document.getElementById('cfgRetencion').value = config.retencion_pct ?? 10;
+                document.getElementById('cfgCupo').value = config.cupo_anual_ha ?? 1300;
+                document.getElementById('cfgBono').value = config.bono_quintal ?? 3.17;
+                document.getElementById('cfgKgQuintal').value = config.kg_quintal ?? 45.36;
+                document.getElementById('cfgPrecioBase').value = config.precio_base ?? '';
+                document.getElementById('cfgDescuentoHumedad').value = config.descuento_humedad || 'peso';
+            }
+        }
+
+        document.getElementById('btnGuardarAjustes').addEventListener('click', async () => {
+            const btn = document.getElementById('btnGuardarAjustes');
+            const msg = document.getElementById('mensajeAjustes');
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
+            if (!perfil) { alert('No se encontró tu centro'); return; }
+
+            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+
+            const payload = {
+                centro_id: perfil.centro_id,
+                nombre_ticket: document.getElementById('cfgNombreTicket').value || 'Centro de acopio',
+                retencion_pct: parseFloat(document.getElementById('cfgRetencion').value || 10),
+                cupo_anual_ha: parseFloat(document.getElementById('cfgCupo').value || 1300),
+                bono_quintal: parseFloat(document.getElementById('cfgBono').value || 3.17),
+                kg_quintal: parseFloat(document.getElementById('cfgKgQuintal').value || 45.36),
+                precio_base: parseFloat(document.getElementById('cfgPrecioBase').value || 0),
+                descuento_humedad: document.getElementById('cfgDescuentoHumedad').value,
+                actualizado_en: new Date().toISOString()
+            };
+
+            const { error } = await supabaseClient.from('configuracion_centro').upsert([payload], { onConflict: 'centro_id' });
+            if (error) {
+                msg.textContent = 'Error: ' + error.message;
+                msg.className = 'text-center text-sm text-red-500 mt-2';
+            } else {
+                msg.textContent = '¡Ajustes guardados con éxito!';
+                msg.className = 'text-center text-sm text-green-600 mt-2';
+                kgPorQuintal = payload.kg_quintal;
+                document.getElementById('compraRetencion').value = payload.retencion_pct;
+            }
+            btn.textContent = 'Guardar ajustes'; btn.disabled = false;
+        });
+
+        document.getElementById('btnSincronizarAhora').addEventListener('click', async () => {
+            const msg = document.getElementById('mensajeSync');
+            msg.textContent = 'Sincronizando...';
+            msg.className = 'text-center text-sm mt-2 text-gray-600';
+            await cargarControl();
+            await cargarAjustes();
+            msg.textContent = '¡Sincronización completada!';
+            msg.className = 'text-center text-sm mt-2 text-green-600';
+            setTimeout(() => msg.classList.add('hidden'), 3000);
+        });
+
+        function alertaSoloApp(nombre) {
+            alert(`"${nombre}" solo está disponible en la aplicación móvil (APK). Desde la web puedes operar con la balanza en modo manual.`);
+        }
+
+        document.getElementById('btnDescargarExcel').addEventListener('click', async () => {
+            const { data } = await supabaseClient.from('facturas').select('id, fecha, total, retencion, neto, efectivo, transferencia, agricultores(nombre, cedula)').order('fecha', { ascending: false });
+            if (!data || !data.length) { alert('No hay facturas para exportar'); return; }
+
+            let csv = 'Factura,Fecha,Agricultor,Cedula,Total bruto,Retencion,Neto,Efectivo,Transferencia\n';
+            data.forEach(f => {
+                const fecha = new Date(f.fecha).toLocaleDateString('es-ES');
+                const agri = f.agricultores ? f.agricultores.nombre : '';
+                const ced = f.agricultores ? f.agricultores.cedula : '';
+                csv += `${f.id},${fecha},"${agri}",${ced},${f.total},${f.retencion},${f.neto},${f.efectivo},${f.transferencia}\n`;
+            });
+
+            const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `AcopioCacao_Facturas_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cedula = document.getElementById('cedula').value;
+            const nombre = document.getElementById('nombre').value;
+            const btn = document.getElementById('btnGuardar');
+            const msg = document.getElementById('mensajeForm');
+            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+            const { error } = await supabaseClient.from('agricultores').insert([{ cedula, nombre }]);
+            if (error) { msg.textContent = 'Error: ' + error.message; msg.className = 'text-center mt-3 text-sm text-red-500'; }
+            else { msg.textContent = '¡Agricultor guardado!'; msg.className = 'text-center mt-3 text-sm text-green-600'; document.getElementById('formAgricultor').reset(); cargarAgricultores(); cargarControl(); }
+            btn.textContent = 'Guardar Agricultor'; btn.disabled = false;
+        });
+
+        document.getElementById('btnLogout').addEventListener('click', async () => {
+            await supabaseClient.auth.signOut();
+            window.location.href = 'index.html';
+        });
+
+        verificarSesion();
+    </script>
+</body>
+</html>
