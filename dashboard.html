@@ -20,6 +20,7 @@
         .periodo-active { background-color: #4d7c2a; color: white; }
         .periodo-inactive { background-color: white; border: 1px solid #d1d5db; color: #374151; }
         .grafico-box { position: relative; height: 180px; width: 100%; }
+        .pregunta-rapida { writing-mode: vertical-rl; text-orientation: mixed; height: 100px; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1.2; padding: 4px; text-align: center; }
     </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -33,7 +34,7 @@
             </div>
         </div>
         <div class="flex items-center space-x-2 flex-shrink-0">
-            <span class="text-[10px] text-gray-500 hidden sm:inline">Balanza: manual</span>
+            <span class="text-[10px] text-gray-500 whitespace-nowrap">Balanza: manual</span>
             <button id="btnLogout" class="btn-outline px-2.5 py-1 text-[11px] font-semibold">Salir</button>
         </div>
     </header>
@@ -76,99 +77,49 @@
                 </div>
             </div>
             <div class="card">
-                <h3 class="text-base font-bold mb-3">Compras de los últimos 7 días (quintales)</h3>
+                <h3 class="text-base font-bold mb-1">Compras de los últimos 7 días (quintales)</h3>
+                <p class="text-xs text-gray-500 mb-2" id="max7">máx 0.00 qq</p>
                 <div class="grafico-box"><canvas id="grafico7Dias"></canvas></div>
             </div>
             <div class="card">
-                <h3 class="text-base font-bold mb-3">Producción de los últimos 30 días (quintales)</h3>
+                <h3 class="text-base font-bold mb-1">Producción de los últimos 30 días (quintales)</h3>
+                <p class="text-xs text-gray-500 mb-2" id="max30">máx $0.00</p>
                 <div class="grafico-box"><canvas id="grafico30Dias"></canvas></div>
             </div>
         </section>
 
-        <!-- ================= COMPRAR (FASE 4B) ================= -->
+        <!-- ================= COMPRAR ================= -->
         <section id="seccionComprar" class="hidden space-y-3">
             <div class="card">
                 <h2 class="text-base font-bold mb-3">Nueva Compra / Factura</h2>
                 <form id="formCompra" class="space-y-3">
-                    <div>
-                        <label>Agricultor</label>
-                        <select id="compraAgricultor" required><option value="">Selecciona un agricultor...</option></select>
+                    <div><label>Agricultor</label><select id="compraAgricultor" required><option value="">Selecciona un agricultor...</option></select></div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label>Producto</label><select id="compraProducto"><option>Cacao en grano seco</option><option>Cacao húmedo</option><option>Cacao fermentado</option></select></div>
+                        <div><label>Peso bruto (kg)</label><input type="number" step="0.01" id="compraPesoBruto" required></div>
+                        <div><label>Humedad (%)</label><input type="number" step="0.01" id="compraHumedad" value="0"></div>
+                        <div><label>Peso neto (kg)</label><input type="number" step="0.01" id="compraPesoNeto" required></div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label>Producto</label>
-                            <select id="compraProducto">
-                                <option value="Cacao en grano seco">Cacao en grano seco</option>
-                                <option value="Cacao húmedo">Cacao húmedo</option>
-                                <option value="Cacao fermentado">Cacao fermentado</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label>Peso bruto (kg)</label>
-                            <input type="number" step="0.01" id="compraPesoBruto" required>
-                        </div>
-                        <div>
-                            <label>Humedad (%)</label>
-                            <input type="number" step="0.01" id="compraHumedad" value="0">
-                        </div>
-                        <div>
-                            <label>Peso neto (kg)</label>
-                            <input type="number" step="0.01" id="compraPesoNeto" required>
-                        </div>
+                        <div><label>Precio base por quintal (100 lb)</label><input type="number" step="0.01" id="compraPrecioQuintal" placeholder="100.00" required></div>
+                        <div><label>Bono por quintal ($)</label><input type="number" step="0.01" id="compraBonoQuintal" value="3.17"></div>
                     </div>
-
                     <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label>Precio base por quintal (100 lb)</label>
-                            <input type="number" step="0.01" id="compraPrecioQuintal" placeholder="100.00" required>
-                        </div>
-                        <div>
-                            <label>Bono por quintal ($)</label>
-                            <input type="number" step="0.01" id="compraBonoQuintal" value="3.17">
-                        </div>
+                        <div><label>Retención (%)</label><input type="number" step="0.01" id="compraRetencion" value="10"></div>
+                        <div><label>Con factura</label><select id="compraConFactura"><option value="true">Sí</option><option value="false">No</option></select></div>
                     </div>
-
                     <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label>Retención (%)</label>
-                            <input type="number" step="0.01" id="compraRetencion" value="10">
-                        </div>
-                        <div>
-                            <label>Con factura</label>
-                            <select id="compraConFactura">
-                                <option value="true">Sí</option>
-                                <option value="false">No</option>
-                            </select>
-                        </div>
+                        <div><label>Método de pago</label><select id="compraMetodo"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mixto">Mixto</option></select></div>
+                        <div id="divVoucher" class="hidden"><label>Voucher / Referencia</label><input type="text" id="compraVoucher" placeholder="Nro. comprobante"></div>
                     </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label>Método de pago</label>
-                            <select id="compraMetodo">
-                                <option value="efectivo">Efectivo</option>
-                                <option value="transferencia">Transferencia</option>
-                                <option value="mixto">Mixto</option>
-                            </select>
-                        </div>
-                        <div id="divVoucher" class="hidden">
-                            <label>Voucher / Referencia</label>
-                            <input type="text" id="compraVoucher" placeholder="Nro. comprobante">
-                        </div>
-                    </div>
-
                     <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-1 text-sm">
                         <div class="flex justify-between"><span class="text-gray-500">Quintales netos:</span><span id="previewQuintales" class="font-semibold">0.00 qq</span></div>
                         <div class="flex justify-between"><span class="text-gray-500">Precio por kg (base):</span><span id="previewPrecioKg" class="font-semibold">$0.00/kg</span></div>
                         <div class="flex justify-between"><span class="text-gray-500">Bono total:</span><span id="previewBono" class="font-semibold">$0.00</span></div>
                         <div class="flex justify-between"><span class="text-gray-500">Total bruto:</span><span id="previewBruto" class="font-semibold">$0.00</span></div>
                         <div class="flex justify-between"><span class="text-gray-500">Retención:</span><span id="previewRetencion" class="font-semibold">$0.00</span></div>
-                        <div class="flex justify-between text-base border-t border-gray-300 pt-2 mt-2">
-                            <span class="font-bold text-gray-700">Neto a pagar:</span>
-                            <span id="compraTotalPreview" class="font-bold text-xl verde-oliva-text">$0.00</span>
-                        </div>
+                        <div class="flex justify-between text-base border-t border-gray-300 pt-2 mt-2"><span class="font-bold text-gray-700">Neto a pagar:</span><span id="compraTotalPreview" class="font-bold text-xl verde-oliva-text">$0.00</span></div>
                     </div>
-
                     <button type="submit" id="btnGuardarCompra" class="btn-primary w-full py-2.5">Guardar Factura</button>
                 </form>
                 <p id="mensajeCompra" class="text-center mt-3 text-sm hidden"></p>
@@ -236,21 +187,25 @@
             </div>
 
             <div class="card">
-                <h3 class="text-base font-bold mb-3">Tendencia del neto pagado</h3>
+                <h3 class="text-base font-bold mb-1">Tendencia del neto pagado</h3>
+                <p class="text-xs text-gray-500 mb-2" id="maxTend">máx $1,00</p>
                 <div class="grafico-box"><canvas id="graficoTendencia"></canvas></div>
             </div>
 
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Por producto (% del valor)</h3>
-                <div class="grafico-box"><canvas id="graficoProducto"></canvas></div>
+                <p class="text-xs text-gray-500" id="textoProducto">Sin datos.</p>
+                <div class="grafico-box" id="boxProducto"><canvas id="graficoProducto"></canvas></div>
             </div>
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Por forma de pago (% del neto)</h3>
-                <div class="grafico-box"><canvas id="graficoPago"></canvas></div>
+                <p class="text-xs text-gray-500" id="textoPago">Sin datos.</p>
+                <div class="grafico-box" id="boxPago"><canvas id="graficoPago"></canvas></div>
             </div>
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Con y sin factura (% del bruto)</h3>
-                <div class="grafico-box"><canvas id="graficoFactura"></canvas></div>
+                <p class="text-xs text-gray-500" id="textoFactura">Sin datos.</p>
+                <div class="grafico-box" id="boxFactura"><canvas id="graficoFactura"></canvas></div>
             </div>
         </section>
 
@@ -272,7 +227,7 @@
                     <label class="flex justify-between items-center py-2 border-b"><span>Cupo anual superado</span><input type="checkbox" id="alertaCupo" checked class="w-5 h-5"></label>
                     <label class="flex justify-between items-center py-2"><span>Cambios en agricultores</span><input type="checkbox" id="alertaCambios" checked class="w-5 h-5"></label>
                 </div>
-                <p class="text-xs text-gray-500 mt-4">Las notificaciones push en Android requieren un servidor y Firebase. Todavía no están incluidas; estas se ven dentro de la app.</p>
+                <p class="text-xs text-gray-500 mt-4">Las notificaciones push en Android y las alertas en la web requieren un servidor y un servicio como Firebase. Todavía no están incluidas; estas se ven dentro de la app.</p>
             </div>
         </section>
 
@@ -283,12 +238,12 @@
                 <p class="text-xs text-gray-500 mb-4">Responde con los datos de este dispositivo. Solo consulta: no paga, no borra, no cambia precios.</p>
                 <input type="text" id="preguntaAsistente" placeholder="Ej: ¿cuánto cacao hemos comprado hoy?" class="mb-3">
                 <button id="btnPreguntar" class="btn-primary w-full py-2.5">Preguntar</button>
-                <div class="grid grid-cols-2 gap-2 mt-4">
-                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Cuánto cacao hemos comprado hoy?')">¿Cuánto cacao hemos comprado hoy?</button>
-                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Cuánto ingresó hoy?')">¿Cuánto ingresó hoy?</button>
-                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Cuál es la meta del mes?')">¿Cuál es la meta del mes?</button>
-                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Qué agricultores han entregado más?')">¿Qué agricultores han entregado más?</button>
-                    <button class="btn-outline p-2 text-xs text-left" onclick="preguntaRapida('¿Cómo registro una compra?')">¿Cómo registro una compra?</button>
+                <div class="grid grid-cols-5 gap-1.5 mt-4">
+                    <button class="btn-outline pregunta-rapida" onclick="preguntaRapida('¿Cuánto cacao hemos comprado hoy?')">¿Cuánto cacao hemos comprado hoy?</button>
+                    <button class="btn-outline pregunta-rapida" onclick="preguntaRapida('¿Cuánto ingresó hoy?')">¿Cuánto ingresó hoy?</button>
+                    <button class="btn-outline pregunta-rapida" onclick="preguntaRapida('¿Cuál es la meta del mes?')">¿Cuál es la meta del mes?</button>
+                    <button class="btn-outline pregunta-rapida" onclick="preguntaRapida('¿Qué agricultores han entregado más?')">¿Qué agricultores han entregado más?</button>
+                    <button class="btn-outline pregunta-rapida" onclick="preguntaRapida('¿Cómo registro una compra?')">¿Cómo registro una compra?</button>
                 </div>
                 <div class="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200 text-sm text-gray-700 min-h-[60px]" id="respuestaAsistente">Escribe una pregunta.</div>
             </div>
@@ -325,7 +280,7 @@
                 <label>Dirección del proyecto (Project URL)</label>
                 <input type="text" value="https://tjbdegjktmemdovbzaez.supabase.co" class="mb-3" readonly>
                 <label>Clave pública (anon o publishable)</label>
-                <input type="text" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="mb-3" readonly>
+                <input type="text" value="sb_publishable_MsRMiEWCDGpa8qoCla54dw_" class="mb-3" readonly>
                 <label>Correo del usuario</label>
                 <input type="email" id="nubeCorreo" class="mb-3" readonly>
                 <label>Contraseña</label>
@@ -510,13 +465,16 @@
                 const f = it.facturas?.fecha?.split('T')[0];
                 if (f && map7[f] !== undefined) map7[f] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
             });
+            const valores7 = Object.values(map7);
+            const max7 = Math.max(...valores7, 0);
+            document.getElementById('max7').textContent = `máx ${max7.toFixed(2)} qq`;
 
             if (graficos.g7) graficos.g7.destroy();
             graficos.g7 = new Chart(document.getElementById('grafico7Dias'), {
                 type: 'bar',
                 data: {
-                    labels: Object.keys(map7).map(d => d.split('-').reverse().slice(0,2).join('/')),
-                    datasets: [{ label: 'Quintales', data: Object.values(map7), backgroundColor: '#4d7c2a', borderRadius: 6 }]
+                    labels: Object.keys(map7).map(d => d.split('-')[2]),
+                    datasets: [{ label: 'Quintales', data: valores7, backgroundColor: '#4d7c2a', borderRadius: 6 }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
@@ -535,19 +493,22 @@
                 const f = it.facturas?.fecha?.split('T')[0];
                 if (f && map30[f] !== undefined) map30[f] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
             });
+            const valores30 = Object.values(map30);
+            const max30 = Math.max(...valores30, 0);
+            document.getElementById('max30').textContent = `máx ${max30.toFixed(2)} qq`;
 
             if (graficos.g30) graficos.g30.destroy();
             graficos.g30 = new Chart(document.getElementById('grafico30Dias'), {
                 type: 'line',
                 data: {
                     labels: Object.keys(map30).map(d => d.split('-').reverse().slice(0,2).join('/')),
-                    datasets: [{ label: 'Quintales', data: Object.values(map30), borderColor: '#4d7c2a', backgroundColor: 'rgba(77,124,42,0.15)', fill: true, tension: 0.3, pointRadius: 0 }]
+                    datasets: [{ label: 'Quintales', data: valores30, borderColor: '#4d7c2a', backgroundColor: 'rgba(77,124,42,0.15)', fill: true, tension: 0.3, pointRadius: 0 }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { ticks: { maxTicksLimit: 8 } } } }
             });
         }
 
-        // --- COMPRAR (FASE 4B: LÓGICA AVANZADA) ---
+        // --- COMPRAR ---
         async function cargarSelectAgricultores() {
             const sel = document.getElementById('compraAgricultor');
             const { data, error } = await supabaseClient.from('agricultores').select('id, nombre, cedula');
@@ -569,7 +530,6 @@
             const bonoQuintal = parseFloat(document.getElementById('compraBonoQuintal').value || 0);
             const retencionPct = parseFloat(document.getElementById('compraRetencion').value || 0);
 
-            // Descuento por humedad
             let pesoNeto = pesoBruto;
             if (descuentoHumedadModo === 'peso' && humedad > 0) {
                 pesoNeto = pesoBruto * (1 - (humedad / 100));
@@ -598,8 +558,7 @@
         });
 
         document.getElementById('compraMetodo').addEventListener('change', (e) => {
-            const metodo = e.target.value;
-            document.getElementById('divVoucher').classList.toggle('hidden', metodo === 'efectivo');
+            document.getElementById('divVoucher').classList.toggle('hidden', e.target.value === 'efectivo');
         });
 
         document.getElementById('formCompra').addEventListener('submit', async (e) => {
@@ -623,7 +582,6 @@
 
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
 
-            // Efectivo / Transferencia según método
             const efectivo = metodo === 'efectivo' ? total : (metodo === 'mixto' ? total / 2 : 0);
             const transferencia = metodo === 'transferencia' ? total : (metodo === 'mixto' ? total / 2 : 0);
 
@@ -868,15 +826,39 @@
                 const k = it.producto || 'Cacao';
                 porProducto[k] = (porProducto[k] || 0) + parseFloat(it.total || 0);
             });
-            dibujarPastel('graficoProducto', Object.keys(porProducto), Object.values(porProducto), ['#4d7c2a', '#84cc16', '#a3e635', '#16a34a', '#22c55e']);
+            manejarGraficoPastel('graficoProducto', 'boxProducto', 'textoProducto', Object.keys(porProducto), Object.values(porProducto), ['#4d7c2a', '#84cc16', '#a3e635', '#16a34a', '#22c55e']);
 
             const porPago = {
                 'Efectivo': (facturasPeriodo || []).reduce((a, f) => a + parseFloat(f.efectivo || 0), 0),
                 'Transferencia': (facturasPeriodo || []).reduce((a, f) => a + parseFloat(f.transferencia || 0), 0)
             };
-            dibujarPastel('graficoPago', Object.keys(porPago), Object.values(porPago), ['#4d7c2a', '#f59e0b']);
+            manejarGraficoPastel('graficoPago', 'boxPago', 'textoPago', Object.keys(porPago), Object.values(porPago), ['#4d7c2a', '#f59e0b']);
 
-            dibujarPastel('graficoFactura', ['Con factura', 'Sin factura'], [conFacturaBruto, sinFacturaBruto], ['#4d7c2a', '#ef4444']);
+            manejarGraficoPastel('graficoFactura', 'boxFactura', 'textoFactura', ['Con factura', 'Sin factura'], [conFacturaBruto, sinFacturaBruto], ['#4d7c2a', '#ef4444']);
+        }
+
+        function manejarGraficoPastel(canvasId, boxId, textoId, labels, data, colors) {
+            const canvas = document.getElementById(canvasId);
+            const box = document.getElementById(boxId);
+            const texto = document.getElementById(textoId);
+            if (!canvas || !box || !texto) return;
+
+            if (graficos[canvasId]) { graficos[canvasId].destroy(); graficos[canvasId] = null; }
+
+            const total = data.reduce((a, b) => a + b, 0);
+            if (total === 0) {
+                box.classList.add('hidden');
+                texto.classList.remove('hidden');
+                return;
+            } else {
+                box.classList.remove('hidden');
+                texto.classList.add('hidden');
+                graficos[canvasId] = new Chart(canvas, {
+                    type: 'doughnut',
+                    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+                });
+            }
         }
 
         function actualizarCuadre(efectivoHoy) {
@@ -909,34 +891,13 @@
             });
             const labels = Object.keys(agrupado).sort();
             const valores = labels.map(l => agrupado[l]);
+            const maxVal = Math.max(...valores, 0);
+            document.getElementById('maxTend').textContent = `máx $${maxVal.toFixed(2)}`;
 
             graficos.tend = new Chart(canvas, {
                 type: 'line',
                 data: { labels, datasets: [{ label: 'Neto pagado ($)', data: valores, borderColor: '#4d7c2a', backgroundColor: 'rgba(77, 124, 42, 0.15)', fill: true, tension: 0.3, pointRadius: 3 }] },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v } } } }
-            });
-        }
-
-        function dibujarPastel(canvasId, labels, data, colors) {
-            const canvas = document.getElementById(canvasId);
-            if (!canvas) return;
-            if (graficos[canvasId]) graficos[canvasId].destroy();
-
-            const total = data.reduce((a, b) => a + b, 0);
-            if (total === 0) {
-                const ctx = canvas.getContext('2d');
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.font = '14px sans-serif';
-                ctx.fillStyle = '#9ca3af';
-                ctx.textAlign = 'center';
-                ctx.fillText('Sin datos', canvas.width / 2, canvas.height / 2);
-                return;
-            }
-
-            graficos[canvasId] = new Chart(canvas, {
-                type: 'doughnut',
-                data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
             });
         }
 
