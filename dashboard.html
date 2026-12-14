@@ -92,9 +92,8 @@
             </div>
         </section>
 
-        <!-- ================= COMPRAR (FASE 7) ================= -->
+        <!-- ================= COMPRAR (FASE 8) ================= -->
         <section id="seccionComprar" class="hidden space-y-3">
-            <!-- Buscador agricultor -->
             <div class="card">
                 <h2 class="text-base font-bold mb-3">Comprar</h2>
                 <label>Agricultor</label>
@@ -103,7 +102,6 @@
                 <p class="text-xs text-gray-500 mt-1" id="agricultorSeleccionado">Ningún agricultor seleccionado</p>
             </div>
 
-            <!-- Productos y unidad -->
             <div class="card">
                 <label>Producto</label>
                 <div class="grid grid-cols-3 gap-2 mb-3" id="gridProductos">
@@ -117,15 +115,14 @@
                 </div>
                 <label>Unidad</label>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" id="btnUnidadKg" class="prod-btn active">Kilos</button>
-                    <button type="button" id="btnUnidadLb" class="prod-btn">Libras</button>
+                    <button type="button" id="btnUnidadKg" class="prod-btn">Kilos</button>
+                    <button type="button" id="btnUnidadLb" class="prod-btn active">Libras</button>
                 </div>
             </div>
 
-            <!-- Ítem de factura -->
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Ítem de la factura</h3>
-                <label>Peso (kg)</label>
+                <label>Peso</label>
                 <div class="flex space-x-2 mb-2">
                     <input type="number" step="0.01" id="itemPeso" placeholder="0.00" class="w-32">
                     <button type="button" class="btn-outline px-3 py-2 text-xs font-semibold whitespace-nowrap flex-1" onclick="alertaSoloApp('Balanza Bluetooth')">Balanza Bluetooth</button>
@@ -134,12 +131,13 @@
                 <p class="text-xs text-gray-500 mb-2" id="pesadasAcumuladas"></p>
                 <label>Descuento directo % (opcional)</label>
                 <input type="number" step="0.01" id="itemDescuento" placeholder="Ej: 25" class="mb-2">
-                <label>Precio por kilo ($)</label>
+                <label>Precio por <span id="lblPrecioUnidad">libra</span> ($)</label>
                 <input type="number" step="0.01" id="itemPrecio" placeholder="0.00" class="mb-3">
+                <label>Excedente conv. (opcional)</label>
+                <input type="number" step="0.01" id="itemExcedente" placeholder="0.00" class="mb-3">
                 <button type="button" id="btnAgregarItem" class="btn-primary w-full py-2.5">Agregar ítem a la factura</button>
             </div>
 
-            <!-- Lista de ítems y ticket -->
             <div class="card">
                 <h3 class="text-base font-bold mb-2">Ítems de la factura</h3>
                 <div id="listaItems" class="space-y-2 text-sm mb-3"><p class="text-gray-400">Sin ítems aún.</p></div>
@@ -154,7 +152,6 @@
                 <button type="button" id="btnGenerarTicket" class="btn-primary w-full py-2.5">Generar ticket</button>
             </div>
 
-            <!-- Ticket preview -->
             <div class="card hidden" id="cardTicket">
                 <h3 class="text-base font-bold mb-3" id="ticketTitulo">Ticket</h3>
                 <div class="ticket" id="ticketContenido"></div>
@@ -377,10 +374,11 @@
         let agricultoresCache = [];
         let agricultorSeleccionado = null;
         let productoSeleccionado = 'Cacao seco';
-        let unidadSeleccionada = 'kg';
+        let unidadSeleccionada = 'lb';
         let pesadasActuales = [];
         let itemsFactura = [];
         let ticketActual = null;
+        let nombreTicket = 'Centro de acopio';
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
 
@@ -430,6 +428,7 @@
                 retencionDefecto = parseFloat(config.retencion_pct ?? 10);
                 precioBaseDefecto = parseFloat(config.precio_base || 100);
                 descuentoHumedadModo = config.descuento_humedad || 'peso';
+                nombreTicket = config.nombre_ticket || 'Centro de acopio';
             }
         }
 
@@ -501,13 +500,30 @@
             });
         }
 
-        // --- COMPRAR (FASE 7) ---
+        // --- COMPRAR (FASE 8) ---
         async function cargarBuscadorAgricultores() {
             const { data, error } = await supabaseClient.from('agricultores').select('*').order('nombre');
             if (error) return;
             agricultoresCache = data || [];
             const input = document.getElementById('buscarAgricultor');
             input.addEventListener('input', filtrarAgricultores);
+            actualizarUnidadPorProducto();
+        }
+
+        function actualizarUnidadPorProducto() {
+            const prod = productoSeleccionado.toLowerCase();
+            // Cacao y café/pimienta -> Libras; Maracuyá -> Kilos
+            if (prod.includes('maracuyá') || prod.includes('maracuya')) {
+                unidadSeleccionada = 'kg';
+                document.getElementById('btnUnidadKg').classList.add('active');
+                document.getElementById('btnUnidadLb').classList.remove('active');
+                document.getElementById('lblPrecioUnidad').textContent = 'kilo';
+            } else {
+                unidadSeleccionada = 'lb';
+                document.getElementById('btnUnidadLb').classList.add('active');
+                document.getElementById('btnUnidadKg').classList.remove('active');
+                document.getElementById('lblPrecioUnidad').textContent = 'libra';
+            }
         }
 
         function filtrarAgricultores() {
@@ -540,6 +556,7 @@
                 document.querySelectorAll('#gridProductos .prod-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 productoSeleccionado = btn.dataset.prod;
+                actualizarUnidadPorProducto();
             });
         });
 
@@ -547,18 +564,20 @@
             unidadSeleccionada = 'kg';
             document.getElementById('btnUnidadKg').classList.add('active');
             document.getElementById('btnUnidadLb').classList.remove('active');
+            document.getElementById('lblPrecioUnidad').textContent = 'kilo';
         });
         document.getElementById('btnUnidadLb').addEventListener('click', () => {
             unidadSeleccionada = 'lb';
             document.getElementById('btnUnidadLb').classList.add('active');
             document.getElementById('btnUnidadKg').classList.remove('active');
+            document.getElementById('lblPrecioUnidad').textContent = 'libra';
         });
 
         document.getElementById('btnAgregarPesada').addEventListener('click', () => {
             const peso = parseFloat(document.getElementById('itemPeso').value || 0);
             if (peso <= 0) { alert('Ingresa un peso válido'); return; }
             pesadasActuales.push(peso);
-            document.getElementById('pesadasAcumuladas').textContent = `Pesadas: ${pesadasActuales.map(p => p.toFixed(2)).join(' + ')} = ${pesadasActuales.reduce((a,b) => a+b, 0).toFixed(2)}`;
+            document.getElementById('pesadasAcumuladas').textContent = `Pesadas: ${pesadasActuales.map(p => p.toFixed(2)).join(' + ')} ${unidadSeleccionada} = ${pesadasActuales.reduce((a,b) => a+b, 0).toFixed(2)}`;
             document.getElementById('itemPeso').value = '';
         });
 
@@ -570,15 +589,18 @@
             if (pesoBruto <= 0) { alert('Ingresa al menos una pesada'); return; }
 
             const descuentoPct = parseFloat(document.getElementById('itemDescuento').value || 0);
-            const precioKg = parseFloat(document.getElementById('itemPrecio').value || 0);
-            if (precioKg <= 0) { alert('Ingresa un precio por kilo válido'); return; }
+            const precioUnidad = parseFloat(document.getElementById('itemPrecio').value || 0);
+            if (precioUnidad <= 0) { alert('Ingresa un precio válido'); return; }
 
-            const pesoNeto = pesoBruto * (1 - descuentoPct / 100);
-            const subtotal = pesoNeto * precioKg;
+            const excedente = parseFloat(document.getElementById('itemExcedente').value || 0);
 
-            // Bono solo para Cacao seco (según APK)
+            // Peso neto en la unidad seleccionada
+            const pesoNetoUnidad = pesoBruto * (1 - descuentoPct / 100);
+            // Si la unidad es lb, convertir a kg para guardar/calcular bono (1 lb = 0.453592 kg)
+            const pesoNetoKg = unidadSeleccionada === 'lb' ? pesoNetoUnidad * 0.453592 : pesoNetoUnidad;
+            const subtotal = pesoNetoUnidad * precioUnidad;
             const esCacaoSeco = productoSeleccionado.toLowerCase().includes('cacao seco');
-            const bono = esCacaoSeco ? (pesoNeto / kgPorQuintal) * bonoPorQuintal : 0;
+            const bono = esCacaoSeco ? (pesoNetoKg / kgPorQuintal) * bonoPorQuintal : 0;
 
             itemsFactura.push({
                 producto: productoSeleccionado,
@@ -586,10 +608,12 @@
                 pesadas,
                 pesoBruto,
                 descuentoPct,
-                pesoNeto,
-                precioKg,
+                pesoNetoUnidad,
+                pesoNetoKg,
+                precioUnidad,
                 subtotal,
-                bono
+                bono,
+                excedente
             });
 
             renderItemsFactura();
@@ -598,6 +622,7 @@
             document.getElementById('itemPeso').value = '';
             document.getElementById('itemDescuento').value = '';
             document.getElementById('itemPrecio').value = '';
+            document.getElementById('itemExcedente').value = '';
         });
 
         function renderItemsFactura() {
@@ -607,7 +632,7 @@
                 <div class="border border-gray-200 rounded-lg p-2 flex justify-between items-center text-sm">
                     <div>
                         <p class="font-semibold">${it.producto}</p>
-                        <p class="text-xs text-gray-500">${it.pesoBruto.toFixed(2)} ${it.unidad} | Desc ${it.descuentoPct}% | Neto ${it.pesoNeto.toFixed(2)} kg | $${it.precioKg.toFixed(2)}/kg</p>
+                        <p class="text-xs text-gray-500">${it.pesoBruto.toFixed(2)} ${it.unidad} | Desc ${it.descuentoPct}% | Neto ${it.pesoNetoUnidad.toFixed(2)} ${it.unidad} | $${it.precioUnidad.toFixed(2)}/${it.unidad}</p>
                     </div>
                     <div class="text-right">
                         <p class="font-bold verde-oliva-text">$${it.subtotal.toFixed(2)}</p>
@@ -630,7 +655,8 @@
             const conFactura = document.getElementById('compraConFactura').value === 'true';
             const metodo = document.getElementById('compraMetodo').value;
             const codigoFinca = document.getElementById('compraFinca').value || agricultorSeleccionado.codigo_finca || '';
-            const retencionPct = parseFloat(document.getElementById('compraRetencion').value || 0);
+            let retencionPct = parseFloat(document.getElementById('compraRetencion').value || 0);
+            if (!conFactura) retencionPct = 0;
             const retencion = total * (retencionPct / 100);
             const neto = total - retencion;
             const efectivo = metodo === 'efectivo' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
@@ -646,17 +672,21 @@
                 codigoFinca,
                 items: itemsFactura,
                 total, retencion, neto, efectivo, transferencia, bonoAcumulado,
-                conFactura, montoConFactura, metodo
+                conFactura, montoConFactura, metodo, retencionPct
             };
 
-            let ticketTexto = `Centro de acopio\nTICKET DE COMPRA\n------------------------------\nNo.         ${ticketId}\nFecha       ${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}\n------------------------------\nAgricultor  ${agricultorSeleccionado.nombre}\nCedula      ${agricultorSeleccionado.cedula}\nCod. finca  ${codigoFinca}\n------------------------------\n`;
+            let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n------------------------------\nNo.         ${ticketId}\nFecha       ${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}\n------------------------------\nAgricultor  ${agricultorSeleccionado.nombre}\nCedula      ${agricultorSeleccionado.cedula}\nCod. finca  ${codigoFinca}\n------------------------------\n`;
 
             itemsFactura.forEach(it => {
                 ticketTexto += `${it.producto.toUpperCase()}\n`;
                 ticketTexto += `  Peso bruto       ${it.pesoBruto.toFixed(2)} ${it.unidad}\n`;
-                if (it.descuentoPct > 0) ticketTexto += `  Desc. directo ${it.descuentoPct}% Hum   -${(it.pesoBruto - it.pesoNeto).toFixed(2)} kg\n`;
-                ticketTexto += `  Peso neto        ${it.pesoNeto.toFixed(2)} kg\n`;
-                ticketTexto += `  Precio por kilo  $${it.precioKg.toFixed(2)}\n`;
+                if (it.pesadas.length > 1) {
+                    ticketTexto += `  Pesadas: ${it.pesadas.map(p => p.toFixed(0)).join(' + ')} ${it.unidad}\n`;
+                }
+                if (it.descuentoPct > 0) ticketTexto += `  Desc. directo ${it.descuentoPct}% Hum   -${(it.pesoBruto - it.pesoNetoUnidad).toFixed(2)} ${it.unidad}\n`;
+                ticketTexto += `  Peso neto        ${it.pesoNetoUnidad.toFixed(2)} ${it.unidad}\n`;
+                if (it.excedente > 0) ticketTexto += `  Excedente conv.  ${it.excedente.toFixed(2)} ${it.unidad}\n`;
+                ticketTexto += `  Precio por ${it.unidad === 'lb' ? 'libra' : 'kilo'}  $${it.precioUnidad.toFixed(2)}\n`;
                 ticketTexto += `  Subtotal         $${it.subtotal.toFixed(2)}\n`;
                 ticketTexto += `------------------------------\n`;
             });
@@ -701,7 +731,7 @@
 
             const { error: errFac } = await supabaseClient.from('facturas').insert([{
                 id: t.id, agricultor_id: t.agricultor.id, fecha: t.fecha.toISOString(),
-                total: t.total, retencion: t.retencion, retencion_pct: parseFloat(document.getElementById('compraRetencion').value || 0),
+                total: t.total, retencion: t.retencion, retencion_pct: t.retencionPct,
                 neto: t.neto, efectivo: t.efectivo, transferencia: t.transferencia,
                 con_factura: t.conFactura, codigo_finca: t.codigoFinca,
                 bono_acumulado: t.bonoAcumulado,
@@ -718,10 +748,10 @@
             for (const it of t.items) {
                 const { error: errItem } = await supabaseClient.from('compra_items').insert([{
                     factura_id: t.id, producto: it.producto, unidad: it.unidad,
-                    pesadas: it.pesadas, peso_bruto: it.pesoBruto, peso_neto: it.pesoNeto,
+                    pesadas: it.pesadas, peso_bruto: it.pesoBruto, peso_neto: it.pesoNetoKg,
                     descuento_pct: it.descuentoPct, humedad: it.descuentoPct,
-                    precio_unitario: it.precioKg, precio_base: it.precioKg,
-                    bono: it.bono, total: it.subtotal
+                    precio_unitario: it.precioUnidad, precio_base: it.precioUnidad,
+                    bono: it.bono, excedente: it.excedente, total: it.subtotal
                 }]);
                 if (errItem) {
                     msg.textContent = 'Factura creada, error en ítem: ' + errItem.message;
@@ -820,11 +850,12 @@
                 const pesoNeto = parseFloat(it.peso_neto || 0);
                 const precio = parseFloat(it.precio_unitario || 0);
                 const tot = parseFloat(it.total || 0);
+                const unidad = it.unidad || 'kg';
                 html += `
                     <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 flex justify-between items-center">
                         <div>
                             <p class="font-semibold text-sm">${it.producto || 'Cacao'}</p>
-                            <p class="text-xs text-gray-500">${pesoNeto.toFixed(2)} kg × $${precio.toFixed(2)}/kg</p>
+                            <p class="text-xs text-gray-500">${pesoNeto.toFixed(2)} ${unidad} × $${precio.toFixed(2)}/${unidad}</p>
                             ${it.humedad ? `<p class="text-xs text-gray-400">Humedad: ${it.humedad}%</p>` : ''}
                         </div>
                         <span class="font-bold text-sm verde-oliva-text">$${tot.toFixed(2)}</span>
@@ -1126,6 +1157,7 @@
                 retencionDefecto = payload.retencion_pct;
                 precioBaseDefecto = payload.precio_base;
                 descuentoHumedadModo = payload.descuento_humedad;
+                nombreTicket = payload.nombre_ticket;
             }
             btn.textContent = 'Guardar ajustes'; btn.disabled = false;
         });
