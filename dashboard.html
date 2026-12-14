@@ -19,6 +19,7 @@
         .periodo-btn { flex: 1; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; }
         .periodo-active { background-color: #4d7c2a; color: white; }
         .periodo-inactive { background-color: white; border: 1px solid #d1d5db; color: #374151; }
+        .grafico-box { position: relative; height: 180px; }
     </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -69,14 +70,18 @@
                     <div><p class="text-xs text-gray-500">Saldo de caja (cierre de hoy)</p><p class="text-lg font-bold" id="ctrlSaldoCaja">Sin cierre hoy</p></div>
                     <div><p class="text-xs text-gray-500">Cumplimiento meta mensual</p><p class="text-lg font-bold" id="ctrlMeta">Sin meta</p></div>
                 </div>
+                <div class="mt-4 pt-3 border-t border-gray-200">
+                    <p class="text-xs text-gray-500">Inventario, ventas, gastos y cuentas</p>
+                    <p class="text-sm font-semibold text-gray-700">No disponibles: la app aún no tiene esos módulos</p>
+                </div>
             </div>
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Compras de los últimos 7 días (quintales)</h3>
-                <canvas id="grafico7Dias" height="110"></canvas>
+                <div class="grafico-box"><canvas id="grafico7Dias"></canvas></div>
             </div>
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Producción de los últimos 30 días (quintales)</h3>
-                <canvas id="grafico30Dias" height="110"></canvas>
+                <div class="grafico-box"><canvas id="grafico30Dias"></canvas></div>
             </div>
         </section>
 
@@ -168,7 +173,21 @@
 
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Tendencia del neto pagado</h3>
-                <canvas id="graficoTendencia" height="120"></canvas>
+                <div class="grafico-box"><canvas id="graficoTendencia"></canvas></div>
+            </div>
+
+            <!-- 3 gráficos circulares -->
+            <div class="card">
+                <h3 class="text-base font-bold mb-3">Por producto (% del valor)</h3>
+                <div class="grafico-box"><canvas id="graficoProducto"></canvas></div>
+            </div>
+            <div class="card">
+                <h3 class="text-base font-bold mb-3">Por forma de pago (% del neto)</h3>
+                <div class="grafico-box"><canvas id="graficoPago"></canvas></div>
+            </div>
+            <div class="card">
+                <h3 class="text-base font-bold mb-3">Con y sin factura (% del bruto)</h3>
+                <div class="grafico-box"><canvas id="graficoFactura"></canvas></div>
             </div>
         </section>
 
@@ -242,9 +261,16 @@
                 <p class="text-xs text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
                 <label>Dirección del proyecto (Project URL)</label>
                 <input type="text" value="https://tjbdegjktmemdovbzaez.supabase.co" class="mb-3" readonly>
-                <p class="text-xs text-gray-600 mt-2">Sesión iniciada: <span id="correoSesion"></span></p>
-                <button id="btnSincronizarAhora" class="btn-primary w-full py-2.5 mt-4">Sincronizar ahora</button>
+                <label>Clave pública (anon o publishable)</label>
+                <input type="text" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="mb-3" readonly>
+                <label>Correo del usuario</label>
+                <input type="email" id="nubeCorreo" class="mb-3" readonly>
+                <label>Contraseña</label>
+                <input type="password" id="nubePassword" placeholder="••••••••" class="mb-3">
+                <button id="btnNubeLogin" class="btn-outline w-full py-2.5 mb-2">Iniciar sesión</button>
+                <button id="btnSincronizarAhora" class="btn-primary w-full py-2.5">Sincronizar ahora</button>
                 <p id="mensajeSync" class="text-center text-sm mt-2 hidden"></p>
+                <p class="text-xs text-gray-600 mt-2">Sesión iniciada: <span id="correoSesion"></span></p>
             </div>
 
             <div class="card space-y-2">
@@ -262,7 +288,7 @@
 
     </div>
 
-    <!-- ================= MODAL DETALLE FACTURA ================= -->
+    <!-- Modal Detalle Factura -->
     <div id="modalFactura" class="fixed inset-0 bg-black/60 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50">
@@ -276,6 +302,10 @@
                 <span class="text-sm text-gray-500">Total neto:</span>
                 <span class="text-xl font-bold verde-oliva-text" id="modalFacturaTotal">$0.00</span>
             </div>
+            <div class="p-4 border-t flex space-x-2" id="modalFacturaAcciones">
+                <button id="btnAnularFactura" class="flex-1 bg-red-600 text-white rounded-lg py-2 text-sm font-semibold">Anular factura</button>
+                <button id="btnToggleTransferencia" class="flex-1 btn-outline rounded-lg py-2 text-sm font-semibold hidden">Marcar transferencia realizada</button>
+            </div>
         </div>
     </div>
 
@@ -287,10 +317,8 @@
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         let periodoCaja = 'diario';
-        let graficoTendencia = null;
-        let grafico7Dias = null;
-        let grafico30Dias = null;
         let kgPorQuintal = 45.36;
+        let graficos = {};
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
 
@@ -324,7 +352,7 @@
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session) { window.location.href = 'index.html'; return; }
             document.getElementById('correoSesion').textContent = session.user.email;
-            // Cargar configuración del negocio para tener kgPorQuintal y retención
+            document.getElementById('nubeCorreo').value = session.user.email;
             await cargarConfigGlobal();
             mostrarTab('Control');
         }
@@ -366,7 +394,6 @@
             (facturasMes || []).forEach(f => { ingMes += parseFloat(f.total || 0); });
             document.getElementById('ctrlIngresosMes').textContent = `$${ingMes.toFixed(2)}`;
 
-            // Quintales hoy y mes
             const { data: itemsHoy } = await supabaseClient.from('compra_items').select('peso_neto, facturas!inner(fecha)').gte('facturas.fecha', hoy + 'T00:00:00');
             let qqHoy = 0; (itemsHoy || []).forEach(i => { qqHoy += parseFloat(i.peso_neto || 0) / kgPorQuintal; });
             document.getElementById('ctrlQqHoy').textContent = qqHoy.toFixed(2);
@@ -379,7 +406,16 @@
             const { data: cierreHoy } = await supabaseClient.from('cierres_caja').select('*').eq('fecha', hoy).maybeSingle();
             document.getElementById('ctrlSaldoCaja').textContent = cierreHoy ? `$${parseFloat(cierreHoy.efectivo_contado || 0).toFixed(2)}` : 'Sin cierre hoy';
 
-            // Gráficos
+            // Meta mensual
+            const mesActual = hoy.substring(0, 7);
+            const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales').eq('mes', mesActual).maybeSingle();
+            if (metaMes && parseFloat(metaMes.meta_quintales) > 0) {
+                const pct = (qqMes / parseFloat(metaMes.meta_quintales)) * 100;
+                document.getElementById('ctrlMeta').textContent = `${pct.toFixed(0)}%`;
+            } else {
+                document.getElementById('ctrlMeta').textContent = 'Sin meta';
+            }
+
             await dibujarGraficosControl();
         }
 
@@ -388,7 +424,6 @@
             const hace7 = new Date(hoy); hace7.setDate(hoy.getDate() - 6);
             const hace30 = new Date(hoy); hace30.setDate(hoy.getDate() - 29);
 
-            // 7 días
             const { data: items7 } = await supabaseClient
                 .from('compra_items')
                 .select('peso_neto, facturas!inner(fecha)')
@@ -404,17 +439,16 @@
                 if (f && map7[f] !== undefined) map7[f] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
             });
 
-            if (grafico7Dias) grafico7Dias.destroy();
-            grafico7Dias = new Chart(document.getElementById('grafico7Dias'), {
+            if (graficos.g7) graficos.g7.destroy();
+            graficos.g7 = new Chart(document.getElementById('grafico7Dias'), {
                 type: 'bar',
                 data: {
                     labels: Object.keys(map7).map(d => d.split('-').reverse().slice(0,2).join('/')),
                     datasets: [{ label: 'Quintales', data: Object.values(map7), backgroundColor: '#4d7c2a', borderRadius: 6 }]
                 },
-                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
 
-            // 30 días
             const { data: items30 } = await supabaseClient
                 .from('compra_items')
                 .select('peso_neto, facturas!inner(fecha)')
@@ -430,14 +464,14 @@
                 if (f && map30[f] !== undefined) map30[f] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
             });
 
-            if (grafico30Dias) grafico30Dias.destroy();
-            grafico30Dias = new Chart(document.getElementById('grafico30Dias'), {
+            if (graficos.g30) graficos.g30.destroy();
+            graficos.g30 = new Chart(document.getElementById('grafico30Dias'), {
                 type: 'line',
                 data: {
                     labels: Object.keys(map30).map(d => d.split('-').reverse().slice(0,2).join('/')),
                     datasets: [{ label: 'Quintales', data: Object.values(map30), borderColor: '#4d7c2a', backgroundColor: 'rgba(77,124,42,0.15)', fill: true, tension: 0.3, pointRadius: 0 }]
                 },
-                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { ticks: { maxTicksLimit: 8 } } } }
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { ticks: { maxTicksLimit: 8 } } } }
             });
         }
 
@@ -530,10 +564,12 @@
         }
 
         // --- FACTURAS + MODAL ---
+        let facturaActualId = null;
+
         async function cargarFacturas() {
             const cont = document.getElementById('contenedorFacturas');
             cont.innerHTML = `<p class="text-gray-400 text-center">Cargando facturas...</p>`;
-            const { data, error } = await supabaseClient.from('facturas').select('id, fecha, total, neto, estado_transferencia, agricultores(nombre, cedula)').order('fecha', { ascending: false });
+            const { data, error } = await supabaseClient.from('facturas').select('id, fecha, total, neto, anulada, estado_transferencia, agricultores(nombre, cedula)').order('fecha', { ascending: false });
             if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
             if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay facturas registradas.</p>`; return; }
 
@@ -542,11 +578,13 @@
                 const fecha = new Date(f.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
                 const agri = f.agricultores ? f.agricultores.nombre : 'Desconocido';
                 const ced = f.agricultores ? f.agricultores.cedula : '';
+                const estadoLabel = f.anulada ? 'Anulada' : 'Ver detalle';
+                const estadoClass = f.anulada ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800';
                 html += `
                     <div onclick="abrirModalFactura('${f.id}', '${agri}', ${parseFloat(f.neto || 0)})" class="card cursor-pointer hover:border-green-600 transition">
                         <div class="flex justify-between">
                             <div><p class="text-xs text-gray-500">FACTURA #${f.id}</p><p class="text-sm">${fecha}</p></div>
-                            <span class="text-xs font-bold px-2 py-1 rounded-full bg-green-100 text-green-800">Ver detalle</span>
+                            <span class="text-xs font-bold px-2 py-1 rounded-full ${estadoClass}">${estadoLabel}</span>
                         </div>
                         <div class="border-t mt-3 pt-3 flex justify-between items-end">
                             <div><p class="text-xs text-gray-500">Agricultor</p><p class="font-semibold">${agri}</p><p class="text-xs text-gray-400">${ced}</p></div>
@@ -559,6 +597,7 @@
         }
 
         window.abrirModalFactura = async (idFactura, nombreAgri, neto) => {
+            facturaActualId = idFactura;
             const modal = document.getElementById('modalFactura');
             const titulo = document.getElementById('modalFacturaTitulo');
             const contenido = document.getElementById('modalFacturaContenido');
@@ -568,6 +607,27 @@
             totalEl.textContent = `$${neto.toFixed(2)}`;
             contenido.innerHTML = `<p class="text-gray-400 text-center">Cargando items...</p>`;
             modal.classList.remove('hidden');
+
+            const { data: factura } = await supabaseClient.from('facturas').select('anulada, estado_transferencia, transferencia').eq('id', idFactura).single();
+            const btnAnular = document.getElementById('btnAnularFactura');
+            const btnToggle = document.getElementById('btnToggleTransferencia');
+
+            if (factura && factura.anulada) {
+                btnAnular.textContent = 'Factura anulada';
+                btnAnular.disabled = true;
+                btnAnular.classList.add('opacity-50');
+            } else {
+                btnAnular.textContent = 'Anular factura';
+                btnAnular.disabled = false;
+                btnAnular.classList.remove('opacity-50');
+            }
+
+            if (factura && parseFloat(factura.transferencia || 0) > 0) {
+                btnToggle.classList.remove('hidden');
+                btnToggle.textContent = factura.estado_transferencia === 'realizada' ? 'Marcar como pendiente' : 'Marcar transferencia realizada';
+            } else {
+                btnToggle.classList.add('hidden');
+            }
 
             const { data: items, error } = await supabaseClient.from('compra_items').select('*').eq('factura_id', idFactura);
             if (error) { contenido.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
@@ -590,6 +650,29 @@
             html += `</div>`;
             contenido.innerHTML = html;
         };
+
+        document.getElementById('btnAnularFactura').addEventListener('click', async () => {
+            if (!facturaActualId) return;
+            if (!confirm('¿Seguro que quieres anular esta factura?')) return;
+            const { error } = await supabaseClient.from('facturas').update({ anulada: true }).eq('id', facturaActualId);
+            if (error) { alert('Error al anular: ' + error.message); return; }
+            alert('Factura anulada');
+            document.getElementById('modalFactura').classList.add('hidden');
+            cargarFacturas();
+            cargarControl();
+        });
+
+        document.getElementById('btnToggleTransferencia').addEventListener('click', async () => {
+            if (!facturaActualId) return;
+            const { data: factura } = await supabaseClient.from('facturas').select('estado_transferencia').eq('id', facturaActualId).single();
+            const nuevoEstado = factura.estado_transferencia === 'realizada' ? 'pendiente' : 'realizada';
+            const { error } = await supabaseClient.from('facturas').update({ estado_transferencia: nuevoEstado }).eq('id', facturaActualId);
+            if (error) { alert('Error: ' + error.message); return; }
+            alert(`Transferencia marcada como ${nuevoEstado}`);
+            document.getElementById('modalFactura').classList.add('hidden');
+            cargarFacturas();
+            cargarCaja();
+        });
 
         document.getElementById('btnCerrarModalFactura').addEventListener('click', () => document.getElementById('modalFactura').classList.add('hidden'));
         document.getElementById('modalFactura').addEventListener('click', (e) => { if (e.target.id === 'modalFactura') e.target.classList.add('hidden'); });
@@ -615,25 +698,32 @@
             return { inicio: inicio.toISOString(), fin: hoy.toISOString() };
         }
 
+        let efectivoDelDia = 0;
+
         async function cargarCaja() {
             const { inicio, fin } = rangoFechas(periodoCaja);
-            const { data } = await supabaseClient.from('facturas').select('neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha').gte('fecha', inicio).lte('fecha', fin);
+            const { data: facturasPeriodo } = await supabaseClient.from('facturas').select('id, neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha, con_factura').gte('fecha', inicio).lte('fecha', fin);
 
             let brutas = 0, ret = 0, neto = 0, ef = 0, tr = 0;
             let transR = {c:0,m:0}, transP = {c:0,m:0}, transS = {c:0,m:0};
+            let conFacturaBruto = 0, sinFacturaBruto = 0;
 
-            (data || []).forEach(f => {
+            (facturasPeriodo || []).forEach(f => {
                 brutas += parseFloat(f.total || 0);
                 ret += parseFloat(f.retencion || 0);
                 neto += parseFloat(f.neto || 0);
                 ef += parseFloat(f.efectivo || 0);
                 tr += parseFloat(f.transferencia || 0);
+
                 if (parseFloat(f.transferencia || 0) > 0) {
                     const est = f.estado_transferencia || 'pendiente';
                     if (est === 'realizada') { transR.c++; transR.m += parseFloat(f.transferencia); }
                     else if (est === 'pendiente') { transP.c++; transP.m += parseFloat(f.transferencia); }
                     else { transS.c++; transS.m += parseFloat(f.transferencia); }
                 }
+
+                if (f.con_factura === false) sinFacturaBruto += parseFloat(f.total || 0);
+                else conFacturaBruto += parseFloat(f.total || 0);
             });
 
             document.getElementById('cajaBrutas').textContent = `$${brutas.toFixed(2)}`;
@@ -650,10 +740,34 @@
                 actualizarCuadre(ef);
             }
 
-            dibujarGraficoTendencia(data || []);
+            dibujarGraficoTendencia(facturasPeriodo || []);
+
+            // Gráficos de pastel:
+            // 1. Por producto
+            const idsFacturas = (facturasPeriodo || []).map(f => f.id);
+            let items = [];
+            if (idsFacturas.length > 0) {
+                const { data: itemsData } = await supabaseClient.from('compra_items').select('producto, total').in('factura_id', idsFacturas);
+                items = itemsData || [];
+            }
+            const porProducto = {};
+            items.forEach(it => {
+                const k = it.producto || 'Cacao';
+                porProducto[k] = (porProducto[k] || 0) + parseFloat(it.total || 0);
+            });
+            dibujarPastel('graficoProducto', Object.keys(porProducto), Object.values(porProducto), ['#4d7c2a', '#84cc16', '#a3e635', '#16a34a', '#22c55e']);
+
+            // 2. Por forma de pago
+            const porPago = {
+                'Efectivo': (facturasPeriodo || []).reduce((a, f) => a + parseFloat(f.efectivo || 0), 0),
+                'Transferencia': (facturasPeriodo || []).reduce((a, f) => a + parseFloat(f.transferencia || 0), 0)
+            };
+            dibujarPastel('graficoPago', Object.keys(porPago), Object.values(porPago), ['#4d7c2a', '#f59e0b']);
+
+            // 3. Con y sin factura
+            dibujarPastel('graficoFactura', ['Con factura', 'Sin factura'], [conFacturaBruto, sinFacturaBruto], ['#4d7c2a', '#ef4444']);
         }
 
-        let efectivoDelDia = 0;
         function actualizarCuadre(efectivoHoy) {
             efectivoDelDia = efectivoHoy;
             const inicial = parseFloat(document.getElementById('efectivoInicial').value || 0);
@@ -675,7 +789,7 @@
         function dibujarGraficoTendencia(facturas) {
             const canvas = document.getElementById('graficoTendencia');
             if (!canvas) return;
-            if (graficoTendencia) graficoTendencia.destroy();
+            if (graficos.tend) graficos.tend.destroy();
 
             const agrupado = {};
             facturas.forEach(f => {
@@ -685,10 +799,35 @@
             const labels = Object.keys(agrupado).sort();
             const valores = labels.map(l => agrupado[l]);
 
-            graficoTendencia = new Chart(canvas, {
+            graficos.tend = new Chart(canvas, {
                 type: 'line',
                 data: { labels, datasets: [{ label: 'Neto pagado ($)', data: valores, borderColor: '#4d7c2a', backgroundColor: 'rgba(77, 124, 42, 0.15)', fill: true, tension: 0.3, pointRadius: 3 }] },
-                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v } } } }
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v } } } }
+            });
+        }
+
+        function dibujarPastel(canvasId, labels, data, colors) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            if (graficos[canvasId]) graficos[canvasId].destroy();
+
+            if (!data.some(v => v > 0)) {
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+
+            graficos[canvasId] = new Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{ data, backgroundColor: colors, borderWidth: 0 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+                }
             });
         }
 
@@ -835,6 +974,15 @@
             msg.textContent = '¡Sincronización completada!';
             msg.className = 'text-center text-sm mt-2 text-green-600';
             setTimeout(() => msg.classList.add('hidden'), 3000);
+        });
+
+        document.getElementById('btnNubeLogin').addEventListener('click', async () => {
+            const correo = document.getElementById('nubeCorreo').value;
+            const pass = document.getElementById('nubePassword').value;
+            if (!pass) { alert('Ingresa tu contraseña para re-autenticar'); return; }
+            const { error } = await supabaseClient.auth.signInWithPassword({ email: correo, password: pass });
+            if (error) alert('Error: ' + error.message);
+            else alert('Sesión re-autenticada con éxito');
         });
 
         function alertaSoloApp(nombre) {
