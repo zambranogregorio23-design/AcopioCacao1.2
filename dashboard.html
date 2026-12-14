@@ -9,145 +9,201 @@
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f3; color: #1f2937; }
         .verde-oliva { background-color: #4d7c2a; }
         .verde-oliva-text { color: #4d7c2a; }
-        .card { background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px; }
+        .card { background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
         .tab-active { background-color: #4d7c2a; color: white; border-radius: 10px; }
         .tab-inactive { background-color: white; color: #374151; border: 1px solid #e5e7eb; border-radius: 10px; }
         .btn-primary { background-color: #4d7c2a; color: white; border-radius: 10px; font-weight: 600; }
-        .btn-outline { background-color: white; border: 1px solid #d1d5db; border-radius: 10px; color: #374151; }
-        input { background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 10px; }
+        input, select { background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 12px; width: 100%; }
+        label { font-size: 13px; color: #6b7280; display: block; margin-bottom: 4px; }
+        /* Arreglo de cabecera para móvil */
+        @media (max-width: 640px) {
+            .header-title { font-size: 1.3rem !important; line-height: 1.1; }
+            .header-balance { display: none; }
+        }
     </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen pb-10">
 
-    <!-- Header con logo y título -->
-    <header class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-        <div class="flex items-center space-x-3">
-            <img src="logo.png" alt="AcopioCacao" class="w-12 h-12 rounded-xl object-contain bg-white border border-gray-200" onerror="this.style.display='none'">
-            <div>
-                <h1 class="text-2xl font-bold verde-oliva-text">AcopioCacao</h1>
-                <p class="text-sm text-gray-500">Centro de acopio</p>
+    <!-- Header corregido y responsive -->
+    <header class="bg-white border-b border-gray-200 px-3 py-2.5 flex items-center justify-between sticky top-0 z-40">
+        <div class="flex items-center space-x-2 min-w-0">
+            <img src="logo.png" alt="AcopioCacao" class="w-10 h-10 rounded-lg object-contain border border-gray-200 flex-shrink-0" onerror="this.style.display='none'">
+            <div class="min-w-0">
+                <h1 class="text-xl font-bold verde-oliva-text header-title truncate">AcopioCacao</h1>
+                <p class="text-xs text-gray-500 truncate">Centro de acopio</p>
             </div>
         </div>
-        <div class="flex items-center space-x-3">
-            <span class="text-sm text-gray-500">Balanza: manual</span>
-            <button id="btnLogout" class="btn-outline px-3 py-1.5 text-sm font-semibold">Salir</button>
+        <div class="flex items-center space-x-2 flex-shrink-0">
+            <span class="text-xs text-gray-500 header-balance whitespace-nowrap">Balanza: manual</span>
+            <button id="btnLogout" class="btn-outline px-3 py-1.5 text-xs font-semibold whitespace-nowrap">Salir</button>
         </div>
     </header>
 
-    <!-- Pestañas horizontales -->
-    <nav class="bg-white border-b border-gray-200 px-4 py-2 overflow-x-auto sticky top-[73px] z-30">
-        <div class="flex space-x-2 min-w-max">
-            <button id="tabControl" class="px-4 py-2 text-sm font-semibold tab-active">Control</button>
-            <button id="tabAgricultores" class="px-4 py-2 text-sm font-semibold tab-inactive">Agricultores</button>
-            <button id="tabFacturas" class="px-4 py-2 text-sm font-semibold tab-inactive">Facturas</button>
-            <button id="tabCaja" class="px-4 py-2 text-sm font-semibold tab-inactive">Caja</button>
-            <button id="tabAlertas" class="px-4 py-2 text-sm font-semibold tab-inactive">Alertas</button>
-            <button id="tabAsistente" class="px-4 py-2 text-sm font-semibold tab-inactive">Asistente</button>
-            <button id="tabAjustes" class="px-4 py-2 text-sm font-semibold tab-inactive">Ajustes</button>
+    <!-- Pestañas -->
+    <nav class="bg-white border-b border-gray-200 px-2 py-2 overflow-x-auto sticky top-[56px] z-30">
+        <div class="flex space-x-1.5 min-w-max">
+            <button id="tabControl" class="px-3 py-1.5 text-xs font-semibold tab-active">Control</button>
+            <button id="tabComprar" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Comprar</button>
+            <button id="tabAgricultores" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Agricultores</button>
+            <button id="tabFacturas" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Facturas</button>
+            <button id="tabCaja" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Caja</button>
+            <button id="tabAlertas" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Alertas</button>
+            <button id="tabAsistente" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Asistente</button>
+            <button id="tabAjustes" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Ajustes</button>
         </div>
     </nav>
 
-    <div class="p-4 max-w-4xl mx-auto space-y-4">
+    <div class="p-3 max-w-4xl mx-auto space-y-3">
 
         <!-- ================= CONTROL ================= -->
-        <section id="seccionControl">
+        <section id="seccionControl" class="space-y-3">
             <div class="card">
-                <h2 class="text-lg font-bold mb-1">Centro de control ACOPIOCACAO</h2>
-                <p class="text-xs text-gray-500 mb-4">Datos de este dispositivo</p>
-                <div class="grid grid-cols-2 gap-4 text-sm">
-                    <div><p class="text-gray-500">Total de productores</p><p class="text-xl font-bold" id="ctrlTotalProd">0</p></div>
-                    <div><p class="text-gray-500">Productores activos</p><p class="text-xl font-bold" id="ctrlActivos">0</p></div>
-                    <div><p class="text-gray-500">Agricultores nuevos del mes</p><p class="text-xl font-bold" id="ctrlNuevosMes">0</p></div>
-                    <div><p class="text-gray-500">Quintales comprados hoy</p><p class="text-xl font-bold" id="ctrlQqHoy">0.00</p></div>
-                    <div><p class="text-gray-500">Quintales comprados del mes</p><p class="text-xl font-bold" id="ctrlQqMes">0.00</p></div>
-                    <div><p class="text-gray-500">Ingresos del día</p><p class="text-xl font-bold" id="ctrlIngresosHoy">$0,00</p></div>
-                    <div><p class="text-gray-500">Ingresos del mes</p><p class="text-xl font-bold" id="ctrlIngresosMes">$0,00</p></div>
-                    <div><p class="text-gray-500">Efectivo pagado hoy</p><p class="text-xl font-bold" id="ctrlEfectivoHoy">$0,00</p></div>
-                    <div><p class="text-gray-500">Saldo de caja (cierre de hoy)</p><p class="text-xl font-bold" id="ctrlSaldoCaja">Sin cierre hoy</p></div>
-                    <div><p class="text-gray-500">Cumplimiento meta mensual</p><p class="text-xl font-bold" id="ctrlMeta">Sin meta</p></div>
+                <h2 class="text-base font-bold mb-0.5">Centro de control ACOPIOCACAO</h2>
+                <p class="text-xs text-gray-500 mb-3">Datos de este dispositivo</p>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div><p class="text-xs text-gray-500">Total de productores</p><p class="text-lg font-bold" id="ctrlTotalProd">0</p></div>
+                    <div><p class="text-xs text-gray-500">Productores activos</p><p class="text-lg font-bold" id="ctrlActivos">0</p></div>
+                    <div><p class="text-xs text-gray-500">Agricultores nuevos del mes</p><p class="text-lg font-bold" id="ctrlNuevosMes">0</p></div>
+                    <div><p class="text-xs text-gray-500">Quintales comprados hoy</p><p class="text-lg font-bold" id="ctrlQqHoy">0.00</p></div>
+                    <div><p class="text-xs text-gray-500">Quintales comprados del mes</p><p class="text-lg font-bold" id="ctrlQqMes">0.00</p></div>
+                    <div><p class="text-xs text-gray-500">Ingresos del día</p><p class="text-lg font-bold" id="ctrlIngresosHoy">$0,00</p></div>
+                    <div><p class="text-xs text-gray-500">Ingresos del mes</p><p class="text-lg font-bold" id="ctrlIngresosMes">$0,00</p></div>
+                    <div><p class="text-xs text-gray-500">Efectivo pagado hoy</p><p class="text-lg font-bold" id="ctrlEfectivoHoy">$0,00</p></div>
+                    <div><p class="text-xs text-gray-500">Saldo de caja (cierre de hoy)</p><p class="text-lg font-bold" id="ctrlSaldoCaja">Sin cierre hoy</p></div>
+                    <div><p class="text-xs text-gray-500">Cumplimiento meta mensual</p><p class="text-lg font-bold" id="ctrlMeta">Sin meta</p></div>
                 </div>
             </div>
         </section>
 
-        <!-- ================= AGRICULTORES ================= -->
-        <section id="seccionAgricultores" class="hidden space-y-4">
+        <!-- ================= COMPRAR (NUEVO) ================= -->
+        <section id="seccionComprar" class="hidden space-y-3">
             <div class="card">
-                <h2 class="text-lg font-bold mb-3">Registrar Nuevo Agricultor</h2>
+                <h2 class="text-base font-bold mb-3">Nueva Compra / Factura</h2>
+                <form id="formCompra" class="space-y-3">
+                    <div>
+                        <label>Agricultor</label>
+                        <select id="compraAgricultor" required>
+                            <option value="">Selecciona un agricultor...</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label>Producto</label>
+                            <select id="compraProducto">
+                                <option value="Cacao en grano seco">Cacao en grano seco</option>
+                                <option value="Cacao húmedo">Cacao húmedo</option>
+                                <option value="Cacao fermentado">Cacao fermentado</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Peso bruto (kg)</label>
+                            <input type="number" step="0.01" id="compraPesoBruto" required>
+                        </div>
+                        <div>
+                            <label>Peso neto (kg)</label>
+                            <input type="number" step="0.01" id="compraPesoNeto" required>
+                        </div>
+                        <div>
+                            <label>Precio unitario ($/kg)</label>
+                            <input type="number" step="0.01" id="compraPrecio" required>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label>Retención (%)</label>
+                            <input type="number" step="0.01" id="compraRetencion" value="10">
+                        </div>
+                        <div>
+                            <label>Método de pago</label>
+                            <select id="compraMetodo">
+                                <option value="efectivo">Efectivo</option>
+                                <option value="transferencia">Transferencia</option>
+                                <option value="mixto">Mixto</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg flex justify-between items-center border border-gray-200">
+                        <span class="text-sm font-medium text-gray-600">Total calculado:</span>
+                        <span class="text-xl font-bold verde-oliva-text" id="compraTotalPreview">$0.00</span>
+                    </div>
+                    <button type="submit" id="btnGuardarCompra" class="btn-primary w-full py-2.5">Guardar Factura</button>
+                </form>
+                <p id="mensajeCompra" class="text-center mt-3 text-sm hidden"></p>
+            </div>
+        </section>
+
+        <!-- ================= AGRICULTORES ================= -->
+        <section id="seccionAgricultores" class="hidden space-y-3">
+            <div class="card">
+                <h2 class="text-base font-bold mb-3">Registrar Nuevo Agricultor</h2>
                 <form id="formAgricultor" class="space-y-3">
-                    <input type="text" id="cedula" placeholder="Cédula" required class="w-full px-3 py-2">
-                    <input type="text" id="nombre" placeholder="Nombre completo" required class="w-full px-3 py-2">
+                    <input type="text" id="cedula" placeholder="Cédula" required>
+                    <input type="text" id="nombre" placeholder="Nombre completo" required>
                     <button type="submit" id="btnGuardar" class="btn-primary w-full py-2.5">Guardar Agricultor</button>
                 </form>
                 <p id="mensajeForm" class="text-center mt-3 text-sm hidden"></p>
             </div>
             <div class="card">
-                <h2 class="text-lg font-bold mb-3">Agricultores del Centro</h2>
+                <h2 class="text-base font-bold mb-3">Agricultores del Centro</h2>
                 <div id="contenedorAgricultores" class="overflow-x-auto text-sm"><p class="text-gray-400 text-center">Cargando...</p></div>
             </div>
         </section>
 
         <!-- ================= FACTURAS ================= -->
-        <section id="seccionFacturas" class="hidden space-y-4">
-            <h2 class="text-xl font-bold">Facturas</h2>
+        <section id="seccionFacturas" class="hidden space-y-3">
+            <h2 class="text-lg font-bold px-1">Facturas</h2>
             <div id="contenedorFacturas"><p class="text-gray-400 text-center">Cargando facturas...</p></div>
         </section>
 
         <!-- ================= CAJA ================= -->
-        <section id="seccionCaja" class="hidden space-y-4">
-            <div class="flex space-x-2">
-                <button class="flex-1 py-2 text-sm font-semibold tab-active" id="btnCajaDiario">Diario</button>
-                <button class="flex-1 py-2 text-sm font-semibold tab-inactive" id="btnCajaSemanal">Semanal</button>
-                <button class="flex-1 py-2 text-sm font-semibold tab-inactive" id="btnCajaMensual">Mensual</button>
-            </div>
-            <div class="card grid grid-cols-2 gap-4 text-sm">
-                <div><p class="text-gray-500">Compras brutas</p><p class="text-lg font-bold">$0,00</p></div>
-                <div><p class="text-gray-500">Retenciones</p><p class="text-lg font-bold">$0,00</p></div>
-                <div><p class="text-gray-500">Neto pagado</p><p class="text-2xl font-bold verde-oliva-text">$0,00</p></div>
-                <div><p class="text-gray-500">Bonos generados</p><p class="text-lg font-bold">$0,00</p></div>
-                <div><p class="text-gray-500">Efectivo</p><p class="text-lg font-bold">$0,00</p></div>
-                <div><p class="text-gray-500">Transferencia</p><p class="text-lg font-bold">$0,00</p></div>
+        <section id="seccionCaja" class="hidden space-y-3">
+            <div class="card grid grid-cols-2 gap-3 text-sm">
+                <div><p class="text-xs text-gray-500">Compras brutas</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Retenciones</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Neto pagado</p><p class="text-xl font-bold verde-oliva-text" id="cajaNeto">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Bonos generados</p><p class="text-lg font-bold">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Efectivo</p><p class="text-lg font-bold" id="cajaEfectivo">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Transferencia</p><p class="text-lg font-bold" id="cajaTransferencia">$0,00</p></div>
             </div>
             <div class="card">
-                <h3 class="text-lg font-bold mb-3">Cuadre de caja de hoy</h3>
-                <label class="text-sm text-gray-500">Efectivo inicial</label>
-                <input type="number" step="0.01" id="efectivoInicial" class="w-full px-3 py-2 mb-3">
-                <label class="text-sm text-gray-500">Efectivo contado al cierre</label>
-                <input type="number" step="0.01" id="efectivoContado" class="w-full px-3 py-2 mb-3">
+                <h3 class="text-base font-bold mb-3">Cuadre de caja de hoy</h3>
+                <label>Efectivo inicial</label>
+                <input type="number" step="0.01" id="efectivoInicial" class="mb-3">
+                <label>Efectivo contado al cierre</label>
+                <input type="number" step="0.01" id="efectivoContado" class="mb-3">
                 <button id="btnGuardarCierre" class="btn-primary w-full py-2.5">Guardar cierre</button>
             </div>
         </section>
 
         <!-- ================= ALERTAS ================= -->
-        <section id="seccionAlertas" class="hidden space-y-4">
+        <section id="seccionAlertas" class="hidden space-y-3">
             <div class="card">
-                <h2 class="text-lg font-bold mb-2">Notificaciones</h2>
+                <h2 class="text-base font-bold mb-2">Notificaciones</h2>
                 <p class="text-sm text-gray-500">Sin notificaciones.</p>
             </div>
         </section>
 
         <!-- ================= ASISTENTE ================= -->
-        <section id="seccionAsistente" class="hidden space-y-4">
+        <section id="seccionAsistente" class="hidden space-y-3">
             <div class="card">
-                <h2 class="text-lg font-bold mb-1">ACOPIOCACAO AI · Asistente</h2>
+                <h2 class="text-base font-bold mb-1">ACOPIOCACAO AI · Asistente</h2>
                 <p class="text-xs text-gray-500 mb-4">Solo consulta: no paga, no borra, no cambia precios.</p>
-                <input type="text" placeholder="Ej: ¿cuánto cacao hemos comprado hoy?" class="w-full px-3 py-2 mb-3">
+                <input type="text" placeholder="Ej: ¿cuánto cacao hemos comprado hoy?" class="mb-3">
                 <button class="btn-primary w-full py-2.5">Preguntar</button>
             </div>
         </section>
 
         <!-- ================= AJUSTES ================= -->
-        <section id="seccionAjustes" class="hidden space-y-4">
+        <section id="seccionAjustes" class="hidden space-y-3">
             <div class="card">
                 <p class="text-sm text-gray-500">Versión de la app: 1.3</p>
             </div>
             <div class="card">
-                <h2 class="text-lg font-bold mb-2">Nube (Supabase)</h2>
-                <p class="text-sm text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
-                <label class="text-sm text-gray-500">Dirección del proyecto (Project URL)</label>
-                <input type="text" value="https://tjbdegjktmemdovbzaez.supabase.co" class="w-full px-3 py-2 mb-3" readonly>
-                <label class="text-sm text-gray-500">Clave pública (anon o publishable)</label>
-                <input type="text" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 mb-3" readonly>
-                <p class="text-sm text-gray-600 mt-2">Sesión iniciada: <span id="correoSesion"></span></p>
+                <h2 class="text-base font-bold mb-2">Nube (Supabase)</h2>
+                <p class="text-xs text-gray-500 mb-3">Los datos se guardan en la nube automáticamente.</p>
+                <label>Dirección del proyecto (Project URL)</label>
+                <input type="text" value="https://tjbdegjktmemdovbzaez.supabase.co" class="mb-3" readonly>
+                <p class="text-xs text-gray-600 mt-2">Sesión iniciada: <span id="correoSesion"></span></p>
             </div>
         </section>
 
@@ -160,24 +216,39 @@
         const { createClient } = supabase;
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const tabs = ['Control','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
+        const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
         function mostrarTab(nombre) {
             tabs.forEach(t => {
-                document.getElementById('seccion' + t).classList.add('hidden');
-                document.getElementById('tab' + t).className = 'px-4 py-2 text-sm font-semibold tab-inactive';
+                const sec = document.getElementById('seccion' + t);
+                if (sec) sec.classList.add('hidden');
+                const tb = document.getElementById('tab' + t);
+                if (tb) tb.className = 'px-3 py-1.5 text-xs font-semibold tab-inactive';
             });
-            document.getElementById('seccion' + nombre).classList.remove('hidden');
-            document.getElementById('tab' + nombre).className = 'px-4 py-2 text-sm font-semibold tab-active';
+            const secActiva = document.getElementById('seccion' + nombre);
+            if (secActiva) secActiva.classList.remove('hidden');
+            const tabActiva = document.getElementById('tab' + nombre);
+            if (tabActiva) tabActiva.className = 'px-3 py-1.5 text-xs font-semibold tab-active';
+
+            // Cargar datos según pestaña
+            if (nombre === 'Control') cargarControl();
+            if (nombre === 'Comprar') cargarSelectAgricultores();
+            if (nombre === 'Agricultores') cargarAgricultores();
+            if (nombre === 'Facturas') cargarFacturas();
+            if (nombre === 'Caja') cargarCaja();
         }
-        tabs.forEach(t => document.getElementById('tab' + t).addEventListener('click', () => mostrarTab(t)));
+        tabs.forEach(t => {
+            const tb = document.getElementById('tab' + t);
+            if (tb) tb.addEventListener('click', () => mostrarTab(t));
+        });
 
         async function verificarSesion() {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session) { window.location.href = 'index.html'; return; }
             document.getElementById('correoSesion').textContent = session.user.email;
-            cargarControl();
+            mostrarTab('Control');
         }
 
+        // --- CONTROL ---
         async function cargarControl() {
             const { count: totalProd } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true });
             document.getElementById('ctrlTotalProd').textContent = totalProd || 0;
@@ -201,6 +272,99 @@
             document.getElementById('ctrlIngresosMes').textContent = `$${ingMes.toFixed(2)}`;
         }
 
+        // --- COMPRAR ---
+        async function cargarSelectAgricultores() {
+            const sel = document.getElementById('compraAgricultor');
+            const { data, error } = await supabaseClient.from('agricultores').select('id, nombre, cedula');
+            if (error) return;
+            sel.innerHTML = '<option value="">Selecciona un agricultor...</option>';
+            data.forEach(a => {
+                const opt = document.createElement('option');
+                opt.value = a.id;
+                opt.textContent = `${a.nombre} (${a.cedula})`;
+                sel.appendChild(opt);
+            });
+        }
+
+        function calcularTotalCompra() {
+            const pesoNeto = parseFloat(document.getElementById('compraPesoNeto').value || 0);
+            const precio = parseFloat(document.getElementById('compraPrecio').value || 0);
+            const retencionPct = parseFloat(document.getElementById('compraRetencion').value || 0);
+            const bruto = pesoNeto * precio;
+            const retencion = bruto * (retencionPct / 100);
+            const total = bruto - retencion;
+            document.getElementById('compraTotalPreview').textContent = `$${total.toFixed(2)}`;
+            return { bruto, retencion, total, pesoNeto, precio };
+        }
+
+        ['compraPesoNeto','compraPrecio','compraRetencion'].forEach(id => {
+            document.getElementById(id).addEventListener('input', calcularTotalCompra);
+        });
+
+        document.getElementById('formCompra').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnGuardarCompra');
+            const msg = document.getElementById('mensajeCompra');
+            const agricultorId = document.getElementById('compraAgricultor').value;
+            const producto = document.getElementById('compraProducto').value;
+            const pesoBruto = parseFloat(document.getElementById('compraPesoBruto').value || 0);
+            const pesoNeto = parseFloat(document.getElementById('compraPesoNeto').value || 0);
+            const precio = parseFloat(document.getElementById('compraPrecio').value || 0);
+            const retencionPct = parseFloat(document.getElementById('compraRetencion').value || 0);
+            const metodo = document.getElementById('compraMetodo').value;
+
+            const { bruto, retencion, total } = calcularTotalCompra();
+            const facturaId = 'FAC-' + Date.now();
+            const { data: { user } } = await supabaseClient.auth.getUser();
+
+            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+
+            // 1. Insertar factura
+            const { error: errFac } = await supabaseClient.from('facturas').insert([{
+                id: facturaId,
+                agricultor_id: agricultorId,
+                fecha: new Date().toISOString(),
+                total: bruto,
+                retencion: retencion,
+                retencion_pct: retencionPct,
+                neto: total,
+                efectivo: metodo === 'efectivo' || metodo === 'mixto' ? total : 0,
+                transferencia: metodo === 'transferencia' ? total : 0,
+                estado_transferencia: metodo === 'transferencia' ? 'pendiente' : null,
+                creado_por: user.id
+            }]);
+
+            if (errFac) {
+                msg.textContent = 'Error en factura: ' + errFac.message;
+                msg.className = 'text-center mt-3 text-sm text-red-500';
+                btn.textContent = 'Guardar Factura'; btn.disabled = false;
+                return;
+            }
+
+            // 2. Insertar ítem de compra
+            const { error: errItem } = await supabaseClient.from('compra_items').insert([{
+                factura_id: facturaId,
+                producto: producto,
+                peso_bruto: pesoBruto,
+                peso_neto: pesoNeto,
+                precio_unitario: precio,
+                total: total
+            }]);
+
+            if (errItem) {
+                msg.textContent = 'Factura creada, pero error en ítem: ' + errItem.message;
+                msg.className = 'text-center mt-3 text-sm text-yellow-600';
+            } else {
+                msg.textContent = `¡Factura ${facturaId} creada con éxito!`;
+                msg.className = 'text-center mt-3 text-sm text-green-600';
+                document.getElementById('formCompra').reset();
+                document.getElementById('compraTotalPreview').textContent = '$0.00';
+                cargarControl();
+            }
+            btn.textContent = 'Guardar Factura'; btn.disabled = false;
+        });
+
+        // --- AGRICULTORES ---
         async function cargarAgricultores() {
             const cont = document.getElementById('contenedorAgricultores');
             const { data, error } = await supabaseClient.from('agricultores').select('*');
@@ -212,8 +376,10 @@
             cont.innerHTML = html;
         }
 
+        // --- FACTURAS ---
         async function cargarFacturas() {
             const cont = document.getElementById('contenedorFacturas');
+            cont.innerHTML = `<p class="text-gray-400 text-center">Cargando facturas...</p>`;
             const { data, error } = await supabaseClient.from('facturas').select('id, fecha, total, neto, agricultores(nombre)').order('fecha', { ascending: false });
             if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
             if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay facturas registradas.</p>`; return; }
@@ -227,7 +393,36 @@
             cont.innerHTML = html;
         }
 
-        // Guardar Agricultor
+        // --- CAJA ---
+        async function cargarCaja() {
+            const hoy = new Date().toISOString().split('T')[0];
+            const { data } = await supabaseClient.from('facturas').select('neto, efectivo, transferencia').gte('fecha', hoy + 'T00:00:00').lte('fecha', hoy + 'T23:59:59');
+            let neto = 0, ef = 0, tr = 0;
+            (data || []).forEach(f => {
+                neto += parseFloat(f.neto || 0);
+                ef += parseFloat(f.efectivo || 0);
+                tr += parseFloat(f.transferencia || 0);
+            });
+            document.getElementById('cajaNeto').textContent = `$${neto.toFixed(2)}`;
+            document.getElementById('cajaEfectivo').textContent = `$${ef.toFixed(2)}`;
+            document.getElementById('cajaTransferencia').textContent = `$${tr.toFixed(2)}`;
+        }
+
+        document.getElementById('btnGuardarCierre').addEventListener('click', async () => {
+            const inicial = parseFloat(document.getElementById('efectivoInicial').value);
+            const contado = parseFloat(document.getElementById('efectivoContado').value);
+            if (isNaN(inicial) || isNaN(contado)) { alert('Ingresa valores válidos'); return; }
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const { error } = await supabaseClient.from('cierres_caja').insert([{
+                fecha: new Date().toISOString().split('T')[0],
+                efectivo_inicial: inicial,
+                efectivo_contado: contado,
+                creado_por: user.id
+            }]);
+            if (error) alert('Error: ' + error.message);
+            else { alert('Cierre guardado con éxito'); document.getElementById('efectivoInicial').value = ''; document.getElementById('efectivoContado').value = ''; cargarControl(); }
+        });
+
         document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
             e.preventDefault();
             const cedula = document.getElementById('cedula').value;
@@ -241,18 +436,10 @@
             btn.textContent = 'Guardar Agricultor'; btn.disabled = false;
         });
 
-        // Guardar Cierre de Caja
-        document.getElementById('btnGuardarCierre').addEventListener('click', async () => {
-            const inicial = parseFloat(document.getElementById('efectivoInicial').value);
-            const contado = parseFloat(document.getElementById('efectivoContado').value);
-            if (isNaN(inicial) || isNaN(contado)) { alert('Ingresa valores válidos'); return; }
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const { error } = await supabaseClient.from('cierres_caja').insert([{ fecha: new Date().toISOString().split('T')[0], efectivo_inicial: inicial, efectivo_contado: contado, creado_por: user.id }]);
-            if (error) alert('Error: ' + error.message);
-            else { alert('Cierre guardado con éxito'); document.getElementById('efectivoInicial').value = ''; document.getElementById('efectivoContado').value = ''; }
+        document.getElementById('btnLogout').addEventListener('click', async () => {
+            await supabaseClient.auth.signOut();
+            window.location.href = 'index.html';
         });
-
-        document.getElementById('btnLogout').addEventListener('click', async () => { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; });
 
         verificarSesion();
     </script>
