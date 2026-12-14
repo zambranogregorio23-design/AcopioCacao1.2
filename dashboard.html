@@ -8,20 +8,25 @@
 </head>
 <body class="bg-gray-900 text-white font-sans min-h-screen relative">
 
+    <!-- Barra de navegación -->
     <nav class="bg-gray-800 p-4 flex justify-between items-center shadow-md border-b border-gray-700 sticky top-0 z-40">
         <h1 class="text-xl font-bold text-green-400">AcopioCacao</h1>
         <button id="btnLogout" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm font-semibold transition">Cerrar Sesión</button>
     </nav>
 
-    <div class="bg-gray-800 border-b border-gray-700 px-4 sticky top-[60px] z-30">
-        <div class="max-w-4xl mx-auto flex space-x-4">
-            <button id="tabAgricultores" class="py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium">Agricultores</button>
+    <!-- Pestañas -->
+    <div class="bg-gray-800 border-b border-gray-700 px-4 sticky top-[60px] z-30 overflow-x-auto">
+        <div class="max-w-4xl mx-auto flex space-x-4 min-w-max">
+            <button id="tabAgricultores" class="py-3 px-4 text-gray-400 hover:text-white font-medium">Agricultores</button>
             <button id="tabFacturas" class="py-3 px-4 text-gray-400 hover:text-white font-medium">Facturas</button>
+            <button id="tabCierres" class="py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium">Cierres de Caja</button>
         </div>
     </div>
 
     <div class="p-4 md:p-6 max-w-4xl mx-auto mt-4 pb-20">
-        <div id="seccionAgricultores">
+        
+        <!-- ================= SECCIÓN AGRICULTORES ================= -->
+        <div id="seccionAgricultores" class="hidden">
             <div class="bg-gray-800 rounded-xl shadow-lg p-6 mb-6 border border-gray-700">
                 <h2 class="text-xl font-bold mb-4 text-white">Registrar Nuevo Agricultor</h2>
                 <form id="formAgricultor" class="space-y-4">
@@ -37,23 +42,33 @@
             </div>
         </div>
 
+        <!-- ================= SECCIÓN FACTURAS ================= -->
         <div id="seccionFacturas" class="hidden">
             <h2 class="text-2xl font-bold mb-4 text-white">Historial de Facturas</h2>
             <div id="contenedorFacturas"><p class="text-center text-gray-400 mt-4">Cargando facturas...</p></div>
         </div>
+
+        <!-- ================= SECCIÓN CIERRES DE CAJA ================= -->
+        <div id="seccionCierres">
+            <h2 class="text-2xl font-bold mb-4 text-white">Cierres de Caja</h2>
+            <div id="contenedorCierres">
+                <p class="text-center text-gray-400 mt-4">Cargando cierres...</p>
+            </div>
+        </div>
     </div>
 
+    <!-- Modal Detalle Factura -->
     <div id="modalDetalle" class="fixed inset-0 bg-black bg-opacity-70 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-gray-800 rounded-xl shadow-2xl w-full max-w-md border border-gray-600 overflow-hidden flex flex-col max-h-[90vh]">
             <div class="bg-gray-900 p-4 flex justify-between items-center border-b border-gray-700">
-                <h3 class="text-lg font-bold text-white" id="modalTitulo">Detalle de Factura</h3>
+                <h3 class="text-lg font-bold text-white" id="modalTitulo">Detalle</h3>
                 <button id="btnCerrarModal" class="text-gray-400 hover:text-white bg-gray-800 rounded-full p-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
-            <div class="p-4 overflow-y-auto" id="modalContenido"><p class="text-center text-gray-400">Cargando items...</p></div>
+            <div class="p-4 overflow-y-auto" id="modalContenido"><p class="text-center text-gray-400">Cargando...</p></div>
             <div class="bg-gray-900 p-4 border-t border-gray-700 flex justify-between items-center" id="modalFooter">
-                <span class="text-gray-400 font-medium">Total de la compra:</span>
+                <span class="text-gray-400 font-medium" id="modalFooterLabel">Total:</span>
                 <span class="text-green-400 font-bold text-xl" id="modalTotal">$0.00</span>
             </div>
         </div>
@@ -67,37 +82,48 @@
         const { createClient } = supabase;
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const tabAgricultores = document.getElementById('tabAgricultores');
-        const tabFacturas = document.getElementById('tabFacturas');
-        const seccionAgricultores = document.getElementById('seccionAgricultores');
-        const seccionFacturas = document.getElementById('seccionFacturas');
-        const modalDetalle = document.getElementById('modalDetalle');
-        const btnCerrarModal = document.getElementById('btnCerrarModal');
-        const modalContenido = document.getElementById('modalContenido');
-        const modalTitulo = document.getElementById('modalTitulo');
-        const modalTotal = document.getElementById('modalTotal');
+        const tabs = {
+            tabAgricultores: document.getElementById('tabAgricultores'),
+            tabFacturas: document.getElementById('tabFacturas'),
+            tabCierres: document.getElementById('tabCierres')
+        };
+        const secciones = {
+            seccionAgricultores: document.getElementById('seccionAgricultores'),
+            seccionFacturas: document.getElementById('seccionFacturas'),
+            seccionCierres: document.getElementById('seccionCierres')
+        };
 
-        tabAgricultores.addEventListener('click', () => {
-            tabAgricultores.className = 'py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium';
-            tabFacturas.className = 'py-3 px-4 text-gray-400 hover:text-white font-medium';
-            seccionAgricultores.classList.remove('hidden');
-            seccionFacturas.classList.add('hidden');
-        });
+        function mostrarSeccion(seccionActiva) {
+            // Ocultar todas las secciones
+            Object.values(secciones).forEach(s => s.classList.add('hidden'));
+            secciones[seccionActiva].classList.remove('hidden');
 
-        tabFacturas.addEventListener('click', () => {
-            tabFacturas.className = 'py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium';
-            tabAgricultores.className = 'py-3 px-4 text-gray-400 hover:text-white font-medium';
-            seccionFacturas.classList.remove('hidden');
-            seccionAgricultores.classList.add('hidden');
-            cargarFacturas();
-        });
+            // Estilos de pestañas
+            Object.entries(tabs).forEach(([key, tab]) => {
+                if (key === seccionActiva.replace('seccion', 'tab')) {
+                    tab.className = 'py-3 px-4 text-green-400 border-b-2 border-green-400 font-medium';
+                } else {
+                    tab.className = 'py-3 px-4 text-gray-400 hover:text-white font-medium';
+                }
+            });
+
+            // Cargar datos según corresponda
+            if (seccionActiva === 'seccionAgricultores') cargarAgricultores();
+            if (seccionActiva === 'seccionFacturas') cargarFacturas();
+            if (seccionActiva === 'seccionCierres') cargarCierres();
+        }
+
+        tabs.tabAgricultores.addEventListener('click', () => mostrarSeccion('seccionAgricultores'));
+        tabs.tabFacturas.addEventListener('click', () => mostrarSeccion('seccionFacturas'));
+        tabs.tabCierres.addEventListener('click', () => mostrarSeccion('seccionCierres'));
 
         async function verificarSesion() {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session) { window.location.href = 'index.html'; return; }
-            cargarAgricultores();
+            mostrarSeccion('seccionCierres'); // Iniciamos en Cierres
         }
 
+        // --- AGRICULTORES ---
         async function cargarAgricultores() {
             const contenedor = document.getElementById('contenedorAgricultores');
             const { data: agricultores, error } = await supabaseClient.from('agricultores').select('*');
@@ -115,6 +141,7 @@
             contenedor.innerHTML = html;
         }
 
+        // --- FACTURAS ---
         async function cargarFacturas() {
             const contenedor = document.getElementById('contenedorFacturas');
             contenedor.innerHTML = `<p class="text-center text-gray-400 mt-4">Cargando facturas...</p>`;
@@ -131,7 +158,7 @@
                 const netoStr = fac.neto ? `$${parseFloat(fac.neto).toFixed(2)}` : '$0.00';
 
                 html += `
-                    <div onclick="abrirModal('${fac.id}', '${nombreAgri}', '${totalStr}')" class="bg-gray-800 rounded-xl p-5 border border-gray-700 shadow-md hover:border-green-500 cursor-pointer transition duration-200">
+                    <div onclick="abrirModalFactura('${fac.id}')" class="bg-gray-800 rounded-xl p-5 border border-gray-700 shadow-md hover:border-green-500 cursor-pointer transition duration-200">
                         <div class="flex justify-between items-start mb-3">
                             <div><p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Factura #${fac.id}</p><p class="text-sm text-gray-300 mt-1">${fechaStr}</p></div>
                             <div class="bg-green-900 text-green-400 text-xs font-bold px-3 py-1 rounded-full border border-green-700">Pagada</div>
@@ -150,16 +177,70 @@
             contenedor.innerHTML = html;
         }
 
-        async function abrirModal(idFactura, nombreAgri, totalFactura) {
+        // --- CIERRES DE CAJA ---
+        async function cargarCierres() {
+            const contenedor = document.getElementById('contenedorCierres');
+            contenedor.innerHTML = `<p class="text-center text-gray-400 mt-4">Cargando cierres...</p>`;
+
+            const { data: cierres, error } = await supabaseClient
+                .from('cierres_caja')
+                .select('*')
+                .order('fecha', { ascending: false });
+
+            if (error) { contenedor.innerHTML = `<p class="text-red-500 text-center mt-4">Error: ${error.message}</p>`; return; }
+            if (cierres.length === 0) { contenedor.innerHTML = `<p class="text-gray-400 text-center mt-4">No hay cierres registrados.</p>`; return; }
+
+            let html = `<div class="grid grid-cols-1 gap-4">`;
+            cierres.forEach(cierre => {
+                const fechaStr = new Date(cierre.fecha + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+                const inicial = parseFloat(cierre.efectivo_inicial || 0);
+                const contado = parseFloat(cierre.efectivo_contado || 0);
+                const diferencia = contado - inicial;
+                const diffColor = diferencia >= 0 ? 'text-green-400' : 'text-red-400';
+                const diffSigno = diferencia >= 0 ? '+' : '';
+
+                html += `
+                    <div onclick="abrirModalCierre('${cierre.fecha}', ${inicial}, ${contado})" 
+                         class="bg-gray-800 rounded-xl p-5 border border-gray-700 shadow-md hover:border-green-500 cursor-pointer transition duration-200">
+                        <div class="flex justify-between items-center mb-3">
+                            <p class="text-sm text-gray-300 font-medium capitalize">${fechaStr}</p>
+                            <div class="bg-gray-700 text-gray-300 text-xs font-bold px-3 py-1 rounded-full">Cierre</div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 mt-3 bg-gray-900 p-3 rounded-lg">
+                            <div>
+                                <p class="text-xs text-gray-400 mb-1">Efectivo inicial</p>
+                                <p class="text-gray-300 font-semibold">$${inicial.toFixed(2)}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs text-gray-400 mb-1">Efectivo contado</p>
+                                <p class="${diffColor} font-bold text-lg">$${contado.toFixed(2)}</p>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-right text-xs font-medium ${diffColor}">
+                            Diferencia: ${diffSigno}$${diferencia.toFixed(2)}
+                        </div>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+            contenedor.innerHTML = html;
+        }
+
+        // --- MODAL FACTURA ---
+        async function abrirModalFactura(idFactura) {
+            const modalDetalle = document.getElementById('modalDetalle');
+            const modalTitulo = document.getElementById('modalTitulo');
+            const modalContenido = document.getElementById('modalContenido');
+            const modalTotal = document.getElementById('modalTotal');
+
             modalDetalle.classList.remove('hidden');
             modalTitulo.textContent = `Factura #${idFactura}`;
-            modalTotal.textContent = totalFactura;
             modalContenido.innerHTML = `<p class="text-center text-gray-400">Buscando items...</p>`;
 
             const { data: items, error } = await supabaseClient.from('compra_items').select('*').eq('factura_id', idFactura);
 
             if (error) { modalContenido.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
-            if (items.length === 0) { modalContenido.innerHTML = `<p class="text-gray-400 text-center">No hay detalles registrados para esta factura.</p>`; return; }
+            if (items.length === 0) { modalContenido.innerHTML = `<p class="text-gray-400 text-center">No hay detalles registrados.</p>`; return; }
 
             let htmlItems = `<div class="space-y-3">`;
             items.forEach(item => {
@@ -182,9 +263,41 @@
             modalContenido.innerHTML = htmlItems;
         }
 
-        btnCerrarModal.addEventListener('click', () => modalDetalle.classList.add('hidden'));
-        modalDetalle.addEventListener('click', (e) => { if (e.target === modalDetalle) modalDetalle.classList.add('hidden'); });
+        // --- MODAL CIERRE ---
+        async function abrirModalCierre(fecha, inicial, contado) {
+            const modalDetalle = document.getElementById('modalDetalle');
+            const modalTitulo = document.getElementById('modalTitulo');
+            const modalContenido = document.getElementById('modalContenido');
+            const modalTotal = document.getElementById('modalTotal');
 
+            modalDetalle.classList.remove('hidden');
+            modalTitulo.textContent = `Cierre de Caja`;
+            modalContenido.innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-gray-700 p-4 rounded-lg">
+                        <p class="text-xs text-gray-400 mb-1">Fecha</p>
+                        <p class="text-white font-medium">${fecha}</p>
+                    </div>
+                    <div class="bg-gray-700 p-4 rounded-lg flex justify-between">
+                        <div>
+                            <p class="text-xs text-gray-400 mb-1">Efectivo inicial</p>
+                            <p class="text-white font-bold">$${inicial.toFixed(2)}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-gray-400 mb-1">Efectivo contado</p>
+                            <p class="text-green-400 font-bold">$${contado.toFixed(2)}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            modalTotal.textContent = `$${contado.toFixed(2)}`;
+        }
+
+        // Cerrar Modal
+        document.getElementById('btnCerrarModal').addEventListener('click', () => document.getElementById('modalDetalle').classList.add('hidden'));
+        document.getElementById('modalDetalle').addEventListener('click', (e) => { if (e.target.id === 'modalDetalle') e.target.classList.add('hidden'); });
+
+        // Guardar Agricultor
         document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
             e.preventDefault();
             const cedula = document.getElementById('cedula').value;
@@ -202,6 +315,7 @@
             btnGuardar.textContent = 'Guardar Agricultor'; btnGuardar.disabled = false;
         });
 
+        // Logout
         document.getElementById('btnLogout').addEventListener('click', async () => {
             await supabaseClient.auth.signOut(); window.location.href = 'index.html';
         });
