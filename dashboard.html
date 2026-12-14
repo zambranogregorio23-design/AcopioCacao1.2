@@ -19,7 +19,7 @@
         .periodo-btn { flex: 1; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; }
         .periodo-active { background-color: #4d7c2a; color: white; }
         .periodo-inactive { background-color: white; border: 1px solid #d1d5db; color: #374151; }
-        .grafico-box { position: relative; height: 180px; }
+        .grafico-box { position: relative; height: 180px; width: 100%; }
     </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -176,7 +176,6 @@
                 <div class="grafico-box"><canvas id="graficoTendencia"></canvas></div>
             </div>
 
-            <!-- 3 gráficos circulares -->
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Por producto (% del valor)</h3>
                 <div class="grafico-box"><canvas id="graficoProducto"></canvas></div>
@@ -402,11 +401,9 @@
             let qqMes = 0; (itemsMes || []).forEach(i => { qqMes += parseFloat(i.peso_neto || 0) / kgPorQuintal; });
             document.getElementById('ctrlQqMes').textContent = qqMes.toFixed(2);
 
-            // Cierre de hoy
             const { data: cierreHoy } = await supabaseClient.from('cierres_caja').select('*').eq('fecha', hoy).maybeSingle();
             document.getElementById('ctrlSaldoCaja').textContent = cierreHoy ? `$${parseFloat(cierreHoy.efectivo_contado || 0).toFixed(2)}` : 'Sin cierre hoy';
 
-            // Meta mensual
             const mesActual = hoy.substring(0, 7);
             const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales').eq('mes', mesActual).maybeSingle();
             if (metaMes && parseFloat(metaMes.meta_quintales) > 0) {
@@ -742,8 +739,6 @@
 
             dibujarGraficoTendencia(facturasPeriodo || []);
 
-            // Gráficos de pastel:
-            // 1. Por producto
             const idsFacturas = (facturasPeriodo || []).map(f => f.id);
             let items = [];
             if (idsFacturas.length > 0) {
@@ -757,14 +752,12 @@
             });
             dibujarPastel('graficoProducto', Object.keys(porProducto), Object.values(porProducto), ['#4d7c2a', '#84cc16', '#a3e635', '#16a34a', '#22c55e']);
 
-            // 2. Por forma de pago
             const porPago = {
                 'Efectivo': (facturasPeriodo || []).reduce((a, f) => a + parseFloat(f.efectivo || 0), 0),
                 'Transferencia': (facturasPeriodo || []).reduce((a, f) => a + parseFloat(f.transferencia || 0), 0)
             };
             dibujarPastel('graficoPago', Object.keys(porPago), Object.values(porPago), ['#4d7c2a', '#f59e0b']);
 
-            // 3. Con y sin factura
             dibujarPastel('graficoFactura', ['Con factura', 'Sin factura'], [conFacturaBruto, sinFacturaBruto], ['#4d7c2a', '#ef4444']);
         }
 
@@ -811,23 +804,21 @@
             if (!canvas) return;
             if (graficos[canvasId]) graficos[canvasId].destroy();
 
-            if (!data.some(v => v > 0)) {
+            const total = data.reduce((a, b) => a + b, 0);
+            if (total === 0) {
                 const ctx = canvas.getContext('2d');
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.font = '14px sans-serif';
+                ctx.fillStyle = '#9ca3af';
+                ctx.textAlign = 'center';
+                ctx.fillText('Sin datos', canvas.width / 2, canvas.height / 2);
                 return;
             }
 
             graficos[canvasId] = new Chart(canvas, {
                 type: 'doughnut',
-                data: {
-                    labels,
-                    datasets: [{ data, backgroundColor: colors, borderWidth: 0 }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
-                }
+                data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
             });
         }
 
