@@ -24,7 +24,7 @@
         .pregunta-rapida { writing-mode: vertical-rl; text-orientation: mixed; height: 100px; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1.2; padding: 4px; text-align: center; }
         .prod-btn { padding: 10px; border-radius: 10px; border: 1px solid #d1d5db; background: white; color: #374151; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.15s; }
         .prod-btn.active { background-color: #4d7c2a; color: white; border-color: #4d7c2a; }
-        .ticket { font-family: 'Courier New', monospace; font-size: 13px; white-space: pre-wrap; line-height: 1.5; background: white; padding: 16px; border-radius: 12px; border: 1px solid #e5e7eb; }
+        .ticket { font-family: 'Courier New', monospace; font-size: 13px; white-space: pre; background: white; padding: 16px; border-radius: 12px; border: 1px solid #e5e7eb; overflow-x: auto; }
     </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -690,6 +690,12 @@
             renderItemsFactura();
         };
 
+        // Función auxiliar para alinear a la derecha con espacios
+        function padRight(label, value, width = 32) {
+            const left = label.padEnd(width - value.length, ' ');
+            return left + value;
+        }
+
         document.getElementById('btnGenerarTicket').addEventListener('click', () => {
             if (!agricultorSeleccionado) { alert('Selecciona un agricultor'); return; }
             if (!itemsFactura.length) { alert('Agrega al menos un ítem'); return; }
@@ -700,7 +706,7 @@
             const metodo = metodoPagoSeleccionado;
             const codigoFinca = document.getElementById('compraFinca').value || agricultorSeleccionado.codigo_finca || '';
 
-            // Retención SIEMPRE se aplica según Ajustes (con o sin factura)
+            // Retención SIEMPRE según Ajustes
             const retencionPct = retencionDefecto;
             const retencion = total * (retencionPct / 100);
             const neto = total - retencion;
@@ -720,7 +726,17 @@
                 conFactura, metodo, retencionPct
             };
 
-            let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n------------------------------\nNo.         ${ticketId}\nFecha       ${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}\n------------------------------\nAgricultor  ${agricultorSeleccionado.nombre}\nCedula      ${agricultorSeleccionado.cedula}\nCod. finca  ${codigoFinca}\n------------------------------\n`;
+            // Formato de moneda con coma (como APK): 161,25
+            const fmt = (n) => n.toFixed(2).replace('.', ',');
+
+            let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n------------------------------\n`;
+            ticketTexto += `No.         ${ticketId}\n`;
+            ticketTexto += `Fecha       ${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}\n`;
+            ticketTexto += `------------------------------\n`;
+            ticketTexto += `Agricultor  ${agricultorSeleccionado.nombre}\n`;
+            ticketTexto += `Cedula      ${agricultorSeleccionado.cedula}\n`;
+            ticketTexto += `Cod. finca  ${codigoFinca}\n`;
+            ticketTexto += `------------------------------\n`;
 
             itemsFactura.forEach(it => {
                 const u = it.unidad;
@@ -735,21 +751,22 @@
                 }
                 ticketTexto += `  Peso neto        ${it.pesoNetoUnidad.toFixed(2)} ${u}\n`;
                 if (it.excedente > 0) ticketTexto += `  Excedente conv.  ${it.excedente.toFixed(2)} ${u}\n`;
-                ticketTexto += `  Precio por ${u === 'lb' ? 'libra' : 'kilo'}  $${it.precioUnidad.toFixed(2)}\n`;
-                ticketTexto += `  Subtotal         $${it.subtotal.toFixed(2)}\n`;
+                ticketTexto += `  Precio por ${u === 'lb' ? 'libra' : 'kilo'}  $${fmt(it.precioUnidad)}\n`;
+                ticketTexto += `  Subtotal         $${fmt(it.subtotal)}\n`;
                 ticketTexto += `------------------------------\n`;
             });
 
-            ticketTexto += `Total              $${total.toFixed(2)}\n`;
+            ticketTexto += `Total              $${fmt(total)}\n`;
             if (conFactura) {
-                ticketTexto += `Con factura        $${total.toFixed(2)}\n`;
+                ticketTexto += `Con factura        $${fmt(total)}\n`;
             } else {
-                ticketTexto += `Sin factura        $0.00\n`;
+                ticketTexto += `Sin factura        $0,00\n`;
             }
-            ticketTexto += `NETO               $${neto.toFixed(2)}\n`;
-            ticketTexto += `Efectivo           $${efectivo.toFixed(2)}\n`;
-            ticketTexto += `Transferencia      $${transferencia.toFixed(2)}\n`;
-            ticketTexto += `Bono acumulado     $${bonoAcumulado.toFixed(2)}\n\n`;
+            ticketTexto += `Retención ${retencionPct}%      $${fmt(retencion)}\n`;
+            ticketTexto += `NETO               $${fmt(neto)}\n`;
+            ticketTexto += `Efectivo           $${fmt(efectivo)}\n`;
+            ticketTexto += `Transferencia      $${fmt(transferencia)}\n`;
+            ticketTexto += `Bono acumulado     $${fmt(bonoAcumulado)}\n\n`;
             ticketTexto += `Firma agricultor\n`;
 
             document.getElementById('ticketContenido').textContent = ticketTexto;
@@ -758,7 +775,7 @@
             const qrContainer = document.getElementById('qrContainer');
             qrContainer.innerHTML = '';
             new QRCode(qrContainer, {
-                text: `AcopioCacao|${ticketId}|${agricultorSeleccionado.cedula}|${neto.toFixed(2)}`,
+                text: `AcopioCacao|${ticketId}|${agricultorSeleccionado.cedula}|${fmt(neto)}`,
                 width: 180,
                 height: 180
             });
