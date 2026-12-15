@@ -432,6 +432,17 @@
         <!-- ================= AJUSTES ================= -->
         <section id="seccionAjustes" class="hidden space-y-3">
             <div class="card">
+                <h3 class="text-sm font-bold mb-2">Crear usuario de la empresa</h3>
+                <p class="text-xs text-gray-500 mb-3">Crea un comprador o empleado que solo podrá ver y registrar datos de tu empresa.</p>
+                <label>Nombre</label><input type="text" id="nuNombre" class="mb-2">
+                <label>Correo</label><input type="email" id="nuCorreo" class="mb-2">
+                <label>Contraseña temporal (mínimo 8 caracteres)</label><input type="password" id="nuPassword" class="mb-2">
+                <label>Rol</label>
+                <select id="nuRol" class="mb-3"><option value="comprador">Comprador</option><option value="empleado">Empleado</option></select>
+                <button id="btnCrearUsuario" class="btn-primary w-full py-2 text-sm">Crear usuario</button>
+                <p id="nuMensaje" class="text-xs mt-2 hidden"></p>
+            </div>
+            <div class="card">
                 <h2 class="text-base font-bold mb-3">Configuración del Negocio</h2>
                 <div class="space-y-3">
                     <div><label>Nombre en el ticket</label><input type="text" id="cfgNombreTicket" placeholder="Centro de acopio"></div>
@@ -2675,6 +2686,31 @@
             });
 
             descargarCSV(`AcopioCacao_Resumen_${mesActual}.csv`, csv);
+        });
+
+        document.getElementById('btnCrearUsuario').addEventListener('click', async () => {
+            const msg = document.getElementById('nuMensaje');
+            const btn = document.getElementById('btnCrearUsuario');
+            btn.disabled = true; msg.classList.add('hidden');
+            const { data, error } = await supabaseClient.functions.invoke('crear-usuario', {
+                body: {
+                    nombre: document.getElementById('nuNombre').value,
+                    email: document.getElementById('nuCorreo').value,
+                    password: document.getElementById('nuPassword').value,
+                    rol: document.getElementById('nuRol').value
+                }
+            });
+            btn.disabled = false;
+            let texto;
+            if (error) {
+                texto = 'No se pudo crear: ' + (error.context ? await error.context.json().then(j => j.error).catch(() => error.message) : error.message);
+            } else if (data && data.error) {
+                texto = 'No se pudo crear: ' + data.error;
+            } else {
+                texto = 'Usuario creado: ' + data.email + '. Entrega la contraseña temporal para que la cambie.';
+                ['nuNombre','nuCorreo','nuPassword'].forEach(id => document.getElementById(id).value = '');
+            }
+            msg.textContent = texto; msg.classList.remove('hidden');
         });
 
         document.getElementById('btnLogout').addEventListener('click', async () => {
