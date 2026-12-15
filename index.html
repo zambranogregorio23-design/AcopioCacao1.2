@@ -62,7 +62,22 @@
                 btnLogin.textContent = 'Iniciar Sesión';
                 btnLogin.disabled = false;
             } else {
-                window.location.href = 'dashboard.html';
+                // Verificar que el usuario tenga un centro asignado antes de entrar
+                const { data: perfil, error: errPerfil } = await supabaseClient
+                    .from('perfiles')
+                    .select('centro_id')
+                    .eq('id', data.user.id)
+                    .maybeSingle();
+
+                if (errPerfil || !perfil || !perfil.centro_id) {
+                    await supabaseClient.auth.signOut();
+                    mensajeError.textContent = 'Tu usuario no tiene un centro asignado. Pide al administrador que te registre en un centro.';
+                    mensajeError.classList.remove('hidden');
+                    btnLogin.textContent = 'Iniciar Sesión';
+                    btnLogin.disabled = false;
+                } else {
+                    window.location.href = 'dashboard.html';
+                }
             }
         });
     </script>
