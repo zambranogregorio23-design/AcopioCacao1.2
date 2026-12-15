@@ -183,7 +183,8 @@
                     <div class="flex justify-between"><span class="text-gray-500">Peso total</span><span class="font-semibold" id="resPesoTotal">0.0 lb</span></div>
                     <div class="flex justify-between"><span class="text-gray-500">Bono a acumular</span><span class="font-semibold" id="resBono">$0,00</span></div>
                     <div class="flex justify-between"><span class="text-gray-500">Total bruto</span><span class="font-semibold" id="resTotalBruto">$0,00</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">Retención (sin factura)</span><span class="font-semibold" id="resRetencion">$0,00</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Base retención (cacao sin factura)</span><span class="font-semibold" id="resBaseRetencion">$0,00</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Retención (solo cacao sin factura)</span><span class="font-semibold" id="resRetencion">$0,00</span></div>
                     <div class="flex justify-between items-center border-t border-gray-300 pt-2 mt-2">
                         <span class="text-gray-700 font-semibold">Neto a pagar</span>
                         <span class="text-lg font-bold verde-oliva-text" id="resNeto">$0,00</span>
@@ -431,6 +432,12 @@
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
 
+        // Regla: solo los productos de cacao pagan retención cuando es "Sin factura"
+        function esProductoCacao(producto) {
+            const p = (producto || '').toLowerCase();
+            return p.includes('cacao');
+        }
+
         function mostrarTab(nombre) {
             tabs.forEach(t => {
                 const sec = document.getElementById('seccion' + t);
@@ -578,7 +585,6 @@
                 document.getElementById('lblUnidadPeso').textContent = 'lb';
             }
 
-            // Sugerir precio por unidad desde precioBaseDefecto (por quintal de 100 lb)
             const precioSugeridoLb = precioBaseDefecto / 100;
             const precioSugeridoKg = precioSugeridoLb / 0.453592;
             document.getElementById('itemPrecio').value = unidadSeleccionada === 'lb' ? precioSugeridoLb.toFixed(2) : precioSugeridoKg.toFixed(2);
@@ -763,17 +769,21 @@
             const cont = document.getElementById('listaItems');
             document.getElementById('contadorItems').textContent = itemsFactura.length;
             if (!itemsFactura.length) { cont.innerHTML = '<p class="text-gray-400">Sin ítems aún.</p>'; return; }
-            cont.innerHTML = itemsFactura.map((it, idx) => `
+            cont.innerHTML = itemsFactura.map((it, idx) => {
+                const aplicaRet = esProductoCacao(it.producto) ? 'Ret. sí' : 'Ret. no';
+                const claseRet = esProductoCacao(it.producto) ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600';
+                return `
                 <div class="border border-gray-200 rounded-lg p-2 flex justify-between items-center text-sm">
                     <div>
-                        <p class="font-semibold">${it.producto}</p>
+                        <p class="font-semibold">${it.producto} <span class="text-[10px] px-1.5 py-0.5 rounded ${claseRet}">${aplicaRet}</span></p>
                         <p class="text-xs text-gray-500">${it.pesoBruto.toFixed(2)} ${it.unidad} | Desc ${it.descuentoPct}% | Neto ${it.pesoNetoUnidad.toFixed(2)} ${it.unidad} | $${it.precioUnidad.toFixed(2)}/${it.unidad}</p>
                     </div>
                     <div class="text-right">
                         <p class="font-bold verde-oliva-text">$${it.subtotal.toFixed(2)}</p>
                         <button type="button" class="text-red-500 text-xs" onclick="eliminarItem(${idx})">Eliminar</button>
                     </div>
-                </div>`).join('');
+                </div>`;
+            }).join('');
         }
 
         window.eliminarItem = (idx) => {
@@ -786,7 +796,7 @@
             const totalBruto = itemsFactura.reduce((a, it) => a + it.subtotal, 0);
             const bonoAcum = itemsFactura.reduce((a, it) => a + it.bono, 0);
 
-            // Peso total agrupado por unidad para no mezclar lb y kg
+            // Peso total agrupado por unidad
             const pesosPorUnidad = {};
             itemsFactura.forEach(it => {
                 pesosPorUnidad[it.unidad] = (pesosPorUnidad[it.unidad] || 0) + it.pesoNetoUnidad;
@@ -800,9 +810,13 @@
                     .join(' + ');
             }
 
-            // REGLA: Con factura = SIN retención | Sin factura = CON retención
+            // REGLA: Sin factura -> retención SOLO sobre cacao | Con factura -> 0
+            const baseRetencion = conFacturaSeleccionado
+                ? 0
+                : itemsFactura.filter(it => esProductoCacao(it.producto)).reduce((a, it) => a + it.subtotal, 0);
+
             const retencionPct = conFacturaSeleccionado ? 0 : retencionDefecto;
-            const retencion = totalBruto * (retencionPct / 100);
+            const retencion = baseRetencion * (retencionPct / 100);
             const neto = totalBruto - retencion;
 
             let efectivo = metodoPagoSeleccionado === 'efectivo' ? neto : (metodoPagoSeleccionado === 'mixto' ? neto / 2 : 0);
@@ -821,6 +835,7 @@
             document.getElementById('resPesoTotal').textContent = pesoTotalTexto;
             document.getElementById('resBono').textContent = `$${bonoAcum.toFixed(2).replace('.', ',')}`;
             document.getElementById('resTotalBruto').textContent = `$${totalBruto.toFixed(2).replace('.', ',')}`;
+            document.getElementById('resBaseRetencion').textContent = `$${baseRetencion.toFixed(2).replace('.', ',')}`;
             document.getElementById('resRetencion').textContent = `$${retencion.toFixed(2).replace('.', ',')}`;
             document.getElementById('resNeto').textContent = `$${neto.toFixed(2).replace('.', ',')}`;
             document.getElementById('resEfectivoTransf').textContent = `$${efectivo.toFixed(2).replace('.', ',')} / $${transferencia.toFixed(2).replace('.', ',')}`;
@@ -849,9 +864,13 @@
                 return;
             }
 
-            // REGLA: Con factura = SIN retención | Sin factura = CON retención
+            // REGLA: Sin factura -> retención SOLO sobre cacao | Con factura -> 0
+            const baseRetencion = conFactura
+                ? 0
+                : itemsFactura.filter(it => esProductoCacao(it.producto)).reduce((a, it) => a + it.subtotal, 0);
+
             const retencionPct = conFactura ? 0 : retencionDefecto;
-            const retencion = total * (retencionPct / 100);
+            const retencion = baseRetencion * (retencionPct / 100);
             const neto = total - retencion;
 
             let efectivo = metodo === 'efectivo' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
@@ -916,6 +935,9 @@
 
             ticketTexto += l('Total', `$${fmt(total)}`) + '\n';
             ticketTexto += l('Documento', conFactura ? 'Con factura' : 'Sin factura') + '\n';
+            if (baseRetencion > 0) {
+                ticketTexto += l('Base retencion (cacao)', `$${fmt(baseRetencion)}`) + '\n';
+            }
             ticketTexto += l(`Retención ${retencionPct}%`, `$${fmt(retencion)}`) + '\n';
             ticketTexto += l('NETO', `$${fmt(neto)}`) + '\n';
             ticketTexto += l('Efectivo', `$${fmt(efectivo)}`) + '\n';
@@ -999,7 +1021,6 @@
             }
 
             if (errorItem) {
-                // Borrar la factura huérfana
                 await supabaseClient.from('facturas').delete().eq('id', t.id);
                 if (errorItem.message.includes('compra_items_factura_centro_unique')) {
                     msg.textContent = 'Error: la BD solo permite 1 ítem por factura. Ejecuta en Supabase: ALTER TABLE compra_items DROP CONSTRAINT IF EXISTS compra_items_factura_centro_unique;';
