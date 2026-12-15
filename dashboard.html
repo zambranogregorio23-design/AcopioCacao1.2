@@ -172,7 +172,7 @@
                     </div>
                     <label>Número de voucher</label>
                     <input type="text" id="compraVoucher" placeholder="Ej: 0012345" class="mb-1">
-                    <p class="text-xs text-gray-500">Para marcar Realizada, escriba el número de voucher.</p>
+                    <p class="text-xs text-gray-500">Al escribir el número de voucher se marcará como Realizada automáticamente.</p>
                     <div id="bloqueMixto" class="hidden mt-3">
                         <label>Monto en efectivo ($)</label>
                         <input type="number" step="0.01" id="compraMontoEfectivo" placeholder="0.00" class="mb-2">
@@ -446,7 +446,6 @@
         let centroIdActual = null;
         let menuAbiertoId = null;
 
-        // Para corrección de factura
         let facturaEnCorreccionId = null;
         let transferenciaExpandidaId = null;
         let facturasCache = [];
@@ -813,6 +812,22 @@
             document.getElementById('btnTransfPendiente').classList.remove('active');
         });
 
+        // Al escribir voucher en Comprar -> automáticamente Realizada
+        document.getElementById('compraVoucher').addEventListener('input', (e) => {
+            const val = e.target.value.trim();
+            if (val.length > 0) {
+                estadoTransferencia = 'realizada';
+                document.getElementById('btnTransfRealizada').classList.add('active');
+                document.getElementById('btnTransfPendiente').classList.remove('active');
+                document.getElementById('btnTransfSinRealizar').classList.remove('active');
+            } else {
+                estadoTransferencia = 'sin_realizar';
+                document.getElementById('btnTransfSinRealizar').classList.add('active');
+                document.getElementById('btnTransfRealizada').classList.remove('active');
+                document.getElementById('btnTransfPendiente').classList.remove('active');
+            }
+        });
+
         document.getElementById('compraMontoEfectivo').addEventListener('input', actualizarResumenFactura);
         document.getElementById('compraMontoTransferencia').addEventListener('input', actualizarResumenFactura);
 
@@ -964,7 +979,7 @@
             const conFactura = conFacturaSeleccionado;
             const metodo = metodoPagoSeleccionado;
             const codigoFinca = document.getElementById('compraFinca').value || agricultorSeleccionado.codigo_finca || '';
-            const voucher = document.getElementById('compraVoucher').value || '';
+            const voucher = document.getElementById('compraVoucher').value.trim();
 
             if ((metodo === 'transferencia' || metodo === 'mixto') && estadoTransferencia === 'realizada' && !voucher) {
                 alert('Para marcar Realizada, escriba el número de voucher.');
@@ -1093,7 +1108,6 @@
 
             const t = ticketActual;
 
-            // Si estamos corrigiendo, anulamos/eliminamos la anterior primero (según APK: reemplaza la anterior)
             if (t.reemplazaId) {
                 await supabaseClient.from('compra_items').delete().eq('factura_id', t.reemplazaId);
                 await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId);
@@ -1153,6 +1167,7 @@
             facturaEnCorreccionId = null;
             document.getElementById('avisoCorreccion').classList.add('hidden');
             document.getElementById('tituloComprar').textContent = 'Comprar';
+            document.getElementById('compraVoucher').value = '';
             renderItemsFactura();
             actualizarResumenFactura();
             document.getElementById('cardTicket').classList.add('hidden');
@@ -1165,6 +1180,7 @@
             facturaEnCorreccionId = null;
             itemsFactura = [];
             pesadasActuales = [];
+            document.getElementById('compraVoucher').value = '';
             document.getElementById('avisoCorreccion').classList.add('hidden');
             document.getElementById('tituloComprar').textContent = 'Comprar';
             renderItemsFactura();
@@ -1467,7 +1483,7 @@
         document.getElementById('btnCerrarModalAgricultor').addEventListener('click', () => document.getElementById('modalAgricultor').classList.add('hidden'));
         document.getElementById('modalAgricultor').addEventListener('click', (e) => { if (e.target.id === 'modalAgricultor') e.target.classList.add('hidden'); });
 
-        // --- FACTURAS (estilo APK) ---
+        // --- FACTURAS (estilo APK con voucher) ---
         async function cargarFacturas() {
             const cont = document.getElementById('contenedorFacturas');
             cont.innerHTML = `<p class="text-gray-400 text-center">Cargando facturas...</p>`;
@@ -1505,7 +1521,6 @@
                 const expandida = transferenciaExpandidaId === f.id;
                 const estadoTransf = f.estado_transferencia || 'sin_realizar';
                 const emojiEstado = estadoTransf === 'realizada' ? '🟢' : (estadoTransf === 'pendiente' ? '🟡' : '🔴');
-                const textoEstado = estadoTransf === 'realizada' ? 'Realizada' : (estadoTransf === 'pendiente' ? 'Pendiente' : 'Sin realizar');
                 const voucherTxt = f.voucher ? `voucher ${f.voucher}` : 'sin voucher';
 
                 let itemsHtml = '';
@@ -1551,7 +1566,7 @@
                         <div class="p-3 border-t border-gray-200 bg-gray-50 space-y-3">
                             <div>
                                 <label>Número de voucher</label>
-                                <input type="text" id="voucherInput_${f.id}" placeholder="Ej: 0012345" value="${f.voucher || ''}">
+                                <input type="text" id="voucherInput_${f.id}" placeholder="Ej: 0012345" value="${f.voucher || ''}" oninput="alEscribirVoucherFactura('${f.id}')">
                             </div>
                             <div>
                                 <label>Estado</label>
@@ -1579,6 +1594,18 @@
             renderizarFacturasHTML();
         };
 
+        // Al escribir el voucher en una factura -> automáticamente estado Realizada
+        window.alEscribirVoucherFactura = (id) => {
+            const input = document.getElementById('voucherInput_' + id);
+            const select = document.getElementById('estadoTransf_' + id);
+            if (!input || !select) return;
+            if (input.value.trim().length > 0) {
+                select.value = 'realizada';
+            } else {
+                select.value = 'sin_realizar';
+            }
+        };
+
         window.guardarVoucherFactura = async (id) => {
             const voucher = document.getElementById('voucherInput_' + id).value.trim();
             const estado = document.getElementById('estadoTransf_' + id).value;
@@ -1603,7 +1630,6 @@
             if (f.anulada) { alert('No se puede corregir una factura anulada'); return; }
             const items = itemsPorFacturaCache[id] || [];
 
-            // Cargar agricultor
             const { data: agri } = await supabaseClient.from('agricultores').select('*').eq('id', f.agricultor_id).single();
             if (agri) {
                 agricultorSeleccionado = agri;
@@ -1611,7 +1637,6 @@
                 document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: ${agri.nombre} (${agri.cedula})`;
             }
 
-            // Cargar items
             itemsFactura = items.map(it => {
                 const unidad = it.unidad || 'lb';
                 const pesoNetoKg = parseFloat(it.peso_neto || 0);
@@ -1665,12 +1690,11 @@
             }
 
             document.getElementById('compraVoucher').value = f.voucher || '';
-            if (f.estado_transferencia) {
-                estadoTransferencia = f.estado_transferencia;
-                document.getElementById('btnTransfRealizada').classList.toggle('active', estadoTransferencia === 'realizada');
-                document.getElementById('btnTransfPendiente').classList.toggle('active', estadoTransferencia === 'pendiente');
-                document.getElementById('btnTransfSinRealizar').classList.toggle('active', estadoTransferencia === 'sin_realizar');
-            }
+            estadoTransferencia = f.voucher ? 'realizada' : (f.estado_transferencia || 'sin_realizar');
+            document.getElementById('btnTransfRealizada').classList.toggle('active', estadoTransferencia === 'realizada');
+            document.getElementById('btnTransfPendiente').classList.toggle('active', estadoTransferencia === 'pendiente');
+            document.getElementById('btnTransfSinRealizar').classList.toggle('active', estadoTransferencia === 'sin_realizar');
+
             document.getElementById('compraFinca').value = f.codigo_finca || '';
 
             facturaEnCorreccionId = id;
