@@ -374,7 +374,7 @@
                     <p id="mensajeAjustes" class="text-center text-sm hidden"></p>
                 </div>
             </div>
-            <div class="card"><p class="text-sm text-gray-500">Versión web: 2.2 (sincronizada con APK)</p></div>
+            <div class="card"><p class="text-sm text-gray-500">Versión web: 2.3 (sincronizada con APK)</p></div>
             <div class="card">
                 <h2 class="text-base font-bold mb-2">Nube (Supabase)</h2>
                 <p class="text-xs text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
@@ -1105,7 +1105,6 @@
                     factura_id: facturaId
                 }]);
             } catch (e) {
-                // No detener flujo si la tabla no existe aún
                 console.warn('Notificación no guardada:', e);
             }
         }
@@ -1134,7 +1133,7 @@
                 await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId);
             }
 
-            // Normalizar estado_transferencia para cumplir constraint CHECK ('pendiente'|'realizada'|'sin_realizar'|null)
+            // Normalizar estado_transferencia para cumplir CHECK del APK/BD
             let estadoTransfGuardar = null;
             if (t.transferencia > 0) {
                 estadoTransfGuardar = t.estadoTransferencia === 'realizada' ? 'realizada' : 'pendiente';
@@ -1187,7 +1186,6 @@
                 return;
             }
 
-            // Generar notificaciones según checks
             await generarNotificacionesFactura(t);
 
             msg.textContent = t.reemplazaId ? '¡Factura corregida con éxito!' : '¡Factura guardada con éxito!';
@@ -1207,13 +1205,11 @@
         });
 
         async function generarNotificacionesFactura(t) {
-            // Chequear si están activas
             const { data: cfg } = await supabaseClient.from('configuracion_alerta').select('*').eq('centro_id', centroIdActual).maybeSingle();
             const notifCompras = cfg ? cfg.notif_compras : true;
 
             const qqCacao = t.items.filter(it => esProductoCacao(it.producto)).reduce((a, it) => a + (it.pesoNetoKg / kgPorQuintal), 0);
             const nombresProd = t.items.map(it => it.producto.toLowerCase()).join(', ');
-            const fechaTxt = t.fecha.toLocaleDateString('es-ES') + ', ' + t.fecha.toLocaleTimeString('es-ES');
 
             if (notifCompras) {
                 let msgCompra = '';
@@ -1769,7 +1765,6 @@
             const { error } = await supabaseClient.from('facturas').update({ anulada: true }).eq('id', id);
             if (error) { alert('Error al anular: ' + error.message); return; }
 
-            // Generar alerta de anulación si está activa
             const { data: cfg } = await supabaseClient.from('configuracion_alerta').select('*').eq('centro_id', centroIdActual).maybeSingle();
             if (!cfg || cfg.notif_anuladas !== false) {
                 await crearNotificacion('anulada', `ACOPIOCACAO: Se anuló la factura #${id}.`, id, 'pendiente');
@@ -1945,7 +1940,7 @@
             else { alert('Cierre guardado con éxito'); cargarControl(); }
         });
 
-        // --- ALERTAS (igual al APK) ---
+        // --- ALERTAS (reconstruye desde facturas + lee notificaciones) ---
         async function cargarAlertas() {
             const { data: { user } } = await supabaseClient.auth.getUser();
             const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
@@ -1964,40 +1959,121 @@
         async function cargarListaNotificaciones() {
             const cont = document.getElementById('listaNotificaciones');
             if (!cont) return;
-            const { data, error } = await supabaseClient.from('notificaciones')
-                .select('*')
-                .order('fecha', { ascending: false })
-                .limit(50);
-            if (error || !data || !data.length) {
+
+            // 1) Intentar leer de la tabla notificaciones (si existe)
+            let notifs = [];
+            try {
+                const { data, error } = await supabaseClient.from('notificaciones').select('*').order('fecha', { ascending: false }).limit(50);
+                if (!error && data) notifs = data;
+            } catch (e) { /* la tabla puede no existir */ }
+
+            // 2) Si no hay notificaciones guardadas o faltan las de compras recientes, reconstruir desde facturas + items
+            if (!notifs.length) {
+                const { data: facturas } = await supabaseClient.from('facturas')
+                    .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, agricultor_id, agricultores(nombre, cedula)')
+                    .order('fecha', { ascending: false })
+                    .limit(40);
+                const facturasArr = facturas || [];
+                const ids = facturasArr.map(f => f.id);
+                let itemsPorFac = {};
+                if (ids.length) {
+                    const { data: items } = await supabaseClient.from('compra_items').select('factura_id, producto, peso_neto').in('factura_id', ids);
+                    (items || []).forEach(it => {
+                        if (!itemsPorFac[it.factura_id]) itemsPorFac[it.factura_id] = [];
+                        itemsPorFac[it.factura_id].push(it);
+                    });
+                }
+
+                const generadas = [];
+                facturasArr.forEach(f => {
+                    const agri = f.agricultores ? f.agricultores.nombre : 'Agricultor';
+                    const its = itemsPorFac[f.id] || [];
+                    const qqCacao = its.filter(it => esProductoCacao(it.producto)).reduce((a, it) => a + (parseFloat(it.peso_neto || 0) / kgPorQuintal), 0);
+                    const prods = its.map(it => (it.producto || '').toLowerCase()).filter(Boolean).join(', ') || 'productos';
+                    const fechaTxt = new Date(f.fecha).toLocaleString('es-ES');
+
+                    if (parseFloat(f.transferencia || 0) > 0) {
+                        const realizada = (f.estado_transferencia === 'realizada') || !!f.voucher;
+                        generadas.push({
+                            id: 'auto-transf-' + f.id,
+                            tipo: 'transferencia',
+                            mensaje: `${realizada ? '🟢' : '🔴'} Transferencia ${realizada ? 'realizada' : 'sin realizar'} por $${parseFloat(f.transferencia).toFixed(2).replace('.', ',')} a ${agri}.`,
+                            fecha: f.fecha,
+                            leida: realizada,
+                            estado: realizada ? 'Realizada' : 'Pendiente',
+                            factura_id: f.id
+                        });
+                    }
+                    if (qqCacao > 0) {
+                        generadas.push({
+                            id: 'auto-compra-' + f.id,
+                            tipo: 'compra',
+                            mensaje: `• ACOPIOCACAO: Se registró una compra de ${qqCacao.toFixed(2)} quintales de ${prods} por $${parseFloat(f.total || 0).toFixed(2).replace('.', ',')} a ${agri}.`,
+                            fecha: f.fecha,
+                            leida: false,
+                            estado: 'Pendiente',
+                            factura_id: f.id
+                        });
+                    } else {
+                        generadas.push({
+                            id: 'auto-compra-' + f.id,
+                            tipo: 'compra',
+                            mensaje: `• ACOPIOCACAO: Se registró una compra de ${prods} por $${parseFloat(f.total || 0).toFixed(2).replace('.', ',')} a ${agri}.`,
+                            fecha: f.fecha,
+                            leida: false,
+                            estado: 'Pendiente',
+                            factura_id: f.id
+                        });
+                    }
+                });
+                generadas.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+                notifs = generadas;
+            }
+
+            if (!notifs.length) {
                 cont.innerHTML = `<p class="text-gray-500 py-2">Sin notificaciones.</p>`;
                 return;
             }
+
+            // Guardar en localStorage las leídas para mantener estado visual cuando se reconstruyen
+            const leidasLocales = JSON.parse(localStorage.getItem('notifLeidas') || '{}');
+
             let html = '';
-            data.forEach(n => {
+            notifs.forEach(n => {
+                const msg = n.mensaje || n.texto || n.descripcion || '';
                 const fechaTxt = n.fecha ? new Date(n.fecha).toLocaleString('es-ES') : '';
-                const esTransf = n.tipo === 'transferencia' || (n.mensaje || '').toLowerCase().includes('transferencia');
-                const punto = esTransf ? '🔴' : '•';
+                const esTransf = n.tipo === 'transferencia' || (msg || '').toLowerCase().includes('transferencia');
+                const punto = esTransf ? '' : '';
+                const leida = n.leida || leidasLocales[n.id] || false;
+                const estadoTxt = n.estado ? ` · ${n.estado}` : (leida ? ' · Leída' : ' · Pendiente');
+
                 html += `
                 <div class="py-3 flex justify-between items-start gap-2">
                     <div class="flex-1">
-                        <p class="text-sm text-gray-800"><span class="mr-1">${punto}</span>${n.mensaje || ''}</p>
-                        <p class="text-xs text-gray-500 mt-1">${fechaTxt} · ${n.leida ? 'Leída' : 'Pendiente'}</p>
+                        <p class="text-sm text-gray-800">${punto}${msg}</p>
+                        <p class="text-xs text-gray-500 mt-1">${fechaTxt}${estadoTxt}</p>
                     </div>
-                    ${!n.leida ? `<button type="button" class="btn-outline px-3 py-1.5 text-xs whitespace-nowrap" onclick="marcarNotificacionLeida('${n.id}')">Marcar leída</button>` : ''}
+                    ${!leida ? `<button type="button" class="btn-outline px-3 py-1.5 text-xs whitespace-nowrap" onclick="marcarNotificacionLeida('${n.id}')">Marcar leída</button>` : ''}
                 </div>`;
             });
             cont.innerHTML = html;
         }
 
         window.marcarNotificacionLeida = async (id) => {
-            const { error } = await supabaseClient.from('notificaciones').update({ leida: true }).eq('id', id);
-            if (error) { alert('Error: ' + error.message); return; }
+            const leidasLocales = JSON.parse(localStorage.getItem('notifLeidas') || '{}');
+            leidasLocales[id] = true;
+            localStorage.setItem('notifLeidas', JSON.stringify(leidasLocales));
+            try {
+                await supabaseClient.from('notificaciones').update({ leida: true }).eq('id', id);
+            } catch (e) { /* si no existe la tabla, solo local */ }
             await cargarListaNotificaciones();
         };
 
         document.getElementById('btnMarcarLeidas').addEventListener('click', async () => {
-            const { error } = await supabaseClient.from('notificaciones').update({ leida: true }).eq('leida', false);
-            if (error) { alert('Error: ' + error.message); return; }
+            localStorage.setItem('notifLeidas', JSON.stringify({ all: true }));
+            try {
+                await supabaseClient.from('notificaciones').update({ leida: true }).eq('leida', false);
+            } catch (e) { /* local */ }
             await cargarListaNotificaciones();
         });
 
