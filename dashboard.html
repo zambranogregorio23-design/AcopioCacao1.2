@@ -95,21 +95,18 @@
                 <div class="grafico-box"><canvas id="grafico30Dias"></canvas></div>
             </div>
 
-            <!-- NUEVO: Comparación mensual -->
             <div class="card">
                 <h3 class="text-base font-bold mb-1">Comparación mensual (quintales)</h3>
                 <p class="text-xs text-gray-500 mb-2" id="maxMensual">máx 0.00 qq</p>
                 <div class="grafico-box"><canvas id="graficoMensual"></canvas></div>
             </div>
 
-            <!-- NUEVO: Producción por agricultor (top 5) -->
             <div class="card">
                 <h3 class="text-base font-bold mb-1">Producción por agricultor (top 5, quintales)</h3>
                 <p class="text-xs text-gray-500 mb-2" id="maxTop5">máx 0.00 qq</p>
                 <div class="grafico-box-tall"><canvas id="graficoTop5"></canvas></div>
             </div>
 
-            <!-- NUEVO: Metas del centro -->
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Metas del centro</h3>
                 <p class="text-xs text-gray-500 mb-1" id="metaCompraTexto">Compra mensual (quintales): sin meta.</p>
@@ -402,7 +399,10 @@
                     <div><label>Cupo anual por hectárea (kg de cacao seco)</label><input type="number" step="0.01" id="cfgCupo" value="1300"></div>
                     <div><label>Bono por quintal de cacao seco (USD)</label><input type="number" step="0.01" id="cfgBono" value="3.17"></div>
                     <div><label>Kilos por quintal</label><input type="number" step="0.01" id="cfgKgQuintal" value="45.36"></div>
-                    <div><label>Precio base del día por quintal de 100 libras (USD)</label><input type="number" step="0.01" id="cfgPrecioBase" placeholder="Ej: 100.00"></div>
+                    <div><label>Precio base del día por quintal de 100 libras de cacao (USD)</label><input type="number" step="0.01" id="cfgPrecioBase" placeholder="Ej: 215.00"></div>
+                    <div><label>Precio base del día por quintal de 100 libras de café (USD)</label><input type="number" step="0.01" id="cfgPrecioCafe" placeholder="Ej: 35.00"></div>
+                    <div><label>Precio base del día por quintal de 100 libras de pimienta (USD)</label><input type="number" step="0.01" id="cfgPrecioPimienta" placeholder="Ej: 120.00"></div>
+                    <div><label>Precio base del día por kilogramo de maracuyá (USD)</label><input type="number" step="0.01" id="cfgPrecioMaracuyaKg" placeholder="Ej: 0.50"></div>
                     <div>
                         <label>Cómo se aplica el descuento por humedad</label>
                         <select id="cfgDescuentoHumedad">
@@ -414,7 +414,7 @@
                     <p id="mensajeAjustes" class="text-center text-sm hidden"></p>
                 </div>
             </div>
-            <div class="card"><p class="text-sm text-gray-500">Versión web: 2.4 (sincronizada con APK)</p></div>
+            <div class="card"><p class="text-sm text-gray-500">Versión web: 2.5 (sincronizada con APK)</p></div>
             <div class="card">
                 <h2 class="text-base font-bold mb-2">Nube (Supabase)</h2>
                 <p class="text-xs text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
@@ -469,7 +469,10 @@
         let bonoPorQuintal = 3.17;
         let retencionDefecto = 10;
         let cupoAnualHa = 1300;
-        let precioBaseDefecto = 100;
+        let precioBaseCacao = 100;
+        let precioBaseCafe = 0;
+        let precioBasePimienta = 0;
+        let precioMaracuyaKg = 0;
         let descuentoHumedadModo = 'peso';
         let graficos = {};
         let agricultoresCache = [];
@@ -564,7 +567,10 @@
                 bonoPorQuintal = parseFloat(config.bono_quintal || 3.17);
                 retencionDefecto = parseFloat(config.retencion_pct ?? 10);
                 cupoAnualHa = parseFloat(config.cupo_anual_ha ?? 1300);
-                precioBaseDefecto = parseFloat(config.precio_base || 100);
+                precioBaseCacao = parseFloat(config.precio_base || 100);
+                precioBaseCafe = parseFloat(config.precio_base_cafe || 0);
+                precioBasePimienta = parseFloat(config.precio_base_pimienta || 0);
+                precioMaracuyaKg = parseFloat(config.precio_maracuya_kg || 0);
                 descuentoHumedadModo = config.descuento_humedad || 'peso';
                 nombreTicket = config.nombre_ticket || 'Centro de acopio';
             }
@@ -631,7 +637,6 @@
         async function dibujarGraficosControl() {
             const hoy = new Date();
 
-            // 7 días
             const dias7 = [];
             for (let i = 6; i >= 0; i--) {
                 const d = new Date(hoy);
@@ -664,7 +669,6 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
 
-            // 30 días
             const dias30 = [];
             for (let i = 29; i >= 0; i--) {
                 const d = new Date(hoy);
@@ -732,7 +736,7 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
 
-            // Top 5 agricultores (últimos 30 días o general)
+            // Top 5 agricultores (últimos 30 días)
             const { data: agris } = await supabaseClient.from('agricultores').select('id, nombre');
             const nombrePorId = {};
             (agris || []).forEach(a => nombrePorId[a.id] = a.nombre);
@@ -761,7 +765,7 @@
             graficos.gTop5 = new Chart(document.getElementById('graficoTop5'), {
                 type: 'bar',
                 data: { labels: labelsTop, datasets: [{ label: 'Quintales', data: valoresTop, backgroundColor: '#4d7c2a', borderRadius: 6 }] },
-                options: { responsive: true, maintainAspectRatio: false, indexAxis: 'x', plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
         }
 
@@ -804,11 +808,7 @@
             };
             const { error } = await supabaseClient.from('metas').upsert([payload], { onConflict: 'mes' });
             if (error) {
-                // Si falla por columnas nuevas, intentar solo meta_quintales
-                const { error: err2 } = await supabaseClient.from('metas').upsert([{
-                    mes: mesActual,
-                    meta_quintales: metaQq
-                }], { onConflict: 'mes' });
+                const { error: err2 } = await supabaseClient.from('metas').upsert([{ mes: mesActual, meta_quintales: metaQq }], { onConflict: 'mes' });
                 if (err2) {
                     msg.textContent = 'Error: ' + err2.message + ' (Verifica columnas en tabla metas)';
                     msg.className = 'text-center text-sm text-red-500';
@@ -837,24 +837,45 @@
 
         function actualizarUnidadPorProducto() {
             const prod = productoSeleccionado.toLowerCase();
+            let precioSugerido = 0;
+            let textoBase = '';
+
             if (prod.includes('maracuyá') || prod.includes('maracuya')) {
                 unidadSeleccionada = 'kg';
                 document.getElementById('btnUnidadKg').classList.add('active');
                 document.getElementById('btnUnidadLb').classList.remove('active');
                 document.getElementById('lblPrecioUnidad').textContent = 'kilo';
                 document.getElementById('lblUnidadPeso').textContent = 'kg';
+                precioSugerido = precioMaracuyaKg;
+                textoBase = `Precio base: $${precioMaracuyaKg.toFixed(2)} / kg`;
+            } else if (prod.includes('café') || prod.includes('cafe')) {
+                unidadSeleccionada = 'lb';
+                document.getElementById('btnUnidadLb').classList.add('active');
+                document.getElementById('btnUnidadKg').classList.remove('active');
+                document.getElementById('lblPrecioUnidad').textContent = 'libra';
+                document.getElementById('lblUnidadPeso').textContent = 'lb';
+                precioSugerido = precioBaseCafe / 100;
+                textoBase = `Precio base: $${precioBaseCafe.toFixed(2)} / 100 lb ($${precioSugerido.toFixed(2)}/lb)`;
+            } else if (prod.includes('pimienta')) {
+                unidadSeleccionada = 'lb';
+                document.getElementById('btnUnidadLb').classList.add('active');
+                document.getElementById('btnUnidadKg').classList.remove('active');
+                document.getElementById('lblPrecioUnidad').textContent = 'libra';
+                document.getElementById('lblUnidadPeso').textContent = 'lb';
+                precioSugerido = precioBasePimienta / 100;
+                textoBase = `Precio base: $${precioBasePimienta.toFixed(2)} / 100 lb ($${precioSugerido.toFixed(2)}/lb)`;
             } else {
                 unidadSeleccionada = 'lb';
                 document.getElementById('btnUnidadLb').classList.add('active');
                 document.getElementById('btnUnidadKg').classList.remove('active');
                 document.getElementById('lblPrecioUnidad').textContent = 'libra';
                 document.getElementById('lblUnidadPeso').textContent = 'lb';
+                precioSugerido = precioBaseCacao / 100;
+                textoBase = `Precio base: $${precioBaseCacao.toFixed(2)} / 100 lb ($${precioSugerido.toFixed(2)}/lb)`;
             }
 
-            const precioSugeridoLb = precioBaseDefecto / 100;
-            const precioSugeridoKg = precioSugeridoLb / 0.453592;
-            document.getElementById('itemPrecio').value = unidadSeleccionada === 'lb' ? precioSugeridoLb.toFixed(2) : precioSugeridoKg.toFixed(2);
-            document.getElementById('precioBaseTexto').textContent = `Precio base: $${precioBaseDefecto.toFixed(2)} / 100 lb`;
+            document.getElementById('itemPrecio').value = precioSugerido > 0 ? precioSugerido.toFixed(2) : '';
+            document.getElementById('precioBaseTexto').textContent = textoBase;
 
             actualizarResumenFactura();
         }
@@ -899,6 +920,11 @@
             document.getElementById('btnUnidadLb').classList.remove('active');
             document.getElementById('lblUnidadPeso').textContent = 'kg';
             document.getElementById('lblPrecioUnidad').textContent = 'kilo';
+
+            // Ajustar precio mostrado si se cambia de unidad
+            if (productoSeleccionado.toLowerCase().includes('cacao')) {
+                document.getElementById('itemPrecio').value = (precioBaseCacao / 100 / 0.453592).toFixed(2);
+            }
             actualizarResumenFactura();
         });
         document.getElementById('btnUnidadLb').addEventListener('click', () => {
@@ -907,6 +933,10 @@
             document.getElementById('btnUnidadKg').classList.remove('active');
             document.getElementById('lblUnidadPeso').textContent = 'lb';
             document.getElementById('lblPrecioUnidad').textContent = 'libra';
+
+            if (productoSeleccionado.toLowerCase().includes('cacao')) {
+                document.getElementById('itemPrecio').value = (precioBaseCacao / 100).toFixed(2);
+            }
             actualizarResumenFactura();
         });
 
@@ -1690,7 +1720,7 @@
         document.getElementById('btnCerrarModalAgricultor').addEventListener('click', () => document.getElementById('modalAgricultor').classList.add('hidden'));
         document.getElementById('modalAgricultor').addEventListener('click', (e) => { if (e.target.id === 'modalAgricultor') e.target.classList.add('hidden'); });
 
-        // --- FACTURAS (estilo APK con voucher) ---
+        // --- FACTURAS ---
         async function cargarFacturas() {
             const cont = document.getElementById('contenedorFacturas');
             cont.innerHTML = `<p class="text-gray-400 text-center">Cargando facturas...</p>`;
@@ -2294,6 +2324,9 @@
                 document.getElementById('cfgBono').value = config.bono_quintal ?? 3.17;
                 document.getElementById('cfgKgQuintal').value = config.kg_quintal ?? 45.36;
                 document.getElementById('cfgPrecioBase').value = config.precio_base ?? '';
+                document.getElementById('cfgPrecioCafe').value = config.precio_base_cafe ?? '';
+                document.getElementById('cfgPrecioPimienta').value = config.precio_base_pimienta ?? '';
+                document.getElementById('cfgPrecioMaracuyaKg').value = config.precio_maracuya_kg ?? '';
                 document.getElementById('cfgDescuentoHumedad').value = config.descuento_humedad || 'peso';
             }
         }
@@ -2305,6 +2338,7 @@
             const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
             if (!perfil) { alert('No se encontró tu centro'); return; }
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+
             const payload = {
                 centro_id: perfil.centro_id,
                 nombre_ticket: document.getElementById('cfgNombreTicket').value || 'Centro de acopio',
@@ -2313,10 +2347,31 @@
                 bono_quintal: parseFloat(document.getElementById('cfgBono').value || 3.17),
                 kg_quintal: parseFloat(document.getElementById('cfgKgQuintal').value || 45.36),
                 precio_base: parseFloat(document.getElementById('cfgPrecioBase').value || 0),
+                precio_base_cafe: parseFloat(document.getElementById('cfgPrecioCafe').value || 0),
+                precio_base_pimienta: parseFloat(document.getElementById('cfgPrecioPimienta').value || 0),
+                precio_maracuya_kg: parseFloat(document.getElementById('cfgPrecioMaracuyaKg').value || 0),
                 descuento_humedad: document.getElementById('cfgDescuentoHumedad').value,
                 actualizado_en: new Date().toISOString()
             };
-            const { error } = await supabaseClient.from('configuracion_centro').upsert([payload], { onConflict: 'centro_id' });
+
+            let { error } = await supabaseClient.from('configuracion_centro').upsert([payload], { onConflict: 'centro_id' });
+            if (error) {
+                // Si faltan columnas nuevas, guardar solo las base sin romper
+                const payloadBase = {
+                    centro_id: payload.centro_id,
+                    nombre_ticket: payload.nombre_ticket,
+                    retencion_pct: payload.retencion_pct,
+                    cupo_anual_ha: payload.cupo_anual_ha,
+                    bono_quintal: payload.bono_quintal,
+                    kg_quintal: payload.kg_quintal,
+                    precio_base: payload.precio_base,
+                    descuento_humedad: payload.descuento_humedad,
+                    actualizado_en: payload.actualizado_en
+                };
+                const { error: err2 } = await supabaseClient.from('configuracion_centro').upsert([payloadBase], { onConflict: 'centro_id' });
+                if (err2) error = err2; else error = null;
+            }
+
             if (error) {
                 msg.textContent = 'Error: ' + error.message;
                 msg.className = 'text-center text-sm text-red-500 mt-2';
@@ -2327,7 +2382,10 @@
                 bonoPorQuintal = payload.bono_quintal;
                 retencionDefecto = payload.retencion_pct;
                 cupoAnualHa = payload.cupo_anual_ha;
-                precioBaseDefecto = payload.precio_base;
+                precioBaseCacao = payload.precio_base;
+                precioBaseCafe = payload.precio_base_cafe;
+                precioBasePimienta = payload.precio_base_pimienta;
+                precioMaracuyaKg = payload.precio_maracuya_kg;
                 descuentoHumedadModo = payload.descuento_humedad;
                 nombreTicket = payload.nombre_ticket;
                 actualizarUnidadPorProducto();
