@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -6,185 +7,427 @@
     <title>AcopioCacao - Login</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
+
 <body class="bg-gray-900 text-white flex items-center justify-center min-h-screen font-sans p-4">
 
     <div class="bg-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-md border border-gray-700">
+
         <div class="text-center mb-8">
-            <h1 class="text-3xl font-bold text-green-400">AcopioCacao</h1>
-            <p class="text-gray-400 mt-2" id="subtitulo">Panel del Cliente</p>
+            <h1 class="text-3xl font-bold text-green-400">
+                AcopioCacao
+            </h1>
+
+            <p class="text-gray-400 mt-2" id="subtitulo">
+                Panel del Cliente
+            </p>
         </div>
 
-        <!-- ============ FORMULARIO LOGIN ============ -->
+        <!-- FORMULARIO DE INICIO DE SESION -->
+
         <form id="loginForm" class="space-y-6">
+
             <div>
-                <label class="block text-sm font-medium mb-2">Correo Electrónico</label>
-                <input type="email" id="email" required autocomplete="email" class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                <label for="email" class="block text-sm font-medium mb-2">
+                    Correo Electrónico
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    required
+                    autocomplete="email"
+                    class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white"
+                >
             </div>
+
             <div>
-                <label class="block text-sm font-medium mb-2">Contraseña</label>
-                <input type="password" id="password" required autocomplete="current-password" class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                <label for="password" class="block text-sm font-medium mb-2">
+                    Contraseña
+                </label>
+
+                <input
+                    type="password"
+                    id="password"
+                    required
+                    autocomplete="current-password"
+                    class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white"
+                >
             </div>
-            <button type="submit" id="btnLogin" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200">
+
+            <button
+                type="submit"
+                id="btnLogin"
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200"
+            >
                 Iniciar Sesión
             </button>
-            <p id="mensajeError" class="text-red-500 text-sm text-center hidden"></p>
+
+            <p
+                id="mensajeError"
+                class="text-red-500 text-sm text-center hidden"
+                role="alert"
+            ></p>
+
         </form>
 
-        <!-- ============ ENLACES SECUNDARIOS ============ -->
-        <div class="mt-6 space-y-3 text-center text-sm">
-            <button type="button" id="btnOlvidePassword" class="text-green-400 hover:text-green-300 underline">
+        <!-- ENLACES SECUNDARIOS -->
+
+        <div id="enlacesSecundarios" class="mt-6 space-y-3 text-center text-sm">
+
+            <button
+                type="button"
+                id="btnOlvidePassword"
+                class="text-green-400 hover:text-green-300 underline"
+            >
                 ¿Olvidaste tu contraseña?
             </button>
+
             <div>
-                <button type="button" id="btnRegistrarse" class="text-gray-400 hover:text-gray-300 underline text-xs">
+                <button
+                    type="button"
+                    id="btnRegistrarse"
+                    class="text-gray-400 hover:text-gray-300 underline text-xs"
+                >
                     ¿No tienes cuenta? Regístrate
                 </button>
             </div>
+
         </div>
 
-        <!-- ============ FORMULARIO RECUPERACIÓN ============ -->
-        <form id="recuperarForm" class="space-y-4 hidden mt-6 pt-6 border-t border-gray-700">
-            <p class="text-sm text-gray-300 text-center">Ingresa tu correo y te enviaremos un enlace para restablecer tu contraseña.</p>
+        <!-- FORMULARIO DE RECUPERACION -->
+
+        <form
+            id="recuperarForm"
+            class="space-y-4 hidden mt-6 pt-6 border-t border-gray-700"
+        >
+
+            <p class="text-sm text-gray-300 text-center">
+                Ingresa tu correo y te enviaremos un enlace para restablecer tu contraseña.
+            </p>
+
             <div>
-                <label class="block text-sm font-medium mb-2">Correo Electrónico</label>
-                <input type="email" id="emailRecuperar" required autocomplete="email" class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+
+                <label for="emailRecuperar" class="block text-sm font-medium mb-2">
+                    Correo Electrónico
+                </label>
+
+                <input
+                    type="email"
+                    id="emailRecuperar"
+                    required
+                    autocomplete="email"
+                    class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white"
+                >
+
             </div>
-            <button type="submit" id="btnRecuperar" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200">
+
+            <button
+                type="submit"
+                id="btnRecuperar"
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200"
+            >
                 Enviar enlace de recuperación
             </button>
-            <button type="button" id="btnVolverLogin" class="w-full text-gray-400 hover:text-gray-300 text-sm">
+
+            <button
+                type="button"
+                id="btnVolverLogin"
+                class="w-full text-gray-400 hover:text-gray-300 text-sm"
+            >
                 ← Volver al inicio de sesión
             </button>
-            <p id="mensajeRecuperar" class="text-sm text-center hidden"></p>
+
+            <p
+                id="mensajeRecuperar"
+                class="text-sm text-center hidden"
+                role="status"
+            ></p>
+
         </form>
 
-        <!-- ============ MENSAJE REGISTRO ============ -->
-        <div id="mensajeRegistro" class="hidden mt-6 pt-6 border-t border-gray-700">
+        <!-- MENSAJE DE REGISTRO -->
+
+        <div
+            id="mensajeRegistro"
+            class="hidden mt-6 pt-6 border-t border-gray-700"
+        >
+
             <p class="text-sm text-gray-300 text-center mb-3">
                 El registro de nuevos usuarios está deshabilitado.
             </p>
+
             <p class="text-xs text-gray-400 text-center">
                 Para obtener acceso, contacte al administrador de AcopioCacao APP.
             </p>
-            <button type="button" id="btnCerrarRegistro" class="w-full text-gray-400 hover:text-gray-300 text-sm mt-4">
+
+            <button
+                type="button"
+                id="btnCerrarRegistro"
+                class="w-full text-gray-400 hover:text-gray-300 text-sm mt-4"
+            >
                 ← Volver
             </button>
+
         </div>
+
     </div>
+
+    <!-- CONEXION CON SUPABASE -->
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script>
-        const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
 
-        const { createClient } = supabase;
-        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const SUPABASE_URL =
+            'https://tjbdegjktmemdovbzaez.supabase.co';
 
-        // ============ VERIFICAR SESIÓN ACTIVA AL CARGAR ============
-        (async () => {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session) {
-                window.location.href = 'dashboard.html';
+        const SUPABASE_ANON_KEY =
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
+
+        const supabaseClient = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_ANON_KEY
+        );
+
+        // URL CORRECTA DE RECUPERACION
+
+        const RESET_PASSWORD_URL =
+            'https://zambranogregorio23-design.github.io/AcopioCacao1.2/reset-password.html';
+
+        // ELEMENTOS DE LA INTERFAZ
+
+        const loginForm =
+            document.getElementById('loginForm');
+
+        const recuperarForm =
+            document.getElementById('recuperarForm');
+
+        const mensajeRegistro =
+            document.getElementById('mensajeRegistro');
+
+        const enlacesSecundarios =
+            document.getElementById('enlacesSecundarios');
+
+        const mensajeError =
+            document.getElementById('mensajeError');
+
+        const mensajeRecuperar =
+            document.getElementById('mensajeRecuperar');
+
+        const btnLogin =
+            document.getElementById('btnLogin');
+
+        const btnRecuperar =
+            document.getElementById('btnRecuperar');
+
+        // VERIFICAR SESION ACTIVA
+
+        async function verificarSesion() {
+
+            try {
+
+                const { data, error } =
+                    await supabaseClient.auth.getSession();
+
+                if (error) {
+                    console.error(error.message);
+                    return;
+                }
+
+                if (data.session) {
+                    window.location.replace('dashboard.html');
+                }
+
+            } catch (error) {
+
+                console.error(
+                    'Error verificando sesión:',
+                    error.message
+                );
+
             }
-        })();
 
-        // ============ LOGIN ============
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        }
+
+        verificarSesion();
+
+        // INICIO DE SESION
+
+        loginForm.addEventListener('submit', async (e) => {
+
             e.preventDefault();
 
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            const btnLogin = document.getElementById('btnLogin');
-            const mensajeError = document.getElementById('mensajeError');
+            const email =
+                document.getElementById('email').value.trim();
+
+            const password =
+                document.getElementById('password').value;
 
             btnLogin.textContent = 'Cargando...';
             btnLogin.disabled = true;
+
             mensajeError.classList.add('hidden');
 
-            const { data, error } = await supabaseClient.auth.signInWithPassword({
-                email: email,
-                password: password,
-            });
+            try {
 
-            if (error) {
-                mensajeError.textContent = 'Error: ' + error.message;
+                const { data, error } =
+                    await supabaseClient.auth.signInWithPassword({
+                        email: email,
+                        password: password
+                    });
+
+                if (error) {
+                    throw error;
+                }
+
+                window.location.replace('dashboard.html');
+
+            } catch (error) {
+
+                mensajeError.textContent =
+                    'No se pudo iniciar sesión. Verifica tus datos e intenta nuevamente.';
+
                 mensajeError.classList.remove('hidden');
+
+            } finally {
+
                 btnLogin.textContent = 'Iniciar Sesión';
                 btnLogin.disabled = false;
-            } else {
-                window.location.href = 'dashboard.html';
+
             }
+
         });
 
-        // ============ MOSTRAR/OCULTAR FORMULARIOS ============
-        const loginForm = document.getElementById('loginForm');
-        const recuperarForm = document.getElementById('recuperarForm');
-        const mensajeRegistro = document.getElementById('mensajeRegistro');
-        const enlacesSecundarios = document.getElementById('btnOlvidePassword').parentElement;
+        // MOSTRAR FORMULARIO DE RECUPERACION
 
-        document.getElementById('btnOlvidePassword').addEventListener('click', () => {
-            loginForm.classList.add('hidden');
-            enlacesSecundarios.classList.add('hidden');
-            mensajeRegistro.classList.add('hidden');
-            recuperarForm.classList.remove('hidden');
-        });
+        document.getElementById('btnOlvidePassword')
+            .addEventListener('click', () => {
 
-        document.getElementById('btnVolverLogin').addEventListener('click', () => {
-            recuperarForm.classList.add('hidden');
-            mensajeRecuperar.classList.add('hidden');
-            loginForm.classList.remove('hidden');
-            enlacesSecundarios.classList.remove('hidden');
-            document.getElementById('emailRecuperar').value = '';
-            document.getElementById('mensajeRecuperar').textContent = '';
-        });
+                loginForm.classList.add('hidden');
+                enlacesSecundarios.classList.add('hidden');
+                mensajeRegistro.classList.add('hidden');
 
-        document.getElementById('btnRegistrarse').addEventListener('click', () => {
-            loginForm.classList.add('hidden');
-            enlacesSecundarios.classList.add('hidden');
-            recuperarForm.classList.add('hidden');
-            mensajeRegistro.classList.remove('hidden');
-        });
+                recuperarForm.classList.remove('hidden');
 
-        document.getElementById('btnCerrarRegistro').addEventListener('click', () => {
-            mensajeRegistro.classList.add('hidden');
-            loginForm.classList.remove('hidden');
-            enlacesSecundarios.classList.remove('hidden');
-        });
+                document.getElementById('emailRecuperar').value =
+                    document.getElementById('email').value;
 
-        // ============ RECUPERACIÓN DE CONTRASEÑA ============
-        document.getElementById('recuperarForm').addEventListener('submit', async (e) => {
+                document.getElementById('subtitulo').textContent =
+                    'Recuperar contraseña';
+
+            });
+
+        // VOLVER AL INICIO DE SESION
+
+        document.getElementById('btnVolverLogin')
+            .addEventListener('click', () => {
+
+                recuperarForm.classList.add('hidden');
+                mensajeRecuperar.classList.add('hidden');
+
+                loginForm.classList.remove('hidden');
+                enlacesSecundarios.classList.remove('hidden');
+
+                document.getElementById('emailRecuperar').value = '';
+
+                mensajeRecuperar.textContent = '';
+
+                document.getElementById('subtitulo').textContent =
+                    'Panel del Cliente';
+
+            });
+
+        // MOSTRAR MENSAJE DE REGISTRO
+
+        document.getElementById('btnRegistrarse')
+            .addEventListener('click', () => {
+
+                loginForm.classList.add('hidden');
+                enlacesSecundarios.classList.add('hidden');
+                recuperarForm.classList.add('hidden');
+
+                mensajeRegistro.classList.remove('hidden');
+
+                document.getElementById('subtitulo').textContent =
+                    'Solicitud de acceso';
+
+            });
+
+        // CERRAR MENSAJE DE REGISTRO
+
+        document.getElementById('btnCerrarRegistro')
+            .addEventListener('click', () => {
+
+                mensajeRegistro.classList.add('hidden');
+
+                loginForm.classList.remove('hidden');
+                enlacesSecundarios.classList.remove('hidden');
+
+                document.getElementById('subtitulo').textContent =
+                    'Panel del Cliente';
+
+            });
+
+        // RECUPERACION DE CONTRASEÑA CORREGIDA
+
+        recuperarForm.addEventListener('submit', async (e) => {
+
             e.preventDefault();
 
-            const email = document.getElementById('emailRecuperar').value;
-            const btnRecuperar = document.getElementById('btnRecuperar');
-            const mensajeRecuperar = document.getElementById('mensajeRecuperar');
+            const email =
+                document.getElementById('emailRecuperar').value.trim();
 
             btnRecuperar.textContent = 'Enviando...';
             btnRecuperar.disabled = true;
+
             mensajeRecuperar.classList.add('hidden');
 
-            // Construir URL de redirección
-            const redirectTo = window.location.origin + '/reset-password.html';
+            try {
 
-            const { data, error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-                redirectTo: redirectTo
-            });
+                const { data, error } =
+                    await supabaseClient.auth.resetPasswordForEmail(
+                        email,
+                        {
+                            redirectTo: RESET_PASSWORD_URL
+                        }
+                    );
 
-            btnRecuperar.textContent = 'Enviar enlace de recuperación';
-            btnRecuperar.disabled = false;
+                if (error) {
+                    throw error;
+                }
 
-            if (error) {
-                mensajeRecuperar.textContent = 'Error: ' + error.message;
-                mensajeRecuperar.className = 'text-sm text-center text-red-500';
-                mensajeRecuperar.classList.remove('hidden');
-            } else {
-                mensajeRecuperar.textContent = '✓ Si el correo existe, recibirás un enlace para restablecer tu contraseña. Revisa tu bandeja de entrada y spam.';
-                mensajeRecuperar.className = 'text-sm text-center text-green-400';
-                mensajeRecuperar.classList.remove('hidden');
+                mensajeRecuperar.textContent =
+                    '✓ Si el correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa tu bandeja de entrada y correo no deseado.';
+
+                mensajeRecuperar.className =
+                    'text-sm text-center text-green-400';
+
                 document.getElementById('emailRecuperar').value = '';
+
+            } catch (error) {
+
+                mensajeRecuperar.textContent =
+                    'No se pudo enviar el enlace. Intenta nuevamente más tarde.';
+
+                mensajeRecuperar.className =
+                    'text-sm text-center text-red-500';
+
+                console.error(error.message);
+
+            } finally {
+
+                mensajeRecuperar.classList.remove('hidden');
+
+                btnRecuperar.textContent =
+                    'Enviar enlace de recuperación';
+
+                btnRecuperar.disabled = false;
+
             }
+
         });
+
     </script>
+
 </body>
 </html>
