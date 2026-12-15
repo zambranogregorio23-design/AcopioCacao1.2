@@ -21,6 +21,7 @@
         .periodo-active { background-color: #4d7c2a; color: white; }
         .periodo-inactive { background-color: white; border: 1px solid #d1d5db; color: #374151; }
         .grafico-box { position: relative; height: 180px; width: 100%; }
+        .grafico-box-tall { position: relative; height: 200px; width: 100%; }
         .pregunta-rapida { writing-mode: vertical-rl; text-orientation: mixed; height: 100px; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1.2; padding: 4px; text-align: center; }
         .prod-btn { padding: 10px; border-radius: 10px; border: 1px solid #d1d5db; background: white; color: #374151; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.15s; }
         .prod-btn.active { background-color: #4d7c2a; color: white; border-color: #4d7c2a; }
@@ -81,15 +82,54 @@
                     <p class="text-sm font-semibold text-gray-700">No disponibles: la app aún no tiene esos módulos</p>
                 </div>
             </div>
+
             <div class="card">
                 <h3 class="text-base font-bold mb-1">Compras de los últimos 7 días (quintales)</h3>
                 <p class="text-xs text-gray-500 mb-2" id="max7">máx 0.00 qq</p>
                 <div class="grafico-box"><canvas id="grafico7Dias"></canvas></div>
             </div>
+
             <div class="card">
                 <h3 class="text-base font-bold mb-1">Producción de los últimos 30 días (quintales)</h3>
                 <p class="text-xs text-gray-500 mb-2" id="max30">máx 0.00 qq</p>
                 <div class="grafico-box"><canvas id="grafico30Dias"></canvas></div>
+            </div>
+
+            <!-- NUEVO: Comparación mensual -->
+            <div class="card">
+                <h3 class="text-base font-bold mb-1">Comparación mensual (quintales)</h3>
+                <p class="text-xs text-gray-500 mb-2" id="maxMensual">máx 0.00 qq</p>
+                <div class="grafico-box"><canvas id="graficoMensual"></canvas></div>
+            </div>
+
+            <!-- NUEVO: Producción por agricultor (top 5) -->
+            <div class="card">
+                <h3 class="text-base font-bold mb-1">Producción por agricultor (top 5, quintales)</h3>
+                <p class="text-xs text-gray-500 mb-2" id="maxTop5">máx 0.00 qq</p>
+                <div class="grafico-box-tall"><canvas id="graficoTop5"></canvas></div>
+            </div>
+
+            <!-- NUEVO: Metas del centro -->
+            <div class="card">
+                <h3 class="text-base font-bold mb-3">Metas del centro</h3>
+                <p class="text-xs text-gray-500 mb-1" id="metaCompraTexto">Compra mensual (quintales): sin meta.</p>
+                <p class="text-xs text-gray-500 mb-3" id="metaIngresosTexto">Ingresos del mes: sin meta.</p>
+                <div class="space-y-3">
+                    <div>
+                        <label>Meta mensual (quintales)</label>
+                        <input type="number" step="0.01" id="metaQuintalesInput" placeholder="Ej: 50">
+                    </div>
+                    <div>
+                        <label>Meta de ingresos del mes ($)</label>
+                        <input type="number" step="0.01" id="metaIngresosInput" placeholder="Ej: 5000">
+                    </div>
+                    <div>
+                        <label>Presupuesto mensual de gastos ($)</label>
+                        <input type="number" step="0.01" id="metaGastosInput" placeholder="Ej: 1000">
+                    </div>
+                    <button type="button" id="btnGuardarMetas" class="btn-primary w-full py-2.5">Guardar metas</button>
+                    <p id="mensajeMetas" class="text-center text-sm hidden"></p>
+                </div>
             </div>
         </section>
 
@@ -374,7 +414,7 @@
                     <p id="mensajeAjustes" class="text-center text-sm hidden"></p>
                 </div>
             </div>
-            <div class="card"><p class="text-sm text-gray-500">Versión web: 2.3 (sincronizada con APK)</p></div>
+            <div class="card"><p class="text-sm text-gray-500">Versión web: 2.4 (sincronizada con APK)</p></div>
             <div class="card">
                 <h2 class="text-base font-bold mb-2">Nube (Supabase)</h2>
                 <p class="text-xs text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
@@ -569,12 +609,14 @@
             document.getElementById('ctrlSaldoCaja').textContent = cierreHoy ? `$${parseFloat(cierreHoy.efectivo_contado || 0).toFixed(2)}` : 'Sin cierre hoy';
 
             const mesActual = hoyStr.substring(0, 7);
-            const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales').eq('mes', mesActual).maybeSingle();
-            if (metaMes && parseFloat(metaMes.meta_quintales) > 0) {
+            const { data: metaMes } = await supabaseClient.from('metas').select('*').eq('mes', mesActual).maybeSingle();
+            if (metaMes && parseFloat(metaMes.meta_quintales || 0) > 0) {
                 document.getElementById('ctrlMeta').textContent = `${((qqMes / parseFloat(metaMes.meta_quintales)) * 100).toFixed(0)}%`;
             } else {
                 document.getElementById('ctrlMeta').textContent = 'Sin meta';
             }
+
+            await cargarMetasCentro(mesActual, qqMes, ingMes);
             await dibujarGraficosControl();
         }
 
@@ -589,22 +631,19 @@
         async function dibujarGraficosControl() {
             const hoy = new Date();
 
+            // 7 días
             const dias7 = [];
             for (let i = 6; i >= 0; i--) {
                 const d = new Date(hoy);
                 d.setDate(hoy.getDate() - i);
                 dias7.push(fechaLocalEcuador(d));
             }
-            const inicio7Str = dias7[0];
-            const fin7Str = dias7[dias7.length - 1];
-            const rango7Inicio = rangoDiaEcuadorUTC(inicio7Str).inicio;
-            const rango7Fin = rangoDiaEcuadorUTC(fin7Str).fin;
-
+            const rango7Inicio = rangoDiaEcuadorUTC(dias7[0]).inicio;
+            const rango7Fin = rangoDiaEcuadorUTC(dias7[dias7.length - 1]).fin;
             const { data: facturas7 } = await supabaseClient.from('facturas').select('id, fecha').gte('fecha', rango7Inicio).lte('fecha', rango7Fin).eq('anulada', false);
             const ids7 = (facturas7 || []).map(f => f.id);
             const fechaPorFactura7 = {};
             (facturas7 || []).forEach(f => { fechaPorFactura7[f.id] = f.fecha; });
-
             const map7 = {};
             dias7.forEach(d => map7[d] = 0);
             if (ids7.length) {
@@ -613,9 +652,7 @@
                     const fUTC = fechaPorFactura7[it.factura_id];
                     if (!fUTC) return;
                     const fechaLocal = fechaLocalEcuador(new Date(fUTC));
-                    if (map7[fechaLocal] !== undefined) {
-                        map7[fechaLocal] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
-                    }
+                    if (map7[fechaLocal] !== undefined) map7[fechaLocal] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
                 });
             }
             const valores7 = Object.values(map7);
@@ -627,22 +664,19 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
 
+            // 30 días
             const dias30 = [];
             for (let i = 29; i >= 0; i--) {
                 const d = new Date(hoy);
                 d.setDate(hoy.getDate() - i);
                 dias30.push(fechaLocalEcuador(d));
             }
-            const inicio30Str = dias30[0];
-            const fin30Str = dias30[dias30.length - 1];
-            const rango30Inicio = rangoDiaEcuadorUTC(inicio30Str).inicio;
-            const rango30Fin = rangoDiaEcuadorUTC(fin30Str).fin;
-
+            const rango30Inicio = rangoDiaEcuadorUTC(dias30[0]).inicio;
+            const rango30Fin = rangoDiaEcuadorUTC(dias30[dias30.length - 1]).fin;
             const { data: facturas30 } = await supabaseClient.from('facturas').select('id, fecha').gte('fecha', rango30Inicio).lte('fecha', rango30Fin).eq('anulada', false);
             const ids30 = (facturas30 || []).map(f => f.id);
             const fechaPorFactura30 = {};
             (facturas30 || []).forEach(f => { fechaPorFactura30[f.id] = f.fecha; });
-
             const map30 = {};
             dias30.forEach(d => map30[d] = 0);
             if (ids30.length) {
@@ -651,9 +685,7 @@
                     const fUTC = fechaPorFactura30[it.factura_id];
                     if (!fUTC) return;
                     const fechaLocal = fechaLocalEcuador(new Date(fUTC));
-                    if (map30[fechaLocal] !== undefined) {
-                        map30[fechaLocal] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
-                    }
+                    if (map30[fechaLocal] !== undefined) map30[fechaLocal] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
                 });
             }
             const valores30 = Object.values(map30);
@@ -664,7 +696,131 @@
                 data: { labels: Object.keys(map30).map(d => d.substring(5).split('-').reverse().join('/')), datasets: [{ label: 'Quintales', data: valores30, borderColor: '#4d7c2a', backgroundColor: 'rgba(77,124,42,0.15)', fill: true, tension: 0.3, pointRadius: 0 }] },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { ticks: { maxTicksLimit: 8 } } } }
             });
+
+            // Comparación mensual (últimos 6 meses)
+            const meses = [];
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+                meses.push({
+                    clave: fechaLocalEcuador(d).substring(0, 7),
+                    label: fechaLocalEcuador(d).substring(5, 7)
+                });
+            }
+            const inicio6M = rangoDiaEcuadorUTC(meses[0].clave + '-01').inicio;
+            const fin6M = rangoDiaEcuadorUTC(fechaLocalEcuador(hoy)).fin;
+            const { data: facturas6M } = await supabaseClient.from('facturas').select('id, fecha').gte('fecha', inicio6M).lte('fecha', fin6M).eq('anulada', false);
+            const ids6M = (facturas6M || []).map(f => f.id);
+            const fechaPorFact6M = {};
+            (facturas6M || []).forEach(f => { fechaPorFact6M[f.id] = f.fecha; });
+            const mapMes = {};
+            meses.forEach(m => mapMes[m.clave] = 0);
+            if (ids6M.length) {
+                const { data: items6M } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').in('factura_id', ids6M);
+                (items6M || []).forEach(it => {
+                    const fUTC = fechaPorFact6M[it.factura_id];
+                    if (!fUTC) return;
+                    const mesLocal = fechaLocalEcuador(new Date(fUTC)).substring(0, 7);
+                    if (mapMes[mesLocal] !== undefined) mapMes[mesLocal] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
+                });
+            }
+            const valoresMes = meses.map(m => mapMes[m.clave]);
+            document.getElementById('maxMensual').textContent = `máx ${Math.max(...valoresMes, 0).toFixed(2)} qq`;
+            if (graficos.gMensual) graficos.gMensual.destroy();
+            graficos.gMensual = new Chart(document.getElementById('graficoMensual'), {
+                type: 'bar',
+                data: { labels: meses.map(m => m.label), datasets: [{ label: 'Quintales', data: valoresMes, backgroundColor: '#4d7c2a', borderRadius: 6 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+
+            // Top 5 agricultores (últimos 30 días o general)
+            const { data: agris } = await supabaseClient.from('agricultores').select('id, nombre');
+            const nombrePorId = {};
+            (agris || []).forEach(a => nombrePorId[a.id] = a.nombre);
+            const { data: facturasTop } = await supabaseClient.from('facturas').select('id, agricultor_id, fecha').gte('fecha', rango30Inicio).lte('fecha', rango30Fin).eq('anulada', false);
+            const idsTop = (facturasTop || []).map(f => f.id);
+            const agriPorFact = {};
+            (facturasTop || []).forEach(f => { agriPorFact[f.id] = f.agricultor_id; });
+            const kgPorAgri = {};
+            if (idsTop.length) {
+                const { data: itemsTop } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').in('factura_id', idsTop);
+                (itemsTop || []).forEach(it => {
+                    const aid = agriPorFact[it.factura_id];
+                    if (!aid) return;
+                    kgPorAgri[aid] = (kgPorAgri[aid] || 0) + parseFloat(it.peso_neto || 0);
+                });
+            }
+            const top5 = Object.entries(kgPorAgri)
+                .map(([id, kg]) => ({ nombre: (nombrePorId[id] || 'Agricultor').split(' ')[0], qq: kg / kgPorQuintal }))
+                .sort((a, b) => b.qq - a.qq)
+                .slice(0, 5);
+
+            const labelsTop = top5.map(t => t.nombre);
+            const valoresTop = top5.map(t => t.qq);
+            document.getElementById('maxTop5').textContent = `máx ${Math.max(...valoresTop, 0).toFixed(2)} qq`;
+            if (graficos.gTop5) graficos.gTop5.destroy();
+            graficos.gTop5 = new Chart(document.getElementById('graficoTop5'), {
+                type: 'bar',
+                data: { labels: labelsTop, datasets: [{ label: 'Quintales', data: valoresTop, backgroundColor: '#4d7c2a', borderRadius: 6 }] },
+                options: { responsive: true, maintainAspectRatio: false, indexAxis: 'x', plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
         }
+
+        // --- METAS DEL CENTRO ---
+        async function cargarMetasCentro(mesActual, qqMes, ingMes) {
+            const { data: metaMes } = await supabaseClient.from('metas').select('*').eq('mes', mesActual).maybeSingle();
+            const metaQq = metaMes && metaMes.meta_quintales ? parseFloat(metaMes.meta_quintales) : 0;
+            const metaIng = metaMes && metaMes.meta_ingresos ? parseFloat(metaMes.meta_ingresos) : 0;
+            const metaGas = metaMes && metaMes.presupuesto_gastos ? parseFloat(metaMes.presupuesto_gastos) : 0;
+
+            document.getElementById('metaQuintalesInput').value = metaQq > 0 ? metaQq : '';
+            document.getElementById('metaIngresosInput').value = metaIng > 0 ? metaIng : '';
+            document.getElementById('metaGastosInput').value = metaGas > 0 ? metaGas : '';
+
+            document.getElementById('metaCompraTexto').textContent = metaQq > 0
+                ? `Compra mensual (quintales): ${qqMes.toFixed(2)} de ${metaQq} qq (${((qqMes/metaQq)*100).toFixed(0)}%).`
+                : 'Compra mensual (quintales): sin meta.';
+            document.getElementById('metaIngresosTexto').textContent = metaIng > 0
+                ? `Ingresos del mes: $${ingMes.toFixed(2)} de $${metaIng.toFixed(2)} (${((ingMes/metaIng)*100).toFixed(0)}%).`
+                : 'Ingresos del mes: sin meta.';
+        }
+
+        document.getElementById('btnGuardarMetas').addEventListener('click', async () => {
+            const btn = document.getElementById('btnGuardarMetas');
+            const msg = document.getElementById('mensajeMetas');
+            const mesActual = fechaLocalEcuador(new Date()).substring(0, 7);
+            const metaQq = parseFloat(document.getElementById('metaQuintalesInput').value || 0);
+            const metaIng = parseFloat(document.getElementById('metaIngresosInput').value || 0);
+            const metaGas = parseFloat(document.getElementById('metaGastosInput').value || 0);
+
+            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+
+            const payload = {
+                mes: mesActual,
+                centro_id: centroIdActual,
+                meta_quintales: metaQq,
+                meta_ingresos: metaIng,
+                presupuesto_gastos: metaGas,
+                actualizado_en: new Date().toISOString()
+            };
+            const { error } = await supabaseClient.from('metas').upsert([payload], { onConflict: 'mes' });
+            if (error) {
+                // Si falla por columnas nuevas, intentar solo meta_quintales
+                const { error: err2 } = await supabaseClient.from('metas').upsert([{
+                    mes: mesActual,
+                    meta_quintales: metaQq
+                }], { onConflict: 'mes' });
+                if (err2) {
+                    msg.textContent = 'Error: ' + err2.message + ' (Verifica columnas en tabla metas)';
+                    msg.className = 'text-center text-sm text-red-500';
+                    btn.textContent = 'Guardar metas'; btn.disabled = false;
+                    return;
+                }
+            }
+            msg.textContent = '¡Metas guardadas con éxito!';
+            msg.className = 'text-center text-sm text-green-600';
+            btn.textContent = 'Guardar metas'; btn.disabled = false;
+            await cargarControl();
+        });
 
         // --- COMPRAR ---
         async function cargarBuscadorAgricultores() {
@@ -1090,7 +1246,6 @@
             ticketActual = null;
         });
 
-        // --- GENERAR NOTIFICACIONES ---
         async function crearNotificacion(tipo, mensaje, facturaId = null, estado = 'pendiente') {
             const id = 'NT-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
             try {
@@ -1133,7 +1288,6 @@
                 await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId);
             }
 
-            // Normalizar estado_transferencia para cumplir CHECK del APK/BD
             let estadoTransfGuardar = null;
             if (t.transferencia > 0) {
                 estadoTransfGuardar = t.estadoTransferencia === 'realizada' ? 'realizada' : 'pendiente';
@@ -1940,7 +2094,7 @@
             else { alert('Cierre guardado con éxito'); cargarControl(); }
         });
 
-        // --- ALERTAS (reconstruye desde facturas + lee notificaciones) ---
+        // --- ALERTAS ---
         async function cargarAlertas() {
             const { data: { user } } = await supabaseClient.auth.getUser();
             const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
@@ -1960,14 +2114,12 @@
             const cont = document.getElementById('listaNotificaciones');
             if (!cont) return;
 
-            // 1) Intentar leer de la tabla notificaciones (si existe)
             let notifs = [];
             try {
                 const { data, error } = await supabaseClient.from('notificaciones').select('*').order('fecha', { ascending: false }).limit(50);
                 if (!error && data) notifs = data;
-            } catch (e) { /* la tabla puede no existir */ }
+            } catch (e) { /* tabla opcional */ }
 
-            // 2) Si no hay notificaciones guardadas o faltan las de compras recientes, reconstruir desde facturas + items
             if (!notifs.length) {
                 const { data: facturas } = await supabaseClient.from('facturas')
                     .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, agricultor_id, agricultores(nombre, cedula)')
@@ -1990,7 +2142,6 @@
                     const its = itemsPorFac[f.id] || [];
                     const qqCacao = its.filter(it => esProductoCacao(it.producto)).reduce((a, it) => a + (parseFloat(it.peso_neto || 0) / kgPorQuintal), 0);
                     const prods = its.map(it => (it.producto || '').toLowerCase()).filter(Boolean).join(', ') || 'productos';
-                    const fechaTxt = new Date(f.fecha).toLocaleString('es-ES');
 
                     if (parseFloat(f.transferencia || 0) > 0) {
                         const realizada = (f.estado_transferencia === 'realizada') || !!f.voucher;
@@ -2035,16 +2186,14 @@
                 return;
             }
 
-            // Guardar en localStorage las leídas para mantener estado visual cuando se reconstruyen
             const leidasLocales = JSON.parse(localStorage.getItem('notifLeidas') || '{}');
-
             let html = '';
             notifs.forEach(n => {
                 const msg = n.mensaje || n.texto || n.descripcion || '';
                 const fechaTxt = n.fecha ? new Date(n.fecha).toLocaleString('es-ES') : '';
                 const esTransf = n.tipo === 'transferencia' || (msg || '').toLowerCase().includes('transferencia');
                 const punto = esTransf ? '' : '';
-                const leida = n.leida || leidasLocales[n.id] || false;
+                const leida = n.leida || leidasLocales[n.id] || leidasLocales.all || false;
                 const estadoTxt = n.estado ? ` · ${n.estado}` : (leida ? ' · Leída' : ' · Pendiente');
 
                 html += `
@@ -2063,17 +2212,13 @@
             const leidasLocales = JSON.parse(localStorage.getItem('notifLeidas') || '{}');
             leidasLocales[id] = true;
             localStorage.setItem('notifLeidas', JSON.stringify(leidasLocales));
-            try {
-                await supabaseClient.from('notificaciones').update({ leida: true }).eq('id', id);
-            } catch (e) { /* si no existe la tabla, solo local */ }
+            try { await supabaseClient.from('notificaciones').update({ leida: true }).eq('id', id); } catch (e) {}
             await cargarListaNotificaciones();
         };
 
         document.getElementById('btnMarcarLeidas').addEventListener('click', async () => {
             localStorage.setItem('notifLeidas', JSON.stringify({ all: true }));
-            try {
-                await supabaseClient.from('notificaciones').update({ leida: true }).eq('leida', false);
-            } catch (e) { /* local */ }
+            try { await supabaseClient.from('notificaciones').update({ leida: true }).eq('leida', false); } catch (e) {}
             await cargarListaNotificaciones();
         });
 
@@ -2121,7 +2266,13 @@
                 let total = 0; (data || []).forEach(f => total += parseFloat(f.total || 0));
                 resp.textContent = `Los ingresos de hoy son $${total.toFixed(2)}.`;
             } else if (q.includes('meta')) {
-                resp.textContent = 'Aún no tienes una meta configurada para este mes.';
+                const mesActual = hoyStr.substring(0, 7);
+                const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales, meta_ingresos').eq('mes', mesActual).maybeSingle();
+                if (metaMes && parseFloat(metaMes.meta_quintales || 0) > 0) {
+                    resp.textContent = `La meta de este mes es ${metaMes.meta_quintales} quintales${metaMes.meta_ingresos ? ` y $${metaMes.meta_ingresos} en ingresos` : ''}.`;
+                } else {
+                    resp.textContent = 'Aún no tienes una meta configurada para este mes.';
+                }
             } else if (q.includes('agricultor')) {
                 const { data } = await supabaseClient.from('agricultores').select('nombre').limit(5);
                 resp.textContent = data.length ? `Agricultores registrados recientemente: ${data.map(a => a.nombre).join(', ')}.` : 'No hay agricultores registrados.';
