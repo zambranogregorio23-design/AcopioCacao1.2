@@ -76,10 +76,12 @@
                     <div><p class="text-xs text-gray-500">Efectivo pagado hoy</p><p class="text-lg font-bold" id="ctrlEfectivoHoy">$0,00</p></div>
                     <div><p class="text-xs text-gray-500">Saldo de caja (cierre de hoy)</p><p class="text-lg font-bold" id="ctrlSaldoCaja">Sin cierre hoy</p></div>
                     <div><p class="text-xs text-gray-500">Cumplimiento meta mensual</p><p class="text-lg font-bold" id="ctrlMeta">Sin meta</p></div>
+                    <div><p class="text-xs text-gray-500">Gastos del mes</p><p class="text-lg font-bold" id="ctrlGastosMes">$0,00</p></div>
+                    <div><p class="text-xs text-gray-500">Balance estimado mes</p><p class="text-lg font-bold" id="ctrlBalanceMes">$0,00</p></div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-gray-200">
-                    <p class="text-xs text-gray-500">Inventario, ventas, gastos y cuentas</p>
-                    <p class="text-sm font-semibold text-gray-700">No disponibles: la app aún no tiene esos módulos</p>
+                    <p class="text-xs text-gray-500">Inventario y ventas</p>
+                    <p class="text-sm font-semibold text-gray-700">Gastos habilitados en Caja · Inventario/ventas aún no disponibles</p>
                 </div>
             </div>
 
@@ -292,7 +294,7 @@
             <div id="contenedorFacturas" class="space-y-3"><p class="text-gray-400 text-center">Cargando facturas...</p></div>
         </section>
 
-        <!-- ================= CAJA ================= -->
+        <!-- ================= CAJA + GASTOS ================= -->
         <section id="seccionCaja" class="hidden space-y-3">
             <div class="flex space-x-2">
                 <button id="cajaDiario" class="periodo-btn periodo-active">Diario</button>
@@ -306,6 +308,8 @@
                 <div><p class="text-xs text-gray-500">Bonos generados</p><p class="text-lg font-bold" id="cajaBonos">$0,00</p></div>
                 <div><p class="text-xs text-gray-500">Efectivo</p><p class="text-lg font-bold" id="cajaEfectivo">$0,00</p></div>
                 <div><p class="text-xs text-gray-500">Transferencia</p><p class="text-lg font-bold" id="cajaTransferencia">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Gastos del período</p><p class="text-lg font-bold" id="cajaGastos">$0,00</p></div>
+                <div><p class="text-xs text-gray-500">Balance (neto - gastos)</p><p class="text-lg font-bold" id="cajaBalance">$0,00</p></div>
             </div>
             <div class="card" id="cardCuadre">
                 <h3 class="text-base font-bold mb-3">Cuadre de caja de hoy</h3>
@@ -317,6 +321,42 @@
                 <div class="flex justify-between text-sm mb-3"><span class="text-gray-500">Diferencia</span><span id="diferenciaCierre" class="font-semibold">—</span></div>
                 <button id="btnGuardarCierre" class="btn-primary w-full py-2.5">Guardar cierre</button>
             </div>
+
+            <!-- NUEVO: Registro de gastos -->
+            <div class="card">
+                <h3 class="text-base font-bold mb-3">Registrar gasto</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label>Categoría</label>
+                        <select id="gastoCategoria">
+                            <option value="Transporte">Transporte</option>
+                            <option value="Combustible">Combustible</option>
+                            <option value="Mantenimiento">Mantenimiento</option>
+                            <option value="Sueldos">Sueldos</option>
+                            <option value="Insumos">Insumos</option>
+                            <option value="Servicios">Servicios</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Descripción</label>
+                        <input type="text" id="gastoDescripcion" placeholder="Ej: Transporte de cacao al puerto">
+                    </div>
+                    <div>
+                        <label>Monto ($)</label>
+                        <input type="number" step="0.01" id="gastoMonto" placeholder="0.00">
+                    </div>
+                    <button type="button" id="btnGuardarGasto" class="btn-primary w-full py-2.5">Guardar gasto</button>
+                    <p id="mensajeGasto" class="text-center text-sm hidden"></p>
+                </div>
+                <div class="mt-4">
+                    <h4 class="text-sm font-bold mb-2">Últimos gastos</h4>
+                    <div id="listaGastos" class="divide-y divide-gray-200 text-xs">
+                        <p class="text-gray-500 py-2">Sin gastos registrados.</p>
+                    </div>
+                </div>
+            </div>
+
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Transferencias del período</h3>
                 <div class="space-y-1 text-sm">
@@ -414,7 +454,7 @@
                     <p id="mensajeAjustes" class="text-center text-sm hidden"></p>
                 </div>
             </div>
-            <div class="card"><p class="text-sm text-gray-500">Versión web: 2.5 (sincronizada con APK)</p></div>
+            <div class="card"><p class="text-sm text-gray-500">Versión web: 3.0 (Fase 2: transacciones + gastos + exportaciones)</p></div>
             <div class="card">
                 <h2 class="text-base font-bold mb-2">Nube (Supabase)</h2>
                 <p class="text-xs text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
@@ -440,7 +480,11 @@
                 <input type="text" id="cfgImpresoraWifi" placeholder="192.168.1.50">
                 <button class="btn-outline w-full py-2.5 text-sm" onclick="alertaSoloApp('Impresora Wi-Fi')">Usar impresora Wi-Fi</button>
                 <button class="btn-outline w-full py-2.5 text-sm" onclick="alertaSoloApp('Impresora Bluetooth clásica')">Impresora Bluetooth clásica</button>
-                <button id="btnDescargarExcel" class="btn-primary w-full py-2.5 mt-3">Descargar Excel</button>
+                <button id="btnDescargarExcel" class="btn-primary w-full py-2.5 mt-3">Descargar Excel facturas</button>
+                <button id="btnDescargarItems" class="btn-outline w-full py-2.5 mt-2">Descargar Excel ítems</button>
+                <button id="btnDescargarAgricultores" class="btn-outline w-full py-2.5 mt-2">Descargar Excel agricultores</button>
+                <button id="btnDescargarGastos" class="btn-outline w-full py-2.5 mt-2">Descargar Excel gastos</button>
+                <button id="btnDescargarResumen" class="btn-primary w-full py-2.5 mt-2">Descargar resumen mensual</button>
             </div>
         </section>
 
@@ -622,6 +666,13 @@
                 document.getElementById('ctrlMeta').textContent = 'Sin meta';
             }
 
+            // Gastos y balance del mes
+            const { data: gastosMes } = await supabaseClient.from('gastos').select('monto').gte('fecha', rangoMesInicio);
+            let totalGastosMes = 0;
+            (gastosMes || []).forEach(g => totalGastosMes += parseFloat(g.monto || 0));
+            document.getElementById('ctrlGastosMes').textContent = `$${totalGastosMes.toFixed(2)}`;
+            document.getElementById('ctrlBalanceMes').textContent = `$${(ingMes - totalGastosMes).toFixed(2)}`;
+
             await cargarMetasCentro(mesActual, qqMes, ingMes);
             await dibujarGraficosControl();
         }
@@ -701,7 +752,6 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { ticks: { maxTicksLimit: 8 } } } }
             });
 
-            // Comparación mensual (últimos 6 meses)
             const meses = [];
             for (let i = 5; i >= 0; i--) {
                 const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
@@ -736,7 +786,6 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
 
-            // Top 5 agricultores (últimos 30 días)
             const { data: agris } = await supabaseClient.from('agricultores').select('id, nombre');
             const nombrePorId = {};
             (agris || []).forEach(a => nombrePorId[a.id] = a.nombre);
@@ -769,7 +818,6 @@
             });
         }
 
-        // --- METAS DEL CENTRO ---
         async function cargarMetasCentro(mesActual, qqMes, ingMes) {
             const { data: metaMes } = await supabaseClient.from('metas').select('*').eq('mes', mesActual).maybeSingle();
             const metaQq = metaMes && metaMes.meta_quintales ? parseFloat(metaMes.meta_quintales) : 0;
@@ -921,7 +969,6 @@
             document.getElementById('lblUnidadPeso').textContent = 'kg';
             document.getElementById('lblPrecioUnidad').textContent = 'kilo';
 
-            // Ajustar precio mostrado si se cambia de unidad
             if (productoSeleccionado.toLowerCase().includes('cacao')) {
                 document.getElementById('itemPrecio').value = (precioBaseCacao / 100 / 0.453592).toFixed(2);
             }
@@ -1294,6 +1341,7 @@
             }
         }
 
+        // --- GUARDAR FACTURA ATÓMICA (RPC con fallback) ---
         document.getElementById('btnGuardarFactura').addEventListener('click', async () => {
             if (!ticketActual) return;
             const btn = document.getElementById('btnGuardarFactura');
@@ -1313,61 +1361,103 @@
 
             const t = ticketActual;
 
-            if (t.reemplazaId) {
-                await supabaseClient.from('compra_items').delete().eq('factura_id', t.reemplazaId);
-                await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId);
-            }
-
             let estadoTransfGuardar = null;
             if (t.transferencia > 0) {
                 estadoTransfGuardar = t.estadoTransferencia === 'realizada' ? 'realizada' : 'pendiente';
             }
 
-            const { error: errFac } = await supabaseClient.from('facturas').insert([{
-                id: t.id, agricultor_id: t.agricultor.id, fecha: t.fecha.toISOString(),
-                total: t.total, retencion: t.retencion, retencion_pct: t.retencionPct,
-                neto: t.neto, efectivo: t.efectivo, transferencia: t.transferencia,
-                con_factura: t.conFactura, codigo_finca: t.codigoFinca,
+            const facturaPayload = {
+                id: t.id,
+                agricultor_id: t.agricultor.id,
+                fecha: t.fecha.toISOString(),
+                total: t.total,
+                retencion: t.retencion,
+                retencion_pct: t.retencionPct,
+                neto: t.neto,
+                efectivo: t.efectivo,
+                transferencia: t.transferencia,
+                con_factura: t.conFactura,
+                codigo_finca: t.codigoFinca,
                 bono_acumulado: t.bonoAcumulado,
                 estado_transferencia: estadoTransfGuardar,
                 voucher: t.voucher || null,
                 creado_por: user.id,
-                centro_id: centroId,
-                anulada: false
-            }]);
+                centro_id: centroId
+            };
 
-            if (errFac) {
-                msg.textContent = 'Error en factura: ' + errFac.message;
-                msg.className = 'text-center mt-3 text-sm text-red-500';
-                btn.textContent = 'Guardar factura'; btn.disabled = false;
-                return;
-            }
+            const itemsPayload = t.items.map(it => ({
+                id: 'ITM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8),
+                producto: it.producto,
+                unidad: it.unidad,
+                pesadas: it.pesadas,
+                peso_bruto: it.pesoBruto,
+                peso_neto: it.pesoNetoKg,
+                descuento_pct: it.descuentoPct,
+                humedad: it.descuentoPct,
+                precio_unitario: it.precioUnidad,
+                precio_base: it.precioUnidad,
+                bono: it.bono,
+                excedente: it.excedente,
+                total: it.subtotal
+            }));
 
-            let errorItem = null;
-            for (const it of t.items) {
-                const itemId = 'ITM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8);
-                const { error: errItem } = await supabaseClient.from('compra_items').insert([{
-                    id: itemId,
-                    factura_id: t.id, producto: it.producto, unidad: it.unidad,
-                    pesadas: it.pesadas, peso_bruto: it.pesoBruto, peso_neto: it.pesoNetoKg,
-                    descuento_pct: it.descuentoPct, humedad: it.descuentoPct,
-                    precio_unitario: it.precioUnidad, precio_base: it.precioUnidad,
-                    bono: it.bono, excedente: it.excedente, total: it.subtotal,
-                    centro_id: centroId
-                }]);
-                if (errItem) { errorItem = errItem; break; }
-            }
+            // 1) Intentar RPC atómica
+            let guardadoOk = false;
+            let errorMsg = '';
 
-            if (errorItem) {
-                await supabaseClient.from('facturas').delete().eq('id', t.id);
-                if (errorItem.message.includes('compra_items_factura_centro_unique')) {
-                    msg.textContent = 'Error: la BD solo permite 1 ítem por factura. Ejecuta en Supabase: ALTER TABLE compra_items DROP CONSTRAINT IF EXISTS compra_items_factura_centro_unique;';
-                } else {
-                    msg.textContent = 'Error al guardar ítem: ' + errorItem.message;
+            try {
+                const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('guardar_factura_completa', {
+                    p_factura: facturaPayload,
+                    p_items: itemsPayload,
+                    p_reemplaza_id: t.reemplazaId || null
+                });
+                if (!rpcErr && rpcData && rpcData.ok) {
+                    guardadoOk = true;
+                } else if (rpcErr) {
+                    errorMsg = rpcErr.message;
+                } else if (rpcData && !rpcData.ok) {
+                    errorMsg = rpcData.error || 'Error RPC desconocido';
                 }
-                msg.className = 'text-center mt-3 text-sm text-red-500';
-                btn.textContent = 'Guardar factura'; btn.disabled = false;
-                return;
+            } catch (e) {
+                errorMsg = e.message;
+            }
+
+            // 2) Si la RPC no está creada todavía, usar fallback (insert directo + borrado si falla)
+            if (!guardadoOk) {
+                if (t.reemplazaId) {
+                    await supabaseClient.from('compra_items').delete().eq('factura_id', t.reemplazaId);
+                    await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId);
+                }
+
+                const { error: errFac } = await supabaseClient.from('facturas').insert([{
+                    ...facturaPayload,
+                    anulada: false
+                }]);
+
+                if (errFac) {
+                    msg.textContent = 'Error en factura: ' + errFac.message;
+                    msg.className = 'text-center mt-3 text-sm text-red-500';
+                    btn.textContent = 'Guardar factura'; btn.disabled = false;
+                    return;
+                }
+
+                let errorItem = null;
+                for (const it of itemsPayload) {
+                    const { error: errItem } = await supabaseClient.from('compra_items').insert([{
+                        ...it,
+                        factura_id: t.id,
+                        centro_id: centroId
+                    }]);
+                    if (errItem) { errorItem = errItem; break; }
+                }
+
+                if (errorItem) {
+                    await supabaseClient.from('facturas').delete().eq('id', t.id);
+                    msg.textContent = 'Error al guardar ítem: ' + errorItem.message;
+                    msg.className = 'text-center mt-3 text-sm text-red-500';
+                    btn.textContent = 'Guardar factura'; btn.disabled = false;
+                    return;
+                }
             }
 
             await generarNotificacionesFactura(t);
@@ -1961,7 +2051,7 @@
             cargarAlertas();
         };
 
-        // --- CAJA ---
+        // --- CAJA + GASTOS ---
         document.getElementById('cajaDiario').addEventListener('click', () => { periodoCaja = 'diario'; actualizarBotonesPeriodo(); cargarCaja(); });
         document.getElementById('cajaSemanal').addEventListener('click', () => { periodoCaja = 'semanal'; actualizarBotonesPeriodo(); cargarCaja(); });
         document.getElementById('cajaMensual').addEventListener('click', () => { periodoCaja = 'mensual'; actualizarBotonesPeriodo(); cargarCaja(); });
@@ -2020,11 +2110,18 @@
                 else conFacturaBruto += parseFloat(f.total || 0);
             });
 
+            const { data: gastosPeriodo } = await supabaseClient.from('gastos')
+                .select('monto').gte('fecha', inicio).lte('fecha', fin);
+            let totalGastos = 0;
+            (gastosPeriodo || []).forEach(g => totalGastos += parseFloat(g.monto || 0));
+
             document.getElementById('cajaBrutas').textContent = `$${brutas.toFixed(2)}`;
             document.getElementById('cajaRetenciones').textContent = `$${ret.toFixed(2)}`;
             document.getElementById('cajaNeto').textContent = `$${neto.toFixed(2)}`;
             document.getElementById('cajaEfectivo').textContent = `$${ef.toFixed(2)}`;
             document.getElementById('cajaTransferencia').textContent = `$${tr.toFixed(2)}`;
+            document.getElementById('cajaGastos').textContent = `$${totalGastos.toFixed(2)}`;
+            document.getElementById('cajaBalance').textContent = `$${(neto - totalGastos).toFixed(2)}`;
 
             document.getElementById('transRealizadas').textContent = `${transR.c} · $${transR.m.toFixed(2)}`;
             document.getElementById('transPendientes').textContent = `${transP.c} · $${transP.m.toFixed(2)}`;
@@ -2051,7 +2148,67 @@
             manejarGraficoPastel('graficoPago', 'boxPago', 'textoPago', Object.keys(porPago), Object.values(porPago), ['#4d7c2a', '#f59e0b']);
 
             manejarGraficoPastel('graficoFactura', 'boxFactura', 'textoFactura', ['Con factura', 'Sin factura'], [conFacturaBruto, sinFacturaBruto], ['#4d7c2a', '#ef4444']);
+
+            await cargarListaGastos();
         }
+
+        async function cargarListaGastos() {
+            const cont = document.getElementById('listaGastos');
+            if (!cont) return;
+            const { data } = await supabaseClient.from('gastos').select('*').order('fecha', { ascending: false }).limit(10);
+            if (!data || !data.length) {
+                cont.innerHTML = '<p class="text-gray-500 py-2">Sin gastos registrados.</p>';
+                return;
+            }
+            let html = '';
+            data.forEach(g => {
+                const fecha = new Date(g.fecha).toLocaleDateString('es-ES');
+                html += `
+                <div class="py-2 flex justify-between items-center">
+                    <div>
+                        <p class="font-semibold text-gray-700">${g.categoria || 'Gasto'} · $${parseFloat(g.monto || 0).toFixed(2)}</p>
+                        <p class="text-gray-500">${g.descripcion || ''} · ${fecha}</p>
+                    </div>
+                </div>`;
+            });
+            cont.innerHTML = html;
+        }
+
+        document.getElementById('btnGuardarGasto').addEventListener('click', async () => {
+            const btn = document.getElementById('btnGuardarGasto');
+            const msg = document.getElementById('mensajeGasto');
+            const categoria = document.getElementById('gastoCategoria').value;
+            const descripcion = document.getElementById('gastoDescripcion').value.trim();
+            const monto = parseFloat(document.getElementById('gastoMonto').value || 0);
+
+            if (monto <= 0) { alert('Ingresa un monto válido'); return; }
+            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const gastoId = 'GST-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
+
+            const { error } = await supabaseClient.from('gastos').insert([{
+                id: gastoId,
+                centro_id: centroIdActual,
+                fecha: new Date().toISOString(),
+                categoria,
+                descripcion,
+                monto,
+                creado_por: user.id
+            }]);
+
+            if (error) {
+                msg.textContent = 'Error: ' + error.message;
+                msg.className = 'text-center text-sm text-red-500';
+            } else {
+                msg.textContent = '¡Gasto registrado!';
+                msg.className = 'text-center text-sm text-green-600';
+                document.getElementById('gastoDescripcion').value = '';
+                document.getElementById('gastoMonto').value = '';
+                await cargarCaja();
+            }
+            btn.textContent = 'Guardar gasto'; btn.disabled = false;
+        });
 
         function manejarGraficoPastel(canvasId, boxId, textoId, labels, data, colors) {
             const canvas = document.getElementById(canvasId);
@@ -2306,6 +2463,11 @@
             } else if (q.includes('agricultor')) {
                 const { data } = await supabaseClient.from('agricultores').select('nombre').limit(5);
                 resp.textContent = data.length ? `Agricultores registrados recientemente: ${data.map(a => a.nombre).join(', ')}.` : 'No hay agricultores registrados.';
+            } else if (q.includes('gasto')) {
+                const rangoMes = rangoDiaEcuadorUTC(hoyStr.substring(0, 7) + '-01').inicio;
+                const { data } = await supabaseClient.from('gastos').select('monto').gte('fecha', rangoMes);
+                let t = 0; (data || []).forEach(g => t += parseFloat(g.monto || 0));
+                resp.textContent = `Los gastos del mes suman $${t.toFixed(2)}.`;
             } else {
                 resp.textContent = 'Para registrar una compra ve a la pestaña "Comprar", selecciona un agricultor y llena los datos.';
             }
@@ -2356,7 +2518,6 @@
 
             let { error } = await supabaseClient.from('configuracion_centro').upsert([payload], { onConflict: 'centro_id' });
             if (error) {
-                // Si faltan columnas nuevas, guardar solo las base sin romper
                 const payloadBase = {
                     centro_id: payload.centro_id,
                     nombre_ticket: payload.nombre_ticket,
@@ -2418,6 +2579,19 @@
             alert(`"${nombre}" solo está disponible en la aplicación móvil (APK). Desde la web puedes operar con la balanza en modo manual.`);
         }
 
+        // --- EXPORTACIONES ---
+        function descargarCSV(nombreArchivo, contenido) {
+            const blob = new Blob(["\uFEFF" + contenido], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = nombreArchivo;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
         document.getElementById('btnDescargarExcel').addEventListener('click', async () => {
             const { data } = await supabaseClient.from('facturas').select('id, fecha, total, retencion, neto, efectivo, transferencia, agricultores(nombre, cedula)').order('fecha', { ascending: false });
             if (!data || !data.length) { alert('No hay facturas para exportar'); return; }
@@ -2428,15 +2602,79 @@
                 const ced = f.agricultores ? f.agricultores.cedula : '';
                 csv += `${f.id},${fecha},"${agri}",${ced},${f.total},${f.retencion},${f.neto},${f.efectivo},${f.transferencia}\n`;
             });
-            const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `AcopioCacao_Facturas_${fechaLocalEcuador(new Date())}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            descargarCSV(`AcopioCacao_Facturas_${fechaLocalEcuador(new Date())}.csv`, csv);
+        });
+
+        document.getElementById('btnDescargarItems').addEventListener('click', async () => {
+            const { data } = await supabaseClient.from('compra_items').select('factura_id, producto, unidad, peso_bruto, peso_neto, descuento_pct, precio_unitario, bono, total').order('factura_id');
+            if (!data || !data.length) { alert('No hay ítems para exportar'); return; }
+            let csv = 'FacturaID,Producto,Unidad,Peso bruto,Peso neto (kg),Descuento %,Precio unitario,Bono,Total\n';
+            data.forEach(it => {
+                csv += `${it.factura_id},"${it.producto}",${it.unidad},${it.peso_bruto},${it.peso_neto},${it.descuento_pct},${it.precio_unitario},${it.bono},${it.total}\n`;
+            });
+            descargarCSV(`AcopioCacao_Items_${fechaLocalEcuador(new Date())}.csv`, csv);
+        });
+
+        document.getElementById('btnDescargarAgricultores').addEventListener('click', async () => {
+            const { data } = await supabaseClient.from('agricultores').select('*').order('nombre');
+            if (!data || !data.length) { alert('No hay agricultores para exportar'); return; }
+            let csv = 'Nombre,Cedula,Codigo finca,Hectareas,Telefono,GPS,Activo\n';
+            data.forEach(a => {
+                csv += `"${a.nombre}",${a.cedula || ''},${a.codigo_finca || ''},${a.hectareas || ''},${a.telefono || ''},"${a.gps || ''}",${a.activo !== false}\n`;
+            });
+            descargarCSV(`AcopioCacao_Agricultores_${fechaLocalEcuador(new Date())}.csv`, csv);
+        });
+
+        document.getElementById('btnDescargarGastos').addEventListener('click', async () => {
+            const { data } = await supabaseClient.from('gastos').select('*').order('fecha', { ascending: false });
+            if (!data || !data.length) { alert('No hay gastos para exportar'); return; }
+            let csv = 'Fecha,Categoria,Descripcion,Monto\n';
+            data.forEach(g => {
+                csv += `${new Date(g.fecha).toLocaleDateString('es-ES')},${g.categoria},"${g.descripcion || ''}",${g.monto}\n`;
+            });
+            descargarCSV(`AcopioCacao_Gastos_${fechaLocalEcuador(new Date())}.csv`, csv);
+        });
+
+        document.getElementById('btnDescargarResumen').addEventListener('click', async () => {
+            const hoy = new Date();
+            const mesActual = fechaLocalEcuador(hoy).substring(0, 7);
+            const inicioMes = rangoDiaEcuadorUTC(mesActual + '-01').inicio;
+
+            const { data: facturas } = await supabaseClient.from('facturas').select('id, total, retencion, neto, efectivo, transferencia, con_factura').gte('fecha', inicioMes).eq('anulada', false);
+            const { data: gastos } = await supabaseClient.from('gastos').select('monto, categoria').gte('fecha', inicioMes);
+
+            let totalBruto = 0, totalRet = 0, totalNeto = 0, totalEf = 0, totalTr = 0;
+            (facturas || []).forEach(f => {
+                totalBruto += parseFloat(f.total || 0);
+                totalRet += parseFloat(f.retencion || 0);
+                totalNeto += parseFloat(f.neto || 0);
+                totalEf += parseFloat(f.efectivo || 0);
+                totalTr += parseFloat(f.transferencia || 0);
+            });
+
+            const gastoPorCat = {};
+            let totalGastos = 0;
+            (gastos || []).forEach(g => {
+                const m = parseFloat(g.monto || 0);
+                totalGastos += m;
+                gastoPorCat[g.categoria || 'Otros'] = (gastoPorCat[g.categoria || 'Otros'] || 0) + m;
+            });
+
+            let csv = `RESUMEN MENSUAL ACOPIOCACAO - ${mesActual}\n\n`;
+            csv += `Total facturas,${(facturas || []).length}\n`;
+            csv += `Compras brutas,${totalBruto.toFixed(2)}\n`;
+            csv += `Retenciones,${totalRet.toFixed(2)}\n`;
+            csv += `Neto pagado,${totalNeto.toFixed(2)}\n`;
+            csv += `Efectivo,${totalEf.toFixed(2)}\n`;
+            csv += `Transferencia,${totalTr.toFixed(2)}\n`;
+            csv += `Gastos totales,${totalGastos.toFixed(2)}\n`;
+            csv += `Balance (neto - gastos),${(totalNeto - totalGastos).toFixed(2)}\n\n`;
+            csv += `Gastos por categoria\n`;
+            Object.keys(gastoPorCat).forEach(cat => {
+                csv += `${cat},${gastoPorCat[cat].toFixed(2)}\n`;
+            });
+
+            descargarCSV(`AcopioCacao_Resumen_${mesActual}.csv`, csv);
         });
 
         document.getElementById('btnLogout').addEventListener('click', async () => {
