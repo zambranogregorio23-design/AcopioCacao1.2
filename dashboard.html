@@ -25,6 +25,7 @@
         .prod-btn { padding: 10px; border-radius: 10px; border: 1px solid #d1d5db; background: white; color: #374151; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.15s; }
         .prod-btn.active { background-color: #4d7c2a; color: white; border-color: #4d7c2a; }
         .ticket { font-family: 'Courier New', monospace; font-size: 13px; white-space: pre; background: white; padding: 16px; border-radius: 12px; border: 1px solid #e5e7eb; overflow-x: auto; }
+        .btn-danger { background-color: #b91c1c; color: white; border-radius: 10px; font-weight: 600; }
     </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -158,7 +159,6 @@
                     <button type="button" id="btnPagoMixto" class="prod-btn">Mixto</button>
                 </div>
 
-                <!-- Bloque de transferencia -->
                 <div id="bloqueTransferencia" class="hidden mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
                     <label>Estado de la transferencia</label>
                     <div class="grid grid-cols-3 gap-2 mb-3" id="gridEstadoTransf">
@@ -177,7 +177,6 @@
                     </div>
                 </div>
 
-                <!-- RESUMEN DE FACTURA -->
                 <div class="bg-gray-50 rounded-lg border border-gray-200 p-3 mb-3 space-y-2 text-sm" id="resumenFactura">
                     <div class="flex justify-between"><span class="text-gray-500">Ítems</span><span class="font-semibold" id="resItems">0</span></div>
                     <div class="flex justify-between"><span class="text-gray-500">Peso total</span><span class="font-semibold" id="resPesoTotal">0.0 lb</span></div>
@@ -212,19 +211,40 @@
 
         <!-- ================= AGRICULTORES ================= -->
         <section id="seccionAgricultores" class="hidden space-y-3">
+
+            <!-- Importar -->
             <div class="card">
-                <h2 class="text-base font-bold mb-3">Registrar Nuevo Agricultor</h2>
+                <h2 class="text-base font-bold mb-1">Importar agricultores</h2>
+                <p class="text-xs text-gray-500 mb-3">Sube un archivo Excel, CSV, TXT, DOCX o RTF con nombre, cédula, código de finca y hectáreas de cacao.</p>
+                <input type="file" id="archivoImportar" accept=".csv,.txt,.xlsx,.xls,.docx,.rtf" class="mb-2">
+                <p class="text-xs text-gray-500">Formatos recomendados: CSV/TSV (columnas: nombre, cedula, codigo_finca, hectareas, telefono, gps). En Excel guarda como CSV UTF-8.</p>
+                <p id="mensajeImportar" class="text-center mt-2 text-sm hidden"></p>
+            </div>
+
+            <!-- Nuevo agricultor -->
+            <div class="card">
+                <h2 class="text-base font-bold mb-3">Nuevo agricultor</h2>
                 <form id="formAgricultor" class="space-y-3">
+                    <input type="text" id="nombre" placeholder="Nombre" required>
                     <input type="text" id="cedula" placeholder="Cédula" required>
-                    <input type="text" id="nombre" placeholder="Nombre completo" required>
-                    <input type="text" id="codigoFincaInput" placeholder="Código de finca (ej: 001)">
-                    <button type="submit" id="btnGuardar" class="btn-primary w-full py-2.5">Guardar Agricultor</button>
+                    <input type="text" id="codigoFincaInput" placeholder="Código de finca">
+                    <input type="number" step="0.01" id="hectareasInput" placeholder="Hectáreas de cacao">
+                    <input type="tel" id="telefonoInput" placeholder="Teléfono (ej: 0991234567)">
+                    <input type="text" id="gpsInput" placeholder="Coordenadas GPS (lat, lng)">
+                    <button type="button" id="btnUsarUbicacion" class="btn-outline w-full py-2.5">Usar mi ubicación</button>
+                    <button type="button" id="btnBuscarMapa" class="btn-outline w-full py-2.5">Buscar en el mapa</button>
+                    <button type="submit" id="btnGuardar" class="btn-primary w-full py-2.5">Agregar</button>
                 </form>
                 <p id="mensajeForm" class="text-center mt-3 text-sm hidden"></p>
             </div>
+
+            <!-- Listado -->
             <div class="card">
-                <h2 class="text-base font-bold mb-3">Agricultores del Centro</h2>
-                <div id="contenedorAgricultores" class="overflow-x-auto text-sm"><p class="text-gray-400 text-center">Cargando...</p></div>
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-base font-bold">Agricultores del Centro</h2>
+                    <span class="text-xs text-gray-500" id="contadorAgricultores"></span>
+                </div>
+                <div id="contenedorAgricultores" class="space-y-3 text-sm"><p class="text-gray-400 text-center">Cargando...</p></div>
             </div>
         </section>
 
@@ -351,7 +371,7 @@
                     <p id="mensajeAjustes" class="text-center text-sm hidden"></p>
                 </div>
             </div>
-            <div class="card"><p class="text-sm text-gray-500">Versión de la app: 1.3</p></div>
+            <div class="card"><p class="text-sm text-gray-500">Versión web: 2.0 (sincronizada con APK)</p></div>
             <div class="card">
                 <h2 class="text-base font-bold mb-2">Nube (Supabase)</h2>
                 <p class="text-xs text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
@@ -402,6 +422,17 @@
         </div>
     </div>
 
+    <!-- Modal Agricultor -->
+    <div id="modalAgricultor" class="fixed inset-0 bg-black/60 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+                <h3 class="text-base font-bold" id="modalAgricultorTitulo">Agricultor</h3>
+                <button id="btnCerrarModalAgricultor" class="text-gray-400 hover:text-gray-700 text-xl font-bold px-2">✕</button>
+            </div>
+            <div class="p-4 overflow-y-auto text-sm" id="modalAgricultorContenido"></div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
@@ -413,6 +444,7 @@
         let kgPorQuintal = 45.36;
         let bonoPorQuintal = 3.17;
         let retencionDefecto = 10;
+        let cupoAnualHa = 1300;
         let precioBaseDefecto = 100;
         let descuentoHumedadModo = 'peso';
         let graficos = {};
@@ -429,6 +461,8 @@
         let estadoTransferencia = 'sin_realizar';
         let voucherTransferencia = '';
         let listenerBuscadorAgregado = false;
+        let centroIdActual = null;
+        let menuAbiertoId = null;
 
         const tabs = ['Control','Comprar','Agricultores','Facturas','Caja','Alertas','Asistente','Ajustes'];
 
@@ -437,7 +471,6 @@
             return p.includes('cacao');
         }
 
-        // Fecha local Ecuador (YYYY-MM-DD)
         function fechaLocalEcuador(date = new Date()) {
             return new Intl.DateTimeFormat('en-CA', {
                 timeZone: 'America/Guayaquil',
@@ -449,7 +482,6 @@
             return fechaLocalEcuador(date).substring(0, 7) + '-01';
         }
 
-        // Rango UTC que corresponde a un día local Ecuador
         function rangoDiaEcuadorUTC(dateStr) {
             return {
                 inicio: new Date(`${dateStr}T00:00:00-05:00`).toISOString(),
@@ -496,11 +528,13 @@
             const { data: { user } } = await supabaseClient.auth.getUser();
             const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
             if (!perfil) return;
+            centroIdActual = perfil.centro_id;
             const { data: config } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', perfil.centro_id).maybeSingle();
             if (config) {
                 kgPorQuintal = parseFloat(config.kg_quintal || 45.36);
                 bonoPorQuintal = parseFloat(config.bono_quintal || 3.17);
                 retencionDefecto = parseFloat(config.retencion_pct ?? 10);
+                cupoAnualHa = parseFloat(config.cupo_anual_ha ?? 1300);
                 precioBaseDefecto = parseFloat(config.precio_base || 100);
                 descuentoHumedadModo = config.descuento_humedad || 'peso';
                 nombreTicket = config.nombre_ticket || 'Centro de acopio';
@@ -514,7 +548,8 @@
 
             const { count: totalProd } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true });
             document.getElementById('ctrlTotalProd').textContent = totalProd || 0;
-            document.getElementById('ctrlActivos').textContent = totalProd || 0;
+            const { count: activos } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true }).eq('activo', true);
+            document.getElementById('ctrlActivos').textContent = activos || totalProd || 0;
 
             const hoyStr = fechaLocalEcuador(now);
             const inicioMesStr = inicioMesEcuador(now);
@@ -535,7 +570,6 @@
             (facturasMes || []).forEach(f => { ingMes += parseFloat(f.total || 0); });
             document.getElementById('ctrlIngresosMes').textContent = `$${ingMes.toFixed(2)}`;
 
-            // Quintales hoy y mes: usar compra_items por IDs de factura (sin join frágil)
             const qqHoy = await sumarQuintalesPorFacturas((facturasHoy || []).map(f => f.id));
             document.getElementById('ctrlQqHoy').textContent = qqHoy.toFixed(2);
 
@@ -555,7 +589,6 @@
             await dibujarGraficosControl();
         }
 
-        // Suma quintales (kg / kgPorQuintal) de una lista de factura_id
         async function sumarQuintalesPorFacturas(idsFacturas) {
             if (!idsFacturas || !idsFacturas.length) return 0;
             const { data: items } = await supabaseClient.from('compra_items').select('peso_neto').in('factura_id', idsFacturas);
@@ -567,7 +600,6 @@
         async function dibujarGraficosControl() {
             const hoy = new Date();
 
-            // Últimos 7 días (local Ecuador)
             const dias7 = [];
             for (let i = 6; i >= 0; i--) {
                 const d = new Date(hoy);
@@ -606,7 +638,6 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
 
-            // Últimos 30 días (local Ecuador)
             const dias30 = [];
             for (let i = 29; i >= 0; i--) {
                 const d = new Date(hoy);
@@ -650,7 +681,7 @@
         async function cargarBuscadorAgricultores() {
             const { data, error } = await supabaseClient.from('agricultores').select('*').order('nombre');
             if (error) return;
-            agricultoresCache = data || [];
+            agricultoresCache = (data || []).filter(a => a.activo !== false);
             const input = document.getElementById('buscarAgricultor');
             if (!listenerBuscadorAgregado) {
                 input.addEventListener('input', filtrarAgricultores);
@@ -1131,18 +1162,304 @@
             btn.textContent = 'Guardar factura'; btn.disabled = false;
         });
 
-        // --- AGRICULTORES ---
+        // --- AGRICULTORES (con importación, edición, cupo y bono) ---
+        function parsearArchivoImportacion(texto) {
+            const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+            if (!lineas.length) return [];
+            let sep = ',';
+            if (lineas[0].includes('\t')) sep = '\t';
+            else if (lineas[0].includes(';')) sep = ';';
+
+            const cabecera = lineas[0].toLowerCase().split(sep).map(c => c.trim());
+            const tieneCabecera = cabecera.some(c => c.includes('nombre') || c.includes('cedula') || c.includes('cédula') || c.includes('finca') || c.includes('hect'));
+
+            const filas = tieneCabecera ? lineas.slice(1) : lineas;
+            const idxNombre = cabecera.findIndex(c => c.includes('nombre'));
+            const idxCedula = cabecera.findIndex(c => c.includes('cedula') || c.includes('cédula'));
+            const idxFinca = cabecera.findIndex(c => c.includes('finca') || c.includes('codigo'));
+            const idxHa = cabecera.findIndex(c => c.includes('hect') || c.includes('ha'));
+            const idxTel = cabecera.findIndex(c => c.includes('telef') || c.includes('cel'));
+            const idxGps = cabecera.findIndex(c => c.includes('gps') || c.includes('coord'));
+
+            return filas.map(linea => {
+                const cols = linea.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+                return {
+                    nombre: (idxNombre >= 0 ? cols[idxNombre] : cols[0]) || '',
+                    cedula: (idxCedula >= 0 ? cols[idxCedula] : cols[1]) || '',
+                    codigo_finca: (idxFinca >= 0 ? cols[idxFinca] : cols[2]) || null,
+                    hectareas: (idxHa >= 0 ? parseFloat(cols[idxHa]) : parseFloat(cols[3])) || null,
+                    telefono: (idxTel >= 0 ? cols[idxTel] : cols[4]) || null,
+                    gps: (idxGps >= 0 ? cols[idxGps] : cols[5]) || null
+                };
+            }).filter(r => r.nombre && r.cedula);
+        }
+
+        document.getElementById('archivoImportar').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            const msg = document.getElementById('mensajeImportar');
+            if (!file) return;
+            msg.classList.add('hidden');
+            const nombre = file.name.toLowerCase();
+            if (!nombre.endsWith('.csv') && !nombre.endsWith('.txt')) {
+                msg.textContent = 'En la web sube CSV o TXT. Si tienes Excel (.xlsx) o Word (.docx), guárdalo como CSV UTF-8 o TXT con columnas separadas por coma/tab.';
+                msg.className = 'text-center mt-2 text-sm text-amber-700';
+                return;
+            }
+            const texto = await file.text();
+            const filas = parsearArchivoImportacion(texto);
+            if (!filas.length) {
+                msg.textContent = 'No se encontraron filas válidas con nombre y cédula.';
+                msg.className = 'text-center mt-2 text-sm text-red-500';
+                return;
+            }
+            msg.textContent = `Importando ${filas.length} agricultores...`;
+            msg.className = 'text-center mt-2 text-sm text-gray-600';
+
+            const payload = filas.map(f => ({
+                nombre: f.nombre,
+                cedula: f.cedula,
+                codigo_finca: f.codigo_finca,
+                hectareas: f.hectareas,
+                telefono: f.telefono,
+                gps: f.gps,
+                activo: true,
+                centro_id: centroIdActual
+            }));
+
+            const { error } = await supabaseClient.from('agricultores').upsert(payload, { onConflict: 'cedula' });
+            if (error) {
+                msg.textContent = 'Error al importar: ' + error.message;
+                msg.className = 'text-center mt-2 text-sm text-red-500';
+            } else {
+                msg.textContent = `¡${filas.length} agricultores importados con éxito!`;
+                msg.className = 'text-center mt-2 text-sm text-green-600';
+                e.target.value = '';
+                cargarAgricultores();
+                cargarControl();
+            }
+        });
+
+        document.getElementById('btnUsarUbicacion').addEventListener('click', () => {
+            if (!navigator.geolocation) { alert('Este dispositivo no soporta GPS'); return; }
+            navigator.geolocation.getCurrentPosition(pos => {
+                document.getElementById('gpsInput').value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+            }, err => alert('No se pudo obtener ubicación: ' + err.message), { enableHighAccuracy: true, timeout: 10000 });
+        });
+
+        document.getElementById('btnBuscarMapa').addEventListener('click', () => {
+            const gps = document.getElementById('gpsInput').value.trim();
+            if (gps) {
+                const parts = gps.split(',');
+                if (parts.length >= 2) {
+                    window.open(`https://www.google.com/maps?q=${encodeURIComponent(parts[0].trim())},${encodeURIComponent(parts[1].trim())}`, '_blank');
+                    return;
+                }
+            }
+            alert('Ingresa coordenadas GPS (lat, lng) o usa "Usar mi ubicación" para buscarlas en el mapa.');
+        });
+
+        document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nombre = document.getElementById('nombre').value.trim();
+            const cedula = document.getElementById('cedula').value.trim();
+            const codigoFinca = document.getElementById('codigoFincaInput').value.trim() || null;
+            const hectareas = parseFloat(document.getElementById('hectareasInput').value || 0) || null;
+            const telefono = document.getElementById('telefonoInput').value.trim() || null;
+            const gps = document.getElementById('gpsInput').value.trim() || null;
+            const btn = document.getElementById('btnGuardar');
+            const msg = document.getElementById('mensajeForm');
+            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+
+            const { error } = await supabaseClient.from('agricultores').insert([{
+                nombre, cedula, codigo_finca: codigoFinca, hectareas, telefono, gps,
+                activo: true, centro_id: centroIdActual
+            }]);
+            if (error) {
+                msg.textContent = 'Error: ' + error.message;
+                msg.className = 'text-center mt-3 text-sm text-red-500';
+            } else {
+                msg.textContent = '¡Agricultor agregado!';
+                msg.className = 'text-center mt-3 text-sm text-green-600';
+                document.getElementById('formAgricultor').reset();
+                cargarAgricultores();
+                cargarControl();
+            }
+            btn.textContent = 'Agregar'; btn.disabled = false;
+        });
+
         async function cargarAgricultores() {
             const cont = document.getElementById('contenedorAgricultores');
             cont.innerHTML = `<p class="text-gray-400 text-center">Cargando...</p>`;
-            const { data, error } = await supabaseClient.from('agricultores').select('*');
+            const { data: agricultores, error } = await supabaseClient.from('agricultores').select('*').order('nombre');
             if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
-            if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay agricultores registrados.</p>`; return; }
-            let html = `<table class="w-full text-sm"><thead><tr class="text-left text-gray-500 border-b"><th class="py-2">Cédula</th><th class="py-2">Nombre</th><th class="py-2">Finca</th></tr></thead><tbody>`;
-            data.forEach(a => html += `<tr class="border-b"><td class="py-2">${a.cedula}</td><td class="py-2">${a.nombre}</td><td class="py-2">${a.codigo_finca || ''}</td></tr>`);
-            html += `</tbody></table>`;
+            if (!agricultores || !agricultores.length) {
+                cont.innerHTML = `<p class="text-gray-400 text-center">No hay agricultores registrados.</p>`;
+                document.getElementById('contadorAgricultores').textContent = '0';
+                return;
+            }
+            document.getElementById('contadorAgricultores').textContent = `${agricultores.length} registrados`;
+
+            // Traer facturas e items para calcular cupo, bono y meta mensual
+            const { data: facturas } = await supabaseClient.from('facturas').select('id, agricultor_id, fecha, bono_acumulado, total, anulada').eq('anulada', false);
+            const facturasPorAgri = {};
+            const facturasMesPorAgri = {};
+            const hoyStr = fechaLocalEcuador(new Date());
+            const mesActual = hoyStr.substring(0, 7);
+
+            (facturas || []).forEach(f => {
+                if (!facturasPorAgri[f.agricultor_id]) facturasPorAgri[f.agricultor_id] = [];
+                facturasPorAgri[f.agricultor_id].push(f);
+                const fMes = fechaLocalEcuador(new Date(f.fecha)).substring(0, 7);
+                if (fMes === mesActual) {
+                    if (!facturasMesPorAgri[f.agricultor_id]) facturasMesPorAgri[f.agricultor_id] = [];
+                    facturasMesPorAgri[f.agricultor_id].push(f);
+                }
+            });
+
+            const todasFacturasIds = (facturas || []).map(f => f.id);
+            let itemsPorFactura = {};
+            if (todasFacturasIds.length) {
+                const { data: items } = await supabaseClient.from('compra_items').select('factura_id, producto, peso_neto, total').in('factura_id', todasFacturasIds);
+                (items || []).forEach(it => {
+                    if (!itemsPorFactura[it.factura_id]) itemsPorFactura[it.factura_id] = [];
+                    itemsPorFactura[it.factura_id].push(it);
+                });
+            }
+
+            // Meta mensual global (si existe en tabla metas)
+            const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales').eq('mes', mesActual).maybeSingle();
+            const metaMensual = metaMes ? parseFloat(metaMes.meta_quintales || 0) : 0;
+
+            let html = '';
+            agricultores.forEach(a => {
+                const ha = parseFloat(a.hectareas || 0);
+                const cupoKg = ha * cupoAnualHa;
+
+                const facturasAgri = facturasPorAgri[a.id] || [];
+                let kgCacaoEntregado = 0;
+                let bonoAcumulado = 0;
+                facturasAgri.forEach(f => {
+                    bonoAcumulado += parseFloat(f.bono_acumulado || 0);
+                    const its = itemsPorFactura[f.id] || [];
+                    its.forEach(it => {
+                        if (esProductoCacao(it.producto)) kgCacaoEntregado += parseFloat(it.peso_neto || 0);
+                    });
+                });
+
+                const facturasMesAgri = facturasMesPorAgri[a.id] || [];
+                let kgMes = 0;
+                facturasMesAgri.forEach(f => {
+                    const its = itemsPorFactura[f.id] || [];
+                    its.forEach(it => {
+                        if (esProductoCacao(it.producto)) kgMes += parseFloat(it.peso_neto || 0);
+                    });
+                });
+                const qqMes = kgMes / kgPorQuintal;
+                const pendiente = metaMensual > 0 ? Math.max(0, metaMensual - qqMes) : 0;
+                const pctCupo = cupoKg > 0 ? Math.min(100, (kgCacaoEntregado / cupoKg) * 100) : 0;
+
+                const estadoTexto = a.activo === false ? 'Inactivo' : '';
+                const claseEstado = a.activo === false ? 'bg-gray-200 text-gray-600' : '';
+
+                const menuAbierto = menuAbiertoId === a.id;
+
+                html += `
+                <div class="border border-gray-200 rounded-xl p-3 bg-white">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-sm text-gray-800">${a.nombre}</p>
+                            <p class="text-xs text-gray-500">${a.cedula || ''}${a.codigo_finca ? ' · Finca ' + a.codigo_finca : ''}${ha > 0 ? ' · ' + ha + ' ha' : ''}</p>
+                            ${estadoTexto ? `<span class="text-[10px] px-1.5 py-0.5 rounded ${claseEstado}">${estadoTexto}</span>` : ''}
+                        </div>
+                        <button type="button" class="btn-outline px-3 py-1 text-lg font-bold leading-none" onclick="toggleMenuAgricultor('${a.id}')">⋮</button>
+                    </div>
+
+                    ${menuAbierto ? `
+                    <div class="mt-3 space-y-2">
+                        <button type="button" class="btn-outline w-full py-2.5 text-sm" onclick="verInfoAgricultor('${a.id}')">Ver información</button>
+                        <button type="button" class="btn-outline w-full py-2.5 text-sm" onclick="editarAgricultor('${a.id}')">Editar información</button>
+                        <button type="button" class="btn-outline w-full py-2.5 text-sm" onclick="toggleActivoAgricultor('${a.id}')">${a.activo === false ? 'Activar agricultor' : 'Desactivar agricultor'}</button>
+                        <button type="button" class="btn-danger w-full py-2.5 text-sm" onclick="eliminarAgricultor('${a.id}')">Eliminar agricultor</button>
+                    </div>` : ''}
+
+                    <div class="mt-3 text-xs text-gray-600">
+                        <p>Cupo: ${kgCacaoEntregado.toFixed(1)} kg de ${cupoKg.toFixed(1)} kg (${pctCupo.toFixed(0)}%) · Bono acumulado: $${bonoAcumulado.toFixed(2).replace('.', ',')}</p>
+                        <div class="w-full bg-gray-100 rounded-full h-2 mt-1 overflow-hidden">
+                            <div class="bg-[#4d7c2a] h-2 rounded-full" style="width:${pctCupo}%"></div>
+                        </div>
+                        <p class="mt-1">Meta mensual: ${metaMensual} qq · Entregado este mes: ${qqMes.toFixed(2)} qq · Pendiente: ${pendiente.toFixed(2)} qq · ${metaMensual > 0 ? '<span class="text-green-700 font-semibold">con meta</span>' : '<span class="text-red-600 font-semibold">sin meta</span>'}</p>
+                    </div>
+                </div>`;
+            });
             cont.innerHTML = html;
         }
+
+        window.toggleMenuAgricultor = (id) => {
+            menuAbiertoId = (menuAbiertoId === id) ? null : id;
+            cargarAgricultores();
+        };
+
+        window.verInfoAgricultor = async (id) => {
+            const a = agricultoresCache.find(x => x.id === id) || (await supabaseClient.from('agricultores').select('*').eq('id', id).single()).data;
+            if (!a) return;
+            const modal = document.getElementById('modalAgricultor');
+            document.getElementById('modalAgricultorTitulo').textContent = a.nombre;
+            document.getElementById('modalAgricultorContenido').innerHTML = `
+                <div class="space-y-2">
+                    <p><span class="text-gray-500">Nombre:</span> <span class="font-semibold">${a.nombre}</span></p>
+                    <p><span class="text-gray-500">Cédula:</span> <span class="font-semibold">${a.cedula || '—'}</span></p>
+                    <p><span class="text-gray-500">Código de finca:</span> <span class="font-semibold">${a.codigo_finca || '—'}</span></p>
+                    <p><span class="text-gray-500">Hectáreas de cacao:</span> <span class="font-semibold">${a.hectareas ?? '—'}</span></p>
+                    <p><span class="text-gray-500">Teléfono:</span> <span class="font-semibold">${a.telefono || '—'}</span></p>
+                    <p><span class="text-gray-500">GPS:</span> <span class="font-semibold">${a.gps || '—'}</span></p>
+                    <p><span class="text-gray-500">Estado:</span> <span class="font-semibold">${a.activo === false ? 'Inactivo' : 'Activo'}</span></p>
+                </div>`;
+            modal.classList.remove('hidden');
+        };
+
+        window.editarAgricultor = async (id) => {
+            const { data: a } = await supabaseClient.from('agricultores').select('*').eq('id', id).single();
+            if (!a) return;
+            const nuevoNombre = prompt('Nombre:', a.nombre || '');
+            if (nuevoNombre === null) return;
+            const nuevaCedula = prompt('Cédula:', a.cedula || '');
+            if (nuevaCedula === null) return;
+            const nuevoCodigo = prompt('Código de finca:', a.codigo_finca || '');
+            const nuevasHa = prompt('Hectáreas de cacao:', a.hectareas ?? '');
+            const nuevoTel = prompt('Teléfono:', a.telefono || '');
+            const nuevoGps = prompt('Coordenadas GPS (lat, lng):', a.gps || '');
+
+            const { error } = await supabaseClient.from('agricultores').update({
+                nombre: nuevoNombre.trim(),
+                cedula: nuevaCedula.trim(),
+                codigo_finca: nuevoCodigo ? nuevoCodigo.trim() : null,
+                hectareas: parseFloat(nuevasHa) || null,
+                telefono: nuevoTel ? nuevoTel.trim() : null,
+                gps: nuevoGps ? nuevoGps.trim() : null
+            }).eq('id', id);
+
+            if (error) alert('Error al editar: ' + error.message);
+            else { alert('Agricultor actualizado'); menuAbiertoId = null; cargarAgricultores(); }
+        };
+
+        window.toggleActivoAgricultor = async (id) => {
+            const { data: a } = await supabaseClient.from('agricultores').select('activo').eq('id', id).single();
+            if (!a) return;
+            const nuevo = a.activo === false ? true : false;
+            const { error } = await supabaseClient.from('agricultores').update({ activo: nuevo }).eq('id', id);
+            if (error) alert('Error: ' + error.message);
+            else { alert(nuevo ? 'Agricultor activado' : 'Agricultor desactivado'); menuAbiertoId = null; cargarAgricultores(); }
+        };
+
+        window.eliminarAgricultor = async (id) => {
+            if (!confirm('¿Seguro que deseas eliminar este agricultor? Esta acción no se puede deshacer.')) return;
+            const { error } = await supabaseClient.from('agricultores').delete().eq('id', id);
+            if (error) alert('Error al eliminar: ' + error.message);
+            else { alert('Agricultor eliminado'); menuAbiertoId = null; cargarAgricultores(); cargarControl(); }
+        };
+
+        document.getElementById('btnCerrarModalAgricultor').addEventListener('click', () => document.getElementById('modalAgricultor').classList.add('hidden'));
+        document.getElementById('modalAgricultor').addEventListener('click', (e) => { if (e.target.id === 'modalAgricultor') e.target.classList.add('hidden'); });
 
         // --- FACTURAS + MODAL ---
         let facturaActualId = null;
@@ -1279,7 +1596,6 @@
                 const inicioStr = fechaLocalEcuador(hace7);
                 return { inicio: rangoDiaEcuadorUTC(inicioStr).inicio, fin: rangoDiaEcuadorUTC(hoyStr).fin };
             }
-            // mensual
             const inicioMesStr = inicioMesEcuador(new Date());
             return { inicio: rangoDiaEcuadorUTC(inicioMesStr).inicio, fin: rangoDiaEcuadorUTC(hoyStr).fin };
         }
@@ -1533,6 +1849,7 @@
                 kgPorQuintal = payload.kg_quintal;
                 bonoPorQuintal = payload.bono_quintal;
                 retencionDefecto = payload.retencion_pct;
+                cupoAnualHa = payload.cupo_anual_ha;
                 precioBaseDefecto = payload.precio_base;
                 descuentoHumedadModo = payload.descuento_humedad;
                 nombreTicket = payload.nombre_ticket;
@@ -1585,20 +1902,6 @@
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-        });
-
-        document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const cedula = document.getElementById('cedula').value;
-            const nombre = document.getElementById('nombre').value;
-            const codigoFinca = document.getElementById('codigoFincaInput').value || null;
-            const btn = document.getElementById('btnGuardar');
-            const msg = document.getElementById('mensajeForm');
-            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
-            const { error } = await supabaseClient.from('agricultores').insert([{ cedula, nombre, codigo_finca: codigoFinca }]);
-            if (error) { msg.textContent = 'Error: ' + error.message; msg.className = 'text-center mt-3 text-sm text-red-500'; }
-            else { msg.textContent = '¡Agricultor guardado!'; msg.className = 'text-center mt-3 text-sm text-green-600'; document.getElementById('formAgricultor').reset(); cargarAgricultores(); cargarControl(); }
-            btn.textContent = 'Guardar Agricultor'; btn.disabled = false;
         });
 
         document.getElementById('btnLogout').addEventListener('click', async () => {
