@@ -579,7 +579,7 @@
             }
 
             // Sugerir precio por unidad desde precioBaseDefecto (por quintal de 100 lb)
-            const precioSugeridoLb = precioBaseDefecto / 100; // ej. 215/100 = 2.15
+            const precioSugeridoLb = precioBaseDefecto / 100;
             const precioSugeridoKg = precioSugeridoLb / 0.453592;
             document.getElementById('itemPrecio').value = unidadSeleccionada === 'lb' ? precioSugeridoLb.toFixed(2) : precioSugeridoKg.toFixed(2);
             document.getElementById('precioBaseTexto').textContent = `Precio base: $${precioBaseDefecto.toFixed(2)} / 100 lb`;
@@ -722,15 +722,12 @@
 
             const excedente = parseFloat(document.getElementById('itemExcedente').value || 0);
 
-            // Si el descuento por humedad es por PRECIO, reducir el precio unitario y no el peso
             let pesoNetoUnidad = pesoBruto;
-            let descuentoAplicadoPeso = 0;
             if (descuentoPct > 0) {
                 if (descuentoHumedadModo === 'precio') {
                     precioUnidad = precioUnidad * (1 - descuentoPct / 100);
                 } else {
                     pesoNetoUnidad = pesoBruto * (1 - descuentoPct / 100);
-                    descuentoAplicadoPeso = pesoBruto - pesoNetoUnidad;
                 }
             }
 
@@ -750,8 +747,7 @@
                 precioUnidad,
                 subtotal,
                 bono,
-                excedente,
-                descuentoAplicadoPeso
+                excedente
             });
 
             renderItemsFactura();
@@ -905,7 +901,7 @@
                 }
                 if (it.descuentoPct > 0) {
                     if (descuentoHumedadModo === 'precio') {
-                        ticketTexto += l(`  Desc. directo ${it.descuentoPct}% precio`, `$${fmt(it.precioUnidad)}/${u}`) + '\n';
+                        ticketTexto += l(`  Desc. ${it.descuentoPct}% precio`, `$${fmt(it.precioUnidad)}/${u}`) + '\n';
                     } else {
                         const descUnidad = it.pesoBruto - it.pesoNetoUnidad;
                         ticketTexto += l(`  Desc. directo ${it.descuentoPct}% Hum`, `-${descUnidad.toFixed(2)} ${u}`) + '\n';
@@ -987,6 +983,7 @@
                 return;
             }
 
+            let errorItem = null;
             for (const it of t.items) {
                 const itemId = 'ITM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8);
                 const { error: errItem } = await supabaseClient.from('compra_items').insert([{
@@ -998,12 +995,20 @@
                     bono: it.bono, excedente: it.excedente, total: it.subtotal,
                     centro_id: centroId
                 }]);
-                if (errItem) {
-                    msg.textContent = 'Factura creada, error en ítem: ' + errItem.message;
-                    msg.className = 'text-center mt-3 text-sm text-yellow-600';
-                    btn.textContent = 'Guardar factura'; btn.disabled = false;
-                    return;
+                if (errItem) { errorItem = errItem; break; }
+            }
+
+            if (errorItem) {
+                // Borrar la factura huérfana
+                await supabaseClient.from('facturas').delete().eq('id', t.id);
+                if (errorItem.message.includes('compra_items_factura_centro_unique')) {
+                    msg.textContent = 'Error: la BD solo permite 1 ítem por factura. Ejecuta en Supabase: ALTER TABLE compra_items DROP CONSTRAINT IF EXISTS compra_items_factura_centro_unique;';
+                } else {
+                    msg.textContent = 'Error al guardar ítem: ' + errorItem.message;
                 }
+                msg.className = 'text-center mt-3 text-sm text-red-500';
+                btn.textContent = 'Guardar factura'; btn.disabled = false;
+                return;
             }
 
             msg.textContent = '¡Factura guardada con éxito!';
