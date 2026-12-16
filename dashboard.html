@@ -1751,7 +1751,7 @@
             alert('Ingresa coordenadas GPS (lat, lng) o usa "Usar mi ubicación" para buscarlas en el mapa.');
         });
 
-        document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
+               document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede registrar agricultores.'); return; }
@@ -1764,6 +1764,33 @@
             const btn = document.getElementById('btnGuardar');
             const msg = document.getElementById('mensajeForm');
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+
+            // ===== SOPORTE OFFLINE (3B.6) =====
+            if (!navigator.onLine) {
+                const agriId = (crypto.randomUUID ? crypto.randomUUID() : ('AGR-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8)));
+                try {
+                    await window.offline.encolar('agricultor', {
+                        id: agriId,
+                        nombre, cedula,
+                        codigo_finca: codigoFinca,
+                        hectareas,
+                        telefono,
+                        gps,
+                        activo: true,
+                        centro_id: centroIdActual
+                    }, { id: agriId });
+
+                    msg.textContent = 'Sin conexión: agricultor encolado para sincronizar.';
+                    msg.className = 'text-center mt-3 text-sm text-amber-700';
+                    document.getElementById('formAgricultor').reset();
+                } catch (err) {
+                    msg.textContent = 'Error al encolar agricultor: ' + err.message;
+                    msg.className = 'text-center mt-3 text-sm text-red-500';
+                }
+                btn.textContent = 'Agregar'; btn.disabled = false;
+                return;
+            }
+            // ===== FIN SOPORTE OFFLINE =====
 
             const { error } = await supabaseClient.from('agricultores').insert([{
                 nombre, cedula, codigo_finca: codigoFinca, hectareas, telefono, gps,
@@ -1781,7 +1808,6 @@
             }
             btn.textContent = 'Agregar'; btn.disabled = false;
         });
-
         async function cargarAgricultores() {
             if (!centroValido()) return;
             const cont = document.getElementById('contenedorAgricultores');
