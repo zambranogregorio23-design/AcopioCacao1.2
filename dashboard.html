@@ -1448,7 +1448,7 @@
             }
         }
 
-        document.getElementById('btnGuardarFactura').addEventListener('click', async () => {
+                document.getElementById('btnGuardarFactura').addEventListener('click', async () => {
             if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede guardar facturas.'); return; }
             if (!ticketActual) return;
@@ -1507,6 +1507,40 @@
                 excedente: it.excedente,
                 total: it.subtotal
             }));
+
+            // ===== SOPORTE OFFLINE (3B.6) =====
+            if (!navigator.onLine) {
+                try {
+                    await window.offline.encolar('factura', {
+                        factura: facturaPayload,
+                        items: itemsPayload,
+                        reemplaza_id: t.reemplazaId || null,
+                        centro_id: centroId
+                    }, { id: t.id });
+
+                    msg.textContent = 'Sin conexión: factura encolada para sincronizar.';
+                    msg.className = 'text-center mt-3 text-sm text-amber-700';
+                } catch (e) {
+                    msg.textContent = 'Error al encolar factura: ' + e.message;
+                    msg.className = 'text-center mt-3 text-sm text-red-500';
+                    btn.textContent = 'Guardar factura'; btn.disabled = false;
+                    return;
+                }
+
+                itemsFactura = [];
+                pesadasActuales = [];
+                facturaEnCorreccionId = null;
+                document.getElementById('avisoCorreccion').classList.add('hidden');
+                document.getElementById('tituloComprar').textContent = 'Comprar';
+                document.getElementById('compraVoucher').value = '';
+                renderItemsFactura();
+                actualizarResumenFactura();
+                document.getElementById('cardTicket').classList.add('hidden');
+                ticketActual = null;
+                btn.textContent = 'Guardar factura'; btn.disabled = false;
+                return;
+            }
+            // ===== FIN SOPORTE OFFLINE =====
 
             let guardadoOk = false;
             let errorMsg = '';
