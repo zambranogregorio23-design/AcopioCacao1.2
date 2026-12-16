@@ -1,13 +1,8 @@
 // ============================================================
-// AcopioCacao — Service Worker (Fase 3B.4)
-// Estrategia:
-//   - Estáticos locales: cache-first (rápido y offline)
-//   - CDN (Tailwind, Chart.js, QRCode, Supabase JS): stale-while-revalidate
-//   - Supabase (API/DB): network-first, sin cache (datos siempre frescos si hay red)
-//   - Navegación (HTML): network-first con fallback a cache (offline)
+// AcopioCacao — Service Worker (Fase 3B.4 Final)
 // ============================================================
 
-const SW_VERSION = 'acopiocacao-v3b4-1';
+const SW_VERSION = 'acopiocacao-v3b4-2';
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const CDN_CACHE    = `${SW_VERSION}-cdn`;
 
@@ -33,7 +28,7 @@ const CDN_ASSETS = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
 ];
 
-// Hosts que NUNCA deben cachearse (datos en vivo)
+// Hosts que NUNCA deben cachearse (datos en vivo de Supabase)
 const NO_CACHE_HOSTS = [
   'supabase.co',
   'supabase.in'
@@ -43,21 +38,33 @@ const NO_CACHE_HOSTS = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const staticCache = await caches.open(STATIC_CACHE);
-    // addAll falla si un solo recurso da 404; usamos add individual tolerante
     await Promise.all(
       STATIC_ASSETS.map(async (url) => {
-        try { await staticCache.add(url); }
-        catch (e) { console.warn('[SW] no se pudo precachear', url, e); }
+        try {
+          const res = await fetch(url, { cache: 'no-cache' });
+          if (res && res.ok) {
+            await staticCache.put(url, res);
+          }
+        } catch (e) {
+          console.warn('[SW] no se pudo precachear (opcional):', url);
+        }
       })
     );
+
     const cdnCache = await caches.open(CDN_CACHE);
     await Promise.all(
       CDN_ASSETS.map(async (url) => {
-        try { await cdnCache.add(url); }
-        catch (e) { console.warn('[SW] no se pudo precachear CDN', url, e); }
+        try {
+          const res = await fetch(url, { mode: 'cors' });
+          if (res && res.ok) {
+            await cdnCache.put(url, res);
+          }
+        } catch (e) {
+          console.warn('[SW] no se pudo precachear CDN:', url);
+        }
       })
     );
-    // Activar inmediatamente la nueva versión
+
     await self.skipWaiting();
   })());
 });
@@ -65,7 +72,6 @@ self.addEventListener('install', (event) => {
 // ---------- ACTIVATE ----------
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // Limpiar caches de versiones anteriores
     const keys = await caches.keys();
     await Promise.all(
       keys
@@ -75,7 +81,6 @@ self.addEventListener('activate', (event) => {
           return caches.delete(k);
         })
     );
-    // Tomar control de las páginas abiertas sin recargar
     await self.clients.claim();
   })());
 });
@@ -91,13 +96,14 @@ self.addEventListener('fetch', (event) => {
 
   // 1) Supabase / APIs en vivo: network-first, SIN cache
   if (NO_CACHE_HOSTS.some(h => url.hostname.includes(h))) {
-    event.respondWith(fetch(req).catch(() => {
-      // Si falla la red, devolvemos error controlado (la app usará la cola offline)
-      return new Response(JSON.stringify({ error: 'offline' }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }));
+    event.respondWith(
+      fetch(req).catch(() => {
+        return new Response(JSON.stringify({ error: 'offline' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      })
+    );
     return;
   }
 
@@ -107,7 +113,7 @@ self.addEventListener('fetch', (event) => {
       try {
         const fresh = await fetch(req);
         const cache = await caches.open(STATIC_CACHE);
-        cache.put(req, fresh.clone());
+        if (fresh && fresh.ok) cache.put(req, fresh.clone());
         return fresh;
       } catch (e) {
         const cache = await caches.open(STATIC_CACHE);
@@ -124,7 +130,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 3) CDNs externos: stale-while-revalidate
-  if (CDN_ASSETS.some(a => req.url.startsWith(a.split('?')[0])) || url.hostname.includes('jsdelivr') || url.hostname.includes('tailwindcss')) {
+  const isCdn = CDN_ASSETS.some(a => req.url.startsWith(a.split('?')[0]))
+    || url.hostname.includes('jsdelivr')
+    || url.hostname.includes('tailwindcss');
+
+  if (isCdn) {
     event.respondWith((async () => {
       const cache = await caches.open(CDN_CACHE);
       const cached = await cache.match(req);
