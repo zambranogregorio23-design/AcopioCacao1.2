@@ -45,7 +45,56 @@
             <button id="btnLogout" class="btn-outline px-2.5 py-1 text-[11px] font-semibold">Salir</button>
         </div>
     </header>
-
+    <!-- ===== BARRA OFFLINE / SYNC (3B.7) ===== -->
+    <div id="syncBar" class="hidden fixed top-[56px] left-0 right-0 z-[9999] px-4 py-2 text-sm font-medium flex items-center justify-between shadow-lg">
+        <div class="flex items-center gap-2">
+            <span id="syncDot" class="inline-block w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+            <span id="syncText">Online</span>
+            <span id="syncPending" class="hidden ml-2 px-2 py-0.5 rounded-full bg-yellow-300 text-yellow-900 text-xs font-bold"></span>
+        </div>
+        <button id="btnSyncNow" class="hidden px-3 py-1 rounded-lg bg-white/90 hover:bg-white text-gray-900 text-xs font-bold shadow">
+            Sincronizar ahora
+        </button>
+    </div>
+    <script>
+    window.__syncBar = {
+        el: document.getElementById('syncBar'),
+        dot: document.getElementById('syncDot'),
+        text: document.getElementById('syncText'),
+        pending: document.getElementById('syncPending'),
+        btn: document.getElementById('btnSyncNow'),
+        setState({ online, pending = 0, syncing = false }) {
+            const bar = this.el;
+            if (!bar) return;
+            bar.classList.remove('hidden','bg-green-600','bg-red-600','bg-yellow-500','bg-blue-600','text-white');
+            if (syncing) {
+                bar.classList.add('bg-blue-600','text-white');
+                this.dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-white animate-pulse';
+                this.text.textContent = 'Sincronizando…';
+            } else if (!online) {
+                bar.classList.add('bg-red-600','text-white');
+                this.dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-white';
+                this.text.textContent = 'Sin conexión';
+            } else if (pending > 0) {
+                bar.classList.add('bg-yellow-500','text-white');
+                this.dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-white';
+                this.text.textContent = 'Online';
+            } else {
+                bar.classList.add('hidden');
+                return;
+            }
+            if (pending > 0) {
+                this.pending.classList.remove('hidden');
+                this.pending.textContent = `${pending} pendiente${pending === 1 ? '' : 's'}`;
+                this.btn.classList.remove('hidden');
+            } else {
+                this.pending.classList.add('hidden');
+                this.btn.classList.add('hidden');
+            }
+        }
+    };
+    </script>
+    <!-- ========================================== -->
     <nav class="bg-white border-b border-gray-200 px-2 py-2 overflow-x-auto sticky top-[56px] z-30">
         <div class="flex space-x-1.5 min-w-max">
             <button id="tabControl" class="px-3 py-1.5 text-xs font-semibold tab-active">Control</button>
