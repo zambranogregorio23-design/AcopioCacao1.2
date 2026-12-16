@@ -40,6 +40,7 @@
             </div>
         </div>
         <div class="flex items-center space-x-2 flex-shrink-0">
+            <span id="rolBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">—</span>
             <span class="text-[10px] text-gray-500 whitespace-nowrap">Balanza: manual</span>
             <button id="btnLogout" class="btn-outline px-2.5 py-1 text-[11px] font-semibold">Salir</button>
         </div>
@@ -322,7 +323,6 @@
                 <button id="btnGuardarCierre" class="btn-primary w-full py-2.5">Guardar cierre</button>
             </div>
 
-            <!-- NUEVO: Registro de gastos -->
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Registrar gasto</h3>
                 <div class="space-y-3">
@@ -432,17 +432,6 @@
         <!-- ================= AJUSTES ================= -->
         <section id="seccionAjustes" class="hidden space-y-3">
             <div class="card">
-                <h3 class="text-sm font-bold mb-2">Crear usuario de la empresa</h3>
-                <p class="text-xs text-gray-500 mb-3">Crea un comprador o empleado que solo podrá ver y registrar datos de tu empresa.</p>
-                <label>Nombre</label><input type="text" id="nuNombre" class="mb-2">
-                <label>Correo</label><input type="email" id="nuCorreo" class="mb-2">
-                <label>Contraseña temporal (mínimo 8 caracteres)</label><input type="password" id="nuPassword" class="mb-2">
-                <label>Rol</label>
-                <select id="nuRol" class="mb-3"><option value="comprador">Comprador</option><option value="empleado">Empleado</option></select>
-                <button id="btnCrearUsuario" class="btn-primary w-full py-2 text-sm">Crear usuario</button>
-                <p id="nuMensaje" class="text-xs mt-2 hidden"></p>
-            </div>
-            <div class="card">
                 <h2 class="text-base font-bold mb-3">Configuración del Negocio</h2>
                 <div class="space-y-3">
                     <div><label>Nombre en el ticket</label><input type="text" id="cfgNombreTicket" placeholder="Centro de acopio"></div>
@@ -465,7 +454,7 @@
                     <p id="mensajeAjustes" class="text-center text-sm hidden"></p>
                 </div>
             </div>
-            <div class="card"><p class="text-sm text-gray-500">Versión web: 3.0 (Fase 2: transacciones + gastos + exportaciones)</p></div>
+            <div class="card"><p class="text-sm text-gray-500">Versión web: 3.1 (Fase 3A: seguridad + multi-centro + roles)</p></div>
             <div class="card">
                 <h2 class="text-base font-bold mb-2">Nube (Supabase)</h2>
                 <p class="text-xs text-gray-500 mb-3">Los datos se guardan en el teléfono aunque no haya señal. Cuando hay conexión se envían a la nube.</p>
@@ -544,6 +533,7 @@
         let voucherTransferencia = '';
         let listenerBuscadorAgregado = false;
         let centroIdActual = null;
+        let rolUsuario = 'operador';
         let menuAbiertoId = null;
 
         let facturaEnCorreccionId = null;
@@ -611,11 +601,31 @@
             mostrarTab('Control');
         }
 
+        function aplicarPermisosUI() {
+            const badge = document.getElementById('rolBadge');
+            if (badge) {
+                badge.textContent = rolUsuario;
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full ' +
+                    (rolUsuario === 'admin' ? 'bg-green-100 text-green-800' :
+                     rolUsuario === 'consulta' ? 'bg-gray-200 text-gray-600' :
+                     'bg-blue-100 text-blue-800');
+            }
+            const tabAjustes = document.getElementById('tabAjustes');
+            if (tabAjustes) tabAjustes.style.display = (rolUsuario === 'admin') ? '' : 'none';
+            if (rolUsuario !== 'admin') {
+                const secAjustes = document.getElementById('seccionAjustes');
+                if (secAjustes) secAjustes.classList.add('hidden');
+            }
+        }
+
         async function cargarConfigGlobal() {
             const { data: { user } } = await supabaseClient.auth.getUser();
-            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
+            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id, rol').eq('id', user.id).single();
             if (!perfil) return;
             centroIdActual = perfil.centro_id;
+            rolUsuario = perfil.rol || 'operador';
+            aplicarPermisosUI();
+
             const { data: config } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', perfil.centro_id).maybeSingle();
             if (config) {
                 kgPorQuintal = parseFloat(config.kg_quintal || 45.36);
@@ -636,26 +646,26 @@
             const now = new Date();
             document.getElementById('ctrlFechaHora').textContent = `Datos de este dispositivo, al ${now.toLocaleDateString('es-ES')}, ${now.toLocaleTimeString('es-ES')}.`;
 
-            const { count: totalProd } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true });
+            const { count: totalProd } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true }).eq('centro_id', centroIdActual);
             document.getElementById('ctrlTotalProd').textContent = totalProd || 0;
-            const { count: activos } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true }).eq('activo', true);
+            const { count: activos } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true }).eq('centro_id', centroIdActual).eq('activo', true);
             document.getElementById('ctrlActivos').textContent = activos || totalProd || 0;
 
             const hoyStr = fechaLocalEcuador(now);
             const inicioMesStr = inicioMesEcuador(now);
 
-            const { count: nuevosMes } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true }).gte('creado_en', inicioMesStr);
+            const { count: nuevosMes } = await supabaseClient.from('agricultores').select('*', { count: 'exact', head: true }).eq('centro_id', centroIdActual).gte('creado_en', inicioMesStr);
             document.getElementById('ctrlNuevosMes').textContent = nuevosMes || 0;
 
             const rangoHoy = rangoDiaEcuadorUTC(hoyStr);
-            const { data: facturasHoy } = await supabaseClient.from('facturas').select('id, total, neto, efectivo').gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
+            const { data: facturasHoy } = await supabaseClient.from('facturas').select('id, total, neto, efectivo').eq('centro_id', centroIdActual).gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
             let ingHoy = 0, efHoy = 0;
             (facturasHoy || []).forEach(f => { ingHoy += parseFloat(f.total || 0); efHoy += parseFloat(f.efectivo || 0); });
             document.getElementById('ctrlIngresosHoy').textContent = `$${ingHoy.toFixed(2)}`;
             document.getElementById('ctrlEfectivoHoy').textContent = `$${efHoy.toFixed(2)}`;
 
             const rangoMesInicio = rangoDiaEcuadorUTC(inicioMesStr).inicio;
-            const { data: facturasMes } = await supabaseClient.from('facturas').select('id, total').gte('fecha', rangoMesInicio).eq('anulada', false);
+            const { data: facturasMes } = await supabaseClient.from('facturas').select('id, total').eq('centro_id', centroIdActual).gte('fecha', rangoMesInicio).eq('anulada', false);
             let ingMes = 0;
             (facturasMes || []).forEach(f => { ingMes += parseFloat(f.total || 0); });
             document.getElementById('ctrlIngresosMes').textContent = `$${ingMes.toFixed(2)}`;
@@ -666,19 +676,18 @@
             const qqMes = await sumarQuintalesPorFacturas((facturasMes || []).map(f => f.id));
             document.getElementById('ctrlQqMes').textContent = qqMes.toFixed(2);
 
-            const { data: cierreHoy } = await supabaseClient.from('cierres_caja').select('*').eq('fecha', hoyStr).maybeSingle();
+            const { data: cierreHoy } = await supabaseClient.from('cierres_caja').select('*').eq('centro_id', centroIdActual).eq('fecha', hoyStr).maybeSingle();
             document.getElementById('ctrlSaldoCaja').textContent = cierreHoy ? `$${parseFloat(cierreHoy.efectivo_contado || 0).toFixed(2)}` : 'Sin cierre hoy';
 
             const mesActual = hoyStr.substring(0, 7);
-            const { data: metaMes } = await supabaseClient.from('metas').select('*').eq('mes', mesActual).maybeSingle();
+            const { data: metaMes } = await supabaseClient.from('metas').select('*').eq('centro_id', centroIdActual).eq('mes', mesActual).maybeSingle();
             if (metaMes && parseFloat(metaMes.meta_quintales || 0) > 0) {
                 document.getElementById('ctrlMeta').textContent = `${((qqMes / parseFloat(metaMes.meta_quintales)) * 100).toFixed(0)}%`;
             } else {
                 document.getElementById('ctrlMeta').textContent = 'Sin meta';
             }
 
-            // Gastos y balance del mes
-            const { data: gastosMes } = await supabaseClient.from('gastos').select('monto').gte('fecha', rangoMesInicio);
+            const { data: gastosMes } = await supabaseClient.from('gastos').select('monto').eq('centro_id', centroIdActual).gte('fecha', rangoMesInicio);
             let totalGastosMes = 0;
             (gastosMes || []).forEach(g => totalGastosMes += parseFloat(g.monto || 0));
             document.getElementById('ctrlGastosMes').textContent = `$${totalGastosMes.toFixed(2)}`;
@@ -690,7 +699,7 @@
 
         async function sumarQuintalesPorFacturas(idsFacturas) {
             if (!idsFacturas || !idsFacturas.length) return 0;
-            const { data: items } = await supabaseClient.from('compra_items').select('peso_neto').in('factura_id', idsFacturas);
+            const { data: items } = await supabaseClient.from('compra_items').select('peso_neto').eq('centro_id', centroIdActual).in('factura_id', idsFacturas);
             let kg = 0;
             (items || []).forEach(i => { kg += parseFloat(i.peso_neto || 0); });
             return kg / kgPorQuintal;
@@ -707,14 +716,14 @@
             }
             const rango7Inicio = rangoDiaEcuadorUTC(dias7[0]).inicio;
             const rango7Fin = rangoDiaEcuadorUTC(dias7[dias7.length - 1]).fin;
-            const { data: facturas7 } = await supabaseClient.from('facturas').select('id, fecha').gte('fecha', rango7Inicio).lte('fecha', rango7Fin).eq('anulada', false);
+            const { data: facturas7 } = await supabaseClient.from('facturas').select('id, fecha').eq('centro_id', centroIdActual).gte('fecha', rango7Inicio).lte('fecha', rango7Fin).eq('anulada', false);
             const ids7 = (facturas7 || []).map(f => f.id);
             const fechaPorFactura7 = {};
             (facturas7 || []).forEach(f => { fechaPorFactura7[f.id] = f.fecha; });
             const map7 = {};
             dias7.forEach(d => map7[d] = 0);
             if (ids7.length) {
-                const { data: items7 } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').in('factura_id', ids7);
+                const { data: items7 } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').eq('centro_id', centroIdActual).in('factura_id', ids7);
                 (items7 || []).forEach(it => {
                     const fUTC = fechaPorFactura7[it.factura_id];
                     if (!fUTC) return;
@@ -739,14 +748,14 @@
             }
             const rango30Inicio = rangoDiaEcuadorUTC(dias30[0]).inicio;
             const rango30Fin = rangoDiaEcuadorUTC(dias30[dias30.length - 1]).fin;
-            const { data: facturas30 } = await supabaseClient.from('facturas').select('id, fecha').gte('fecha', rango30Inicio).lte('fecha', rango30Fin).eq('anulada', false);
+            const { data: facturas30 } = await supabaseClient.from('facturas').select('id, fecha').eq('centro_id', centroIdActual).gte('fecha', rango30Inicio).lte('fecha', rango30Fin).eq('anulada', false);
             const ids30 = (facturas30 || []).map(f => f.id);
             const fechaPorFactura30 = {};
             (facturas30 || []).forEach(f => { fechaPorFactura30[f.id] = f.fecha; });
             const map30 = {};
             dias30.forEach(d => map30[d] = 0);
             if (ids30.length) {
-                const { data: items30 } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').in('factura_id', ids30);
+                const { data: items30 } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').eq('centro_id', centroIdActual).in('factura_id', ids30);
                 (items30 || []).forEach(it => {
                     const fUTC = fechaPorFactura30[it.factura_id];
                     if (!fUTC) return;
@@ -773,14 +782,14 @@
             }
             const inicio6M = rangoDiaEcuadorUTC(meses[0].clave + '-01').inicio;
             const fin6M = rangoDiaEcuadorUTC(fechaLocalEcuador(hoy)).fin;
-            const { data: facturas6M } = await supabaseClient.from('facturas').select('id, fecha').gte('fecha', inicio6M).lte('fecha', fin6M).eq('anulada', false);
+            const { data: facturas6M } = await supabaseClient.from('facturas').select('id, fecha').eq('centro_id', centroIdActual).gte('fecha', inicio6M).lte('fecha', fin6M).eq('anulada', false);
             const ids6M = (facturas6M || []).map(f => f.id);
             const fechaPorFact6M = {};
             (facturas6M || []).forEach(f => { fechaPorFact6M[f.id] = f.fecha; });
             const mapMes = {};
             meses.forEach(m => mapMes[m.clave] = 0);
             if (ids6M.length) {
-                const { data: items6M } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').in('factura_id', ids6M);
+                const { data: items6M } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').eq('centro_id', centroIdActual).in('factura_id', ids6M);
                 (items6M || []).forEach(it => {
                     const fUTC = fechaPorFact6M[it.factura_id];
                     if (!fUTC) return;
@@ -797,16 +806,16 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
             });
 
-            const { data: agris } = await supabaseClient.from('agricultores').select('id, nombre');
+            const { data: agris } = await supabaseClient.from('agricultores').select('id, nombre').eq('centro_id', centroIdActual);
             const nombrePorId = {};
             (agris || []).forEach(a => nombrePorId[a.id] = a.nombre);
-            const { data: facturasTop } = await supabaseClient.from('facturas').select('id, agricultor_id, fecha').gte('fecha', rango30Inicio).lte('fecha', rango30Fin).eq('anulada', false);
+            const { data: facturasTop } = await supabaseClient.from('facturas').select('id, agricultor_id, fecha').eq('centro_id', centroIdActual).gte('fecha', rango30Inicio).lte('fecha', rango30Fin).eq('anulada', false);
             const idsTop = (facturasTop || []).map(f => f.id);
             const agriPorFact = {};
             (facturasTop || []).forEach(f => { agriPorFact[f.id] = f.agricultor_id; });
             const kgPorAgri = {};
             if (idsTop.length) {
-                const { data: itemsTop } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').in('factura_id', idsTop);
+                const { data: itemsTop } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').eq('centro_id', centroIdActual).in('factura_id', idsTop);
                 (itemsTop || []).forEach(it => {
                     const aid = agriPorFact[it.factura_id];
                     if (!aid) return;
@@ -830,7 +839,7 @@
         }
 
         async function cargarMetasCentro(mesActual, qqMes, ingMes) {
-            const { data: metaMes } = await supabaseClient.from('metas').select('*').eq('mes', mesActual).maybeSingle();
+            const { data: metaMes } = await supabaseClient.from('metas').select('*').eq('centro_id', centroIdActual).eq('mes', mesActual).maybeSingle();
             const metaQq = metaMes && metaMes.meta_quintales ? parseFloat(metaMes.meta_quintales) : 0;
             const metaIng = metaMes && metaMes.meta_ingresos ? parseFloat(metaMes.meta_ingresos) : 0;
             const metaGas = metaMes && metaMes.presupuesto_gastos ? parseFloat(metaMes.presupuesto_gastos) : 0;
@@ -848,6 +857,7 @@
         }
 
         document.getElementById('btnGuardarMetas').addEventListener('click', async () => {
+            if (rolUsuario === 'consulta') { alert('Rol consulta no puede modificar metas.'); return; }
             const btn = document.getElementById('btnGuardarMetas');
             const msg = document.getElementById('mensajeMetas');
             const mesActual = fechaLocalEcuador(new Date()).substring(0, 7);
@@ -865,11 +875,11 @@
                 presupuesto_gastos: metaGas,
                 actualizado_en: new Date().toISOString()
             };
-            const { error } = await supabaseClient.from('metas').upsert([payload], { onConflict: 'mes' });
+            const { error } = await supabaseClient.from('metas').upsert([payload], { onConflict: 'centro_id,mes' });
             if (error) {
-                const { error: err2 } = await supabaseClient.from('metas').upsert([{ mes: mesActual, meta_quintales: metaQq }], { onConflict: 'mes' });
+                const { error: err2 } = await supabaseClient.from('metas').upsert([{ mes: mesActual, centro_id: centroIdActual, meta_quintales: metaQq }], { onConflict: 'centro_id,mes' });
                 if (err2) {
-                    msg.textContent = 'Error: ' + err2.message + ' (Verifica columnas en tabla metas)';
+                    msg.textContent = 'Error: ' + err2.message;
                     msg.className = 'text-center text-sm text-red-500';
                     btn.textContent = 'Guardar metas'; btn.disabled = false;
                     return;
@@ -883,7 +893,7 @@
 
         // --- COMPRAR ---
         async function cargarBuscadorAgricultores() {
-            const { data, error } = await supabaseClient.from('agricultores').select('*').order('nombre');
+            const { data, error } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
             if (error) return;
             agricultoresCache = (data || []).filter(a => a.activo !== false);
             const input = document.getElementById('buscarAgricultor');
@@ -1216,6 +1226,7 @@
         }
 
         document.getElementById('btnGenerarTicket').addEventListener('click', () => {
+            if (rolUsuario === 'consulta') { alert('Rol consulta no puede generar facturas.'); return; }
             if (!agricultorSeleccionado) { alert('Selecciona un agricultor'); return; }
             if (!itemsFactura.length) { alert('Agrega al menos un ítem'); return; }
 
@@ -1352,16 +1363,16 @@
             }
         }
 
-        // --- GUARDAR FACTURA ATÓMICA (RPC con fallback) ---
+        // --- GUARDAR FACTURA ATÓMICA ---
         document.getElementById('btnGuardarFactura').addEventListener('click', async () => {
+            if (rolUsuario === 'consulta') { alert('Rol consulta no puede guardar facturas.'); return; }
             if (!ticketActual) return;
             const btn = document.getElementById('btnGuardarFactura');
             const msg = document.getElementById('mensajeCompra');
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
 
             const { data: { user } } = await supabaseClient.auth.getUser();
-            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
-            const centroId = perfil?.centro_id;
+            const centroId = centroIdActual;
 
             if (!centroId) {
                 msg.textContent = 'No se encontró tu centro. Revisa tu perfil.';
@@ -1412,7 +1423,6 @@
                 total: it.subtotal
             }));
 
-            // 1) Intentar RPC atómica
             let guardadoOk = false;
             let errorMsg = '';
 
@@ -1433,11 +1443,10 @@
                 errorMsg = e.message;
             }
 
-            // 2) Si la RPC no está creada todavía, usar fallback (insert directo + borrado si falla)
             if (!guardadoOk) {
                 if (t.reemplazaId) {
-                    await supabaseClient.from('compra_items').delete().eq('factura_id', t.reemplazaId);
-                    await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId);
+                    await supabaseClient.from('compra_items').delete().eq('factura_id', t.reemplazaId).eq('centro_id', centroId);
+                    await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId).eq('centro_id', centroId);
                 }
 
                 const { error: errFac } = await supabaseClient.from('facturas').insert([{
@@ -1463,7 +1472,7 @@
                 }
 
                 if (errorItem) {
-                    await supabaseClient.from('facturas').delete().eq('id', t.id);
+                    await supabaseClient.from('facturas').delete().eq('id', t.id).eq('centro_id', centroId);
                     msg.textContent = 'Error al guardar ítem: ' + errorItem.message;
                     msg.className = 'text-center mt-3 text-sm text-red-500';
                     btn.textContent = 'Guardar factura'; btn.disabled = false;
@@ -1558,6 +1567,7 @@
         }
 
         document.getElementById('archivoImportar').addEventListener('change', async (e) => {
+            if (rolUsuario === 'consulta') { alert('Rol consulta no puede importar agricultores.'); e.target.value = ''; return; }
             const file = e.target.files[0];
             const msg = document.getElementById('mensajeImportar');
             if (!file) return;
@@ -1623,6 +1633,7 @@
 
         document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (rolUsuario === 'consulta') { alert('Rol consulta no puede registrar agricultores.'); return; }
             const nombre = document.getElementById('nombre').value.trim();
             const cedula = document.getElementById('cedula').value.trim();
             const codigoFinca = document.getElementById('codigoFincaInput').value.trim() || null;
@@ -1653,7 +1664,7 @@
         async function cargarAgricultores() {
             const cont = document.getElementById('contenedorAgricultores');
             cont.innerHTML = `<p class="text-gray-400 text-center">Cargando...</p>`;
-            const { data: agricultores, error } = await supabaseClient.from('agricultores').select('*').order('nombre');
+            const { data: agricultores, error } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
             if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
             if (!agricultores || !agricultores.length) {
                 cont.innerHTML = `<p class="text-gray-400 text-center">No hay agricultores registrados.</p>`;
@@ -1662,7 +1673,7 @@
             }
             document.getElementById('contadorAgricultores').textContent = `${agricultores.length} registrados`;
 
-            const { data: facturas } = await supabaseClient.from('facturas').select('id, agricultor_id, fecha, bono_acumulado, total, anulada').eq('anulada', false);
+            const { data: facturas } = await supabaseClient.from('facturas').select('id, agricultor_id, fecha, bono_acumulado, total, anulada').eq('centro_id', centroIdActual).eq('anulada', false);
             const facturasPorAgri = {};
             const facturasMesPorAgri = {};
             const hoyStr = fechaLocalEcuador(new Date());
@@ -1681,14 +1692,14 @@
             const todasFacturasIds = (facturas || []).map(f => f.id);
             let itemsPorFactura = {};
             if (todasFacturasIds.length) {
-                const { data: items } = await supabaseClient.from('compra_items').select('factura_id, producto, peso_neto, total').in('factura_id', todasFacturasIds);
+                const { data: items } = await supabaseClient.from('compra_items').select('factura_id, producto, peso_neto, total').eq('centro_id', centroIdActual).in('factura_id', todasFacturasIds);
                 (items || []).forEach(it => {
                     if (!itemsPorFactura[it.factura_id]) itemsPorFactura[it.factura_id] = [];
                     itemsPorFactura[it.factura_id].push(it);
                 });
             }
 
-            const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales').eq('mes', mesActual).maybeSingle();
+            const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales').eq('centro_id', centroIdActual).eq('mes', mesActual).maybeSingle();
             const metaMensual = metaMes ? parseFloat(metaMes.meta_quintales || 0) : 0;
 
             let html = '';
@@ -1760,7 +1771,7 @@
         };
 
         window.verInfoAgricultor = async (id) => {
-            const a = agricultoresCache.find(x => x.id === id) || (await supabaseClient.from('agricultores').select('*').eq('id', id).single()).data;
+            const a = agricultoresCache.find(x => x.id === id) || (await supabaseClient.from('agricultores').select('*').eq('id', id).eq('centro_id', centroIdActual).single()).data;
             if (!a) return;
             const modal = document.getElementById('modalAgricultor');
             document.getElementById('modalAgricultorTitulo').textContent = a.nombre;
@@ -1778,7 +1789,8 @@
         };
 
         window.editarAgricultor = async (id) => {
-            const { data: a } = await supabaseClient.from('agricultores').select('*').eq('id', id).single();
+            if (rolUsuario === 'consulta') { alert('Rol consulta no puede editar agricultores.'); return; }
+            const { data: a } = await supabaseClient.from('agricultores').select('*').eq('id', id).eq('centro_id', centroIdActual).single();
             if (!a) return;
             const nuevoNombre = prompt('Nombre:', a.nombre || '');
             if (nuevoNombre === null) return;
@@ -1796,24 +1808,26 @@
                 hectareas: parseFloat(nuevasHa) || null,
                 telefono: nuevoTel ? nuevoTel.trim() : null,
                 gps: nuevoGps ? nuevoGps.trim() : null
-            }).eq('id', id);
+            }).eq('id', id).eq('centro_id', centroIdActual);
 
             if (error) alert('Error al editar: ' + error.message);
             else { alert('Agricultor actualizado'); menuAbiertoId = null; cargarAgricultores(); }
         };
 
         window.toggleActivoAgricultor = async (id) => {
-            const { data: a } = await supabaseClient.from('agricultores').select('activo').eq('id', id).single();
+            if (rolUsuario !== 'admin') { alert('Solo un administrador puede activar/desactivar agricultores.'); return; }
+            const { data: a } = await supabaseClient.from('agricultores').select('activo').eq('id', id).eq('centro_id', centroIdActual).single();
             if (!a) return;
             const nuevo = a.activo === false ? true : false;
-            const { error } = await supabaseClient.from('agricultores').update({ activo: nuevo }).eq('id', id);
+            const { error } = await supabaseClient.from('agricultores').update({ activo: nuevo }).eq('id', id).eq('centro_id', centroIdActual);
             if (error) alert('Error: ' + error.message);
             else { alert(nuevo ? 'Agricultor activado' : 'Agricultor desactivado'); menuAbiertoId = null; cargarAgricultores(); }
         };
 
         window.eliminarAgricultor = async (id) => {
+            if (rolUsuario !== 'admin') { alert('Solo un administrador puede eliminar agricultores.'); return; }
             if (!confirm('¿Seguro que deseas eliminar este agricultor? Esta acción no se puede deshacer.')) return;
-            const { error } = await supabaseClient.from('agricultores').delete().eq('id', id);
+            const { error } = await supabaseClient.from('agricultores').delete().eq('id', id).eq('centro_id', centroIdActual);
             if (error) alert('Error al eliminar: ' + error.message);
             else { alert('Agricultor eliminado'); menuAbiertoId = null; cargarAgricultores(); cargarControl(); }
         };
@@ -1827,6 +1841,7 @@
             cont.innerHTML = `<p class="text-gray-400 text-center">Cargando facturas...</p>`;
             const { data, error } = await supabaseClient.from('facturas')
                 .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, codigo_finca, bono_acumulado, agricultor_id, agricultores(nombre, cedula)')
+                .eq('centro_id', centroIdActual)
                 .order('fecha', { ascending: false });
             if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
             if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay facturas registradas.</p>`; return; }
@@ -1835,7 +1850,7 @@
             const ids = data.map(f => f.id);
             itemsPorFacturaCache = {};
             if (ids.length) {
-                const { data: items } = await supabaseClient.from('compra_items').select('*').in('factura_id', ids);
+                const { data: items } = await supabaseClient.from('compra_items').select('*').eq('centro_id', centroIdActual).in('factura_id', ids);
                 (items || []).forEach(it => {
                     if (!itemsPorFacturaCache[it.factura_id]) itemsPorFacturaCache[it.factura_id] = [];
                     itemsPorFacturaCache[it.factura_id].push(it);
@@ -1944,6 +1959,7 @@
         };
 
         window.guardarVoucherFactura = async (id) => {
+            if (rolUsuario === 'consulta') { alert('Rol consulta no puede modificar vouchers.'); return; }
             const voucher = document.getElementById('voucherInput_' + id).value.trim();
             const estado = document.getElementById('estadoTransf_' + id).value;
             if (estado === 'realizada' && !voucher) {
@@ -1953,7 +1969,7 @@
             const { error } = await supabaseClient.from('facturas').update({
                 voucher: voucher || null,
                 estado_transferencia: estado
-            }).eq('id', id);
+            }).eq('id', id).eq('centro_id', centroIdActual);
             if (error) { alert('Error al guardar voucher: ' + error.message); return; }
             alert('Voucher y estado guardados');
             transferenciaExpandidaId = null;
@@ -1963,762 +1979,12 @@
         };
 
         window.corregirFactura = async (id) => {
+            if (rolUsuario === 'consulta') { alert('Rol consulta no puede corregir facturas.'); return; }
             const f = facturasCache.find(x => x.id === id);
             if (!f) return;
             if (f.anulada) { alert('No se puede corregir una factura anulada'); return; }
             const items = itemsPorFacturaCache[id] || [];
 
-            const { data: agri } = await supabaseClient.from('agricultores').select('*').eq('id', f.agricultor_id).single();
+            const { data: agri } = await supabaseClient.from('agricultores').select('*').eq('id', f.agricultor_id).eq('centro_id', centroIdActual).single();
             if (agri) {
-                agricultorSeleccionado = agri;
-                document.getElementById('buscarAgricultor').value = agri.nombre;
-                document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: ${agri.nombre} (${agri.cedula})`;
-            }
-
-            itemsFactura = items.map(it => {
-                const unidad = it.unidad || 'lb';
-                const pesoNetoKg = parseFloat(it.peso_neto || 0);
-                const pesoNetoUnidad = unidad === 'lb' ? pesoNetoKg / 0.453592 : pesoNetoKg;
-                const descPct = parseFloat(it.descuento_pct || 0);
-                const pesoBruto = descPct > 0 ? pesoNetoUnidad / (1 - descPct / 100) : pesoNetoUnidad;
-                return {
-                    producto: it.producto,
-                    unidad,
-                    pesadas: Array.isArray(it.pesadas) && it.pesadas.length ? it.pesadas : [pesoBruto],
-                    pesoBruto,
-                    descuentoPct: descPct,
-                    pesoNetoUnidad,
-                    pesoNetoKg,
-                    precioUnidad: parseFloat(it.precio_unitario || 0),
-                    subtotal: parseFloat(it.total || 0),
-                    bono: parseFloat(it.bono || 0),
-                    excedente: parseFloat(it.excedente || 0)
-                };
-            });
-
-            conFacturaSeleccionado = f.con_factura !== false;
-            document.getElementById('btnConFactura').classList.toggle('active', conFacturaSeleccionado);
-            document.getElementById('btnSinFactura').classList.toggle('active', !conFacturaSeleccionado);
-
-            const ef = parseFloat(f.efectivo || 0);
-            const tr = parseFloat(f.transferencia || 0);
-            if (tr > 0 && ef > 0) {
-                metodoPagoSeleccionado = 'mixto';
-                document.getElementById('btnPagoMixto').classList.add('active');
-                document.getElementById('btnPagoEfectivo').classList.remove('active');
-                document.getElementById('btnPagoTransferencia').classList.remove('active');
-                document.getElementById('bloqueTransferencia').classList.remove('hidden');
-                document.getElementById('bloqueMixto').classList.remove('hidden');
-                document.getElementById('compraMontoEfectivo').value = ef.toFixed(2);
-                document.getElementById('compraMontoTransferencia').value = tr.toFixed(2);
-            } else if (tr > 0) {
-                metodoPagoSeleccionado = 'transferencia';
-                document.getElementById('btnPagoTransferencia').classList.add('active');
-                document.getElementById('btnPagoEfectivo').classList.remove('active');
-                document.getElementById('btnPagoMixto').classList.remove('active');
-                document.getElementById('bloqueTransferencia').classList.remove('hidden');
-                document.getElementById('bloqueMixto').classList.add('hidden');
-            } else {
-                metodoPagoSeleccionado = 'efectivo';
-                document.getElementById('btnPagoEfectivo').classList.add('active');
-                document.getElementById('btnPagoTransferencia').classList.remove('active');
-                document.getElementById('btnPagoMixto').classList.remove('active');
-                document.getElementById('bloqueTransferencia').classList.add('hidden');
-                document.getElementById('bloqueMixto').classList.add('hidden');
-            }
-
-            document.getElementById('compraVoucher').value = f.voucher || '';
-            estadoTransferencia = f.voucher ? 'realizada' : (f.estado_transferencia || 'sin_realizar');
-            document.getElementById('btnTransfRealizada').classList.toggle('active', estadoTransferencia === 'realizada');
-            document.getElementById('btnTransfPendiente').classList.toggle('active', estadoTransferencia === 'pendiente');
-            document.getElementById('btnTransfSinRealizar').classList.toggle('active', estadoTransferencia === 'sin_realizar');
-
-            document.getElementById('compraFinca').value = f.codigo_finca || '';
-
-            facturaEnCorreccionId = id;
-            document.getElementById('avisoCorreccion').classList.remove('hidden');
-            document.getElementById('textoAvisoCorreccion').textContent = `Corrigiendo factura #${id} — al guardar reemplazará la anterior`;
-            document.getElementById('tituloComprar').textContent = 'Corregir compra';
-
-            renderItemsFactura();
-            actualizarResumenFactura();
-            mostrarTab('Comprar');
-        };
-
-        window.anularFactura = async (id) => {
-            if (!confirm('¿Seguro que quieres anular esta factura? Se sacará de caja, cupo y bonos, pero quedará registrada.')) return;
-            const { error } = await supabaseClient.from('facturas').update({ anulada: true }).eq('id', id);
-            if (error) { alert('Error al anular: ' + error.message); return; }
-
-            const { data: cfg } = await supabaseClient.from('configuracion_alerta').select('*').eq('centro_id', centroIdActual).maybeSingle();
-            if (!cfg || cfg.notif_anuladas !== false) {
-                await crearNotificacion('anulada', `ACOPIOCACAO: Se anuló la factura #${id}.`, id, 'pendiente');
-            }
-
-            alert('Factura anulada');
-            cargarFacturas();
-            cargarControl();
-            cargarCaja();
-            cargarAlertas();
-        };
-
-        // --- CAJA + GASTOS ---
-        document.getElementById('cajaDiario').addEventListener('click', () => { periodoCaja = 'diario'; actualizarBotonesPeriodo(); cargarCaja(); });
-        document.getElementById('cajaSemanal').addEventListener('click', () => { periodoCaja = 'semanal'; actualizarBotonesPeriodo(); cargarCaja(); });
-        document.getElementById('cajaMensual').addEventListener('click', () => { periodoCaja = 'mensual'; actualizarBotonesPeriodo(); cargarCaja(); });
-
-        function actualizarBotonesPeriodo() {
-            ['Diario','Semanal','Mensual'].forEach(p => {
-                const btn = document.getElementById('caja' + p);
-                btn.className = 'periodo-btn ' + (periodoCaja === p.toLowerCase() ? 'periodo-active' : 'periodo-inactive');
-            });
-            document.getElementById('cardCuadre').classList.toggle('hidden', periodoCaja !== 'diario');
-        }
-
-        function rangoFechas(periodo) {
-            const hoyStr = fechaLocalEcuador(new Date());
-            if (periodo === 'diario') {
-                const r = rangoDiaEcuadorUTC(hoyStr);
-                return { inicio: r.inicio, fin: r.fin };
-            }
-            if (periodo === 'semanal') {
-                const hoy = new Date();
-                const hace7 = new Date(hoy); hace7.setDate(hoy.getDate() - 6);
-                const inicioStr = fechaLocalEcuador(hace7);
-                return { inicio: rangoDiaEcuadorUTC(inicioStr).inicio, fin: rangoDiaEcuadorUTC(hoyStr).fin };
-            }
-            const inicioMesStr = inicioMesEcuador(new Date());
-            return { inicio: rangoDiaEcuadorUTC(inicioMesStr).inicio, fin: rangoDiaEcuadorUTC(hoyStr).fin };
-        }
-
-        let efectivoDelDia = 0;
-
-        async function cargarCaja() {
-            const { inicio, fin } = rangoFechas(periodoCaja);
-            const { data: facturasPeriodo } = await supabaseClient.from('facturas')
-                .select('id, neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha, con_factura, anulada')
-                .gte('fecha', inicio).lte('fecha', fin).eq('anulada', false);
-
-            let brutas = 0, ret = 0, neto = 0, ef = 0, tr = 0;
-            let transR = {c:0,m:0}, transP = {c:0,m:0}, transS = {c:0,m:0};
-            let conFacturaBruto = 0, sinFacturaBruto = 0;
-
-            (facturasPeriodo || []).forEach(f => {
-                brutas += parseFloat(f.total || 0);
-                ret += parseFloat(f.retencion || 0);
-                neto += parseFloat(f.neto || 0);
-                ef += parseFloat(f.efectivo || 0);
-                tr += parseFloat(f.transferencia || 0);
-
-                if (parseFloat(f.transferencia || 0) > 0) {
-                    const est = f.estado_transferencia || 'pendiente';
-                    if (est === 'realizada') { transR.c++; transR.m += parseFloat(f.transferencia); }
-                    else if (est === 'pendiente') { transP.c++; transP.m += parseFloat(f.transferencia); }
-                    else { transS.c++; transS.m += parseFloat(f.transferencia); }
-                }
-
-                if (f.con_factura === false) sinFacturaBruto += parseFloat(f.total || 0);
-                else conFacturaBruto += parseFloat(f.total || 0);
-            });
-
-            const { data: gastosPeriodo } = await supabaseClient.from('gastos')
-                .select('monto').gte('fecha', inicio).lte('fecha', fin);
-            let totalGastos = 0;
-            (gastosPeriodo || []).forEach(g => totalGastos += parseFloat(g.monto || 0));
-
-            document.getElementById('cajaBrutas').textContent = `$${brutas.toFixed(2)}`;
-            document.getElementById('cajaRetenciones').textContent = `$${ret.toFixed(2)}`;
-            document.getElementById('cajaNeto').textContent = `$${neto.toFixed(2)}`;
-            document.getElementById('cajaEfectivo').textContent = `$${ef.toFixed(2)}`;
-            document.getElementById('cajaTransferencia').textContent = `$${tr.toFixed(2)}`;
-            document.getElementById('cajaGastos').textContent = `$${totalGastos.toFixed(2)}`;
-            document.getElementById('cajaBalance').textContent = `$${(neto - totalGastos).toFixed(2)}`;
-
-            document.getElementById('transRealizadas').textContent = `${transR.c} · $${transR.m.toFixed(2)}`;
-            document.getElementById('transPendientes').textContent = `${transP.c} · $${transP.m.toFixed(2)}`;
-            document.getElementById('transSinRealizar').textContent = `${transS.c} · $${transS.m.toFixed(2)}`;
-
-            if (periodoCaja === 'diario') actualizarCuadre(ef);
-
-            dibujarGraficoTendencia(facturasPeriodo || []);
-
-            const idsFacturas = (facturasPeriodo || []).map(f => f.id);
-            let items = [];
-            if (idsFacturas.length > 0) {
-                const { data: itemsData } = await supabaseClient.from('compra_items').select('producto, total').in('factura_id', idsFacturas);
-                items = itemsData || [];
-            }
-            const porProducto = {};
-            items.forEach(it => { const k = it.producto || 'Cacao'; porProducto[k] = (porProducto[k] || 0) + parseFloat(it.total || 0); });
-            manejarGraficoPastel('graficoProducto', 'boxProducto', 'textoProducto', Object.keys(porProducto), Object.values(porProducto), ['#4d7c2a', '#84cc16', '#a3e635', '#16a34a', '#22c55e']);
-
-            const porPago = {
-                'Efectivo': (facturasPeriodo || []).reduce((a, f) => a + parseFloat(f.efectivo || 0), 0),
-                'Transferencia': (facturasPeriodo || []).reduce((a, f) => a + parseFloat(f.transferencia || 0), 0)
-            };
-            manejarGraficoPastel('graficoPago', 'boxPago', 'textoPago', Object.keys(porPago), Object.values(porPago), ['#4d7c2a', '#f59e0b']);
-
-            manejarGraficoPastel('graficoFactura', 'boxFactura', 'textoFactura', ['Con factura', 'Sin factura'], [conFacturaBruto, sinFacturaBruto], ['#4d7c2a', '#ef4444']);
-
-            await cargarListaGastos();
-        }
-
-        async function cargarListaGastos() {
-            const cont = document.getElementById('listaGastos');
-            if (!cont) return;
-            const { data } = await supabaseClient.from('gastos').select('*').order('fecha', { ascending: false }).limit(10);
-            if (!data || !data.length) {
-                cont.innerHTML = '<p class="text-gray-500 py-2">Sin gastos registrados.</p>';
-                return;
-            }
-            let html = '';
-            data.forEach(g => {
-                const fecha = new Date(g.fecha).toLocaleDateString('es-ES');
-                html += `
-                <div class="py-2 flex justify-between items-center">
-                    <div>
-                        <p class="font-semibold text-gray-700">${g.categoria || 'Gasto'} · $${parseFloat(g.monto || 0).toFixed(2)}</p>
-                        <p class="text-gray-500">${g.descripcion || ''} · ${fecha}</p>
-                    </div>
-                </div>`;
-            });
-            cont.innerHTML = html;
-        }
-
-        document.getElementById('btnGuardarGasto').addEventListener('click', async () => {
-            const btn = document.getElementById('btnGuardarGasto');
-            const msg = document.getElementById('mensajeGasto');
-            const categoria = document.getElementById('gastoCategoria').value;
-            const descripcion = document.getElementById('gastoDescripcion').value.trim();
-            const monto = parseFloat(document.getElementById('gastoMonto').value || 0);
-
-            if (monto <= 0) { alert('Ingresa un monto válido'); return; }
-            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
-
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const gastoId = 'GST-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
-
-            const { error } = await supabaseClient.from('gastos').insert([{
-                id: gastoId,
-                centro_id: centroIdActual,
-                fecha: new Date().toISOString(),
-                categoria,
-                descripcion,
-                monto,
-                creado_por: user.id
-            }]);
-
-            if (error) {
-                msg.textContent = 'Error: ' + error.message;
-                msg.className = 'text-center text-sm text-red-500';
-            } else {
-                msg.textContent = '¡Gasto registrado!';
-                msg.className = 'text-center text-sm text-green-600';
-                document.getElementById('gastoDescripcion').value = '';
-                document.getElementById('gastoMonto').value = '';
-                await cargarCaja();
-            }
-            btn.textContent = 'Guardar gasto'; btn.disabled = false;
-        });
-
-        function manejarGraficoPastel(canvasId, boxId, textoId, labels, data, colors) {
-            const canvas = document.getElementById(canvasId);
-            const box = document.getElementById(boxId);
-            const texto = document.getElementById(textoId);
-            if (!canvas || !box || !texto) return;
-            if (graficos[canvasId]) { graficos[canvasId].destroy(); graficos[canvasId] = null; }
-            const total = data.reduce((a, b) => a + b, 0);
-            if (total === 0) {
-                box.classList.add('hidden');
-                texto.classList.remove('hidden');
-            } else {
-                box.classList.remove('hidden');
-                texto.classList.add('hidden');
-                graficos[canvasId] = new Chart(canvas, {
-                    type: 'doughnut',
-                    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
-                });
-            }
-        }
-
-        function actualizarCuadre(efectivoHoy) {
-            efectivoDelDia = efectivoHoy;
-            const inicial = parseFloat(document.getElementById('efectivoInicial').value || 0);
-            const contado = parseFloat(document.getElementById('efectivoContado').value || 0);
-            const esperado = inicial + efectivoDelDia;
-            document.getElementById('efectivoEsperado').textContent = `$${esperado.toFixed(2)}`;
-            if (!isNaN(contado) && contado > 0) {
-                const dif = contado - esperado;
-                const el = document.getElementById('diferenciaCierre');
-                el.textContent = `${dif >= 0 ? '+' : ''}$${dif.toFixed(2)}`;
-                el.className = dif >= 0 ? 'font-semibold text-green-600' : 'font-semibold text-red-600';
-            }
-        }
-
-        ['efectivoInicial','efectivoContado'].forEach(id => {
-            document.getElementById(id).addEventListener('input', () => actualizarCuadre(efectivoDelDia));
-        });
-
-        function dibujarGraficoTendencia(facturas) {
-            const canvas = document.getElementById('graficoTendencia');
-            if (!canvas) return;
-            if (graficos.tend) graficos.tend.destroy();
-            const agrupado = {};
-            facturas.forEach(f => {
-                const d = fechaLocalEcuador(new Date(f.fecha)).substring(5).split('-').reverse().join('/');
-                agrupado[d] = (agrupado[d] || 0) + parseFloat(f.neto || 0);
-            });
-            const labels = Object.keys(agrupado).sort();
-            const valores = labels.map(l => agrupado[l]);
-            document.getElementById('maxTend').textContent = `máx $${Math.max(...valores, 0).toFixed(2)}`;
-            graficos.tend = new Chart(canvas, {
-                type: 'line',
-                data: { labels, datasets: [{ label: 'Neto pagado ($)', data: valores, borderColor: '#4d7c2a', backgroundColor: 'rgba(77, 124, 42, 0.15)', fill: true, tension: 0.3, pointRadius: 3 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v } } } }
-            });
-        }
-
-        document.getElementById('btnGuardarCierre').addEventListener('click', async () => {
-            const inicial = parseFloat(document.getElementById('efectivoInicial').value);
-            const contado = parseFloat(document.getElementById('efectivoContado').value);
-            if (isNaN(inicial) || isNaN(contado)) { alert('Ingresa valores válidos'); return; }
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const { error } = await supabaseClient.from('cierres_caja').insert([{
-                fecha: fechaLocalEcuador(new Date()),
-                efectivo_inicial: inicial, efectivo_contado: contado, creado_por: user.id
-            }]);
-            if (error) alert('Error: ' + error.message);
-            else { alert('Cierre guardado con éxito'); cargarControl(); }
-        });
-
-        // --- ALERTAS ---
-        async function cargarAlertas() {
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
-            if (!perfil) return;
-            const { data: config } = await supabaseClient.from('configuracion_alerta').select('*').eq('centro_id', perfil.centro_id).maybeSingle();
-            if (config) {
-                document.getElementById('alertaCompras').checked = config.notif_compras;
-                document.getElementById('alertaAnuladas').checked = config.notif_anuladas;
-                document.getElementById('alertaMetas').checked = config.notif_metas;
-                document.getElementById('alertaCupo').checked = config.notif_cupo;
-                document.getElementById('alertaCambios').checked = config.notif_cambios;
-            }
-            await cargarListaNotificaciones();
-        }
-
-        async function cargarListaNotificaciones() {
-            const cont = document.getElementById('listaNotificaciones');
-            if (!cont) return;
-
-            let notifs = [];
-            try {
-                const { data, error } = await supabaseClient.from('notificaciones').select('*').order('fecha', { ascending: false }).limit(50);
-                if (!error && data) notifs = data;
-            } catch (e) { /* tabla opcional */ }
-
-            if (!notifs.length) {
-                const { data: facturas } = await supabaseClient.from('facturas')
-                    .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, agricultor_id, agricultores(nombre, cedula)')
-                    .order('fecha', { ascending: false })
-                    .limit(40);
-                const facturasArr = facturas || [];
-                const ids = facturasArr.map(f => f.id);
-                let itemsPorFac = {};
-                if (ids.length) {
-                    const { data: items } = await supabaseClient.from('compra_items').select('factura_id, producto, peso_neto').in('factura_id', ids);
-                    (items || []).forEach(it => {
-                        if (!itemsPorFac[it.factura_id]) itemsPorFac[it.factura_id] = [];
-                        itemsPorFac[it.factura_id].push(it);
-                    });
-                }
-
-                const generadas = [];
-                facturasArr.forEach(f => {
-                    const agri = f.agricultores ? f.agricultores.nombre : 'Agricultor';
-                    const its = itemsPorFac[f.id] || [];
-                    const qqCacao = its.filter(it => esProductoCacao(it.producto)).reduce((a, it) => a + (parseFloat(it.peso_neto || 0) / kgPorQuintal), 0);
-                    const prods = its.map(it => (it.producto || '').toLowerCase()).filter(Boolean).join(', ') || 'productos';
-
-                    if (parseFloat(f.transferencia || 0) > 0) {
-                        const realizada = (f.estado_transferencia === 'realizada') || !!f.voucher;
-                        generadas.push({
-                            id: 'auto-transf-' + f.id,
-                            tipo: 'transferencia',
-                            mensaje: `${realizada ? '🟢' : '🔴'} Transferencia ${realizada ? 'realizada' : 'sin realizar'} por $${parseFloat(f.transferencia).toFixed(2).replace('.', ',')} a ${agri}.`,
-                            fecha: f.fecha,
-                            leida: realizada,
-                            estado: realizada ? 'Realizada' : 'Pendiente',
-                            factura_id: f.id
-                        });
-                    }
-                    if (qqCacao > 0) {
-                        generadas.push({
-                            id: 'auto-compra-' + f.id,
-                            tipo: 'compra',
-                            mensaje: `• ACOPIOCACAO: Se registró una compra de ${qqCacao.toFixed(2)} quintales de ${prods} por $${parseFloat(f.total || 0).toFixed(2).replace('.', ',')} a ${agri}.`,
-                            fecha: f.fecha,
-                            leida: false,
-                            estado: 'Pendiente',
-                            factura_id: f.id
-                        });
-                    } else {
-                        generadas.push({
-                            id: 'auto-compra-' + f.id,
-                            tipo: 'compra',
-                            mensaje: `• ACOPIOCACAO: Se registró una compra de ${prods} por $${parseFloat(f.total || 0).toFixed(2).replace('.', ',')} a ${agri}.`,
-                            fecha: f.fecha,
-                            leida: false,
-                            estado: 'Pendiente',
-                            factura_id: f.id
-                        });
-                    }
-                });
-                generadas.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-                notifs = generadas;
-            }
-
-            if (!notifs.length) {
-                cont.innerHTML = `<p class="text-gray-500 py-2">Sin notificaciones.</p>`;
-                return;
-            }
-
-            const leidasLocales = JSON.parse(localStorage.getItem('notifLeidas') || '{}');
-            let html = '';
-            notifs.forEach(n => {
-                const msg = n.mensaje || n.texto || n.descripcion || '';
-                const fechaTxt = n.fecha ? new Date(n.fecha).toLocaleString('es-ES') : '';
-                const esTransf = n.tipo === 'transferencia' || (msg || '').toLowerCase().includes('transferencia');
-                const punto = esTransf ? '' : '';
-                const leida = n.leida || leidasLocales[n.id] || leidasLocales.all || false;
-                const estadoTxt = n.estado ? ` · ${n.estado}` : (leida ? ' · Leída' : ' · Pendiente');
-
-                html += `
-                <div class="py-3 flex justify-between items-start gap-2">
-                    <div class="flex-1">
-                        <p class="text-sm text-gray-800">${punto}${msg}</p>
-                        <p class="text-xs text-gray-500 mt-1">${fechaTxt}${estadoTxt}</p>
-                    </div>
-                    ${!leida ? `<button type="button" class="btn-outline px-3 py-1.5 text-xs whitespace-nowrap" onclick="marcarNotificacionLeida('${n.id}')">Marcar leída</button>` : ''}
-                </div>`;
-            });
-            cont.innerHTML = html;
-        }
-
-        window.marcarNotificacionLeida = async (id) => {
-            const leidasLocales = JSON.parse(localStorage.getItem('notifLeidas') || '{}');
-            leidasLocales[id] = true;
-            localStorage.setItem('notifLeidas', JSON.stringify(leidasLocales));
-            try { await supabaseClient.from('notificaciones').update({ leida: true }).eq('id', id); } catch (e) {}
-            await cargarListaNotificaciones();
-        };
-
-        document.getElementById('btnMarcarLeidas').addEventListener('click', async () => {
-            localStorage.setItem('notifLeidas', JSON.stringify({ all: true }));
-            try { await supabaseClient.from('notificaciones').update({ leida: true }).eq('leida', false); } catch (e) {}
-            await cargarListaNotificaciones();
-        });
-
-        ['alertaCompras','alertaAnuladas','alertaMetas','alertaCupo','alertaCambios'].forEach(id => {
-            document.getElementById(id).addEventListener('change', async () => {
-                const { data: { user } } = await supabaseClient.auth.getUser();
-                const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
-                if (!perfil) return;
-                const payload = {
-                    centro_id: perfil.centro_id,
-                    notif_compras: document.getElementById('alertaCompras').checked,
-                    notif_anuladas: document.getElementById('alertaAnuladas').checked,
-                    notif_metas: document.getElementById('alertaMetas').checked,
-                    notif_cupo: document.getElementById('alertaCupo').checked,
-                    notif_cambios: document.getElementById('alertaCambios').checked
-                };
-                await supabaseClient.from('configuracion_alerta').upsert([payload], { onConflict: 'centro_id' });
-            });
-        });
-
-        // --- ASISTENTE ---
-        function preguntaRapida(texto) {
-            document.getElementById('preguntaAsistente').value = texto;
-            document.getElementById('btnPreguntar').click();
-        }
-
-        document.getElementById('btnPreguntar').addEventListener('click', async () => {
-            const q = document.getElementById('preguntaAsistente').value.toLowerCase();
-            const resp = document.getElementById('respuestaAsistente');
-            resp.textContent = 'Consultando datos...';
-            const hoyStr = fechaLocalEcuador(new Date());
-            const rangoHoy = rangoDiaEcuadorUTC(hoyStr);
-
-            if (q.includes('cuánto cacao') || q.includes('cuanto cacao') || q.includes('comprado hoy')) {
-                const { data: facturasHoy } = await supabaseClient.from('facturas').select('id').gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
-                const ids = (facturasHoy || []).map(f => f.id);
-                let kg = 0;
-                if (ids.length) {
-                    const { data } = await supabaseClient.from('compra_items').select('peso_neto, producto').in('factura_id', ids);
-                    (data || []).forEach(i => { if (esProductoCacao(i.producto)) kg += parseFloat(i.peso_neto || 0); });
-                }
-                resp.textContent = `Hoy se han comprado ${kg.toFixed(2)} kg de cacao (${(kg/kgPorQuintal).toFixed(2)} quintales).`;
-            } else if (q.includes('ingresó hoy') || q.includes('ingreso')) {
-                const { data } = await supabaseClient.from('facturas').select('total').gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
-                let total = 0; (data || []).forEach(f => total += parseFloat(f.total || 0));
-                resp.textContent = `Los ingresos de hoy son $${total.toFixed(2)}.`;
-            } else if (q.includes('meta')) {
-                const mesActual = hoyStr.substring(0, 7);
-                const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales, meta_ingresos').eq('mes', mesActual).maybeSingle();
-                if (metaMes && parseFloat(metaMes.meta_quintales || 0) > 0) {
-                    resp.textContent = `La meta de este mes es ${metaMes.meta_quintales} quintales${metaMes.meta_ingresos ? ` y $${metaMes.meta_ingresos} en ingresos` : ''}.`;
-                } else {
-                    resp.textContent = 'Aún no tienes una meta configurada para este mes.';
-                }
-            } else if (q.includes('agricultor')) {
-                const { data } = await supabaseClient.from('agricultores').select('nombre').limit(5);
-                resp.textContent = data.length ? `Agricultores registrados recientemente: ${data.map(a => a.nombre).join(', ')}.` : 'No hay agricultores registrados.';
-            } else if (q.includes('gasto')) {
-                const rangoMes = rangoDiaEcuadorUTC(hoyStr.substring(0, 7) + '-01').inicio;
-                const { data } = await supabaseClient.from('gastos').select('monto').gte('fecha', rangoMes);
-                let t = 0; (data || []).forEach(g => t += parseFloat(g.monto || 0));
-                resp.textContent = `Los gastos del mes suman $${t.toFixed(2)}.`;
-            } else {
-                resp.textContent = 'Para registrar una compra ve a la pestaña "Comprar", selecciona un agricultor y llena los datos.';
-            }
-        });
-
-        // --- AJUSTES ---
-        async function cargarAjustes() {
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
-            if (!perfil) return;
-            const { data: config } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', perfil.centro_id).maybeSingle();
-            if (config) {
-                document.getElementById('cfgNombreTicket').value = config.nombre_ticket || '';
-                document.getElementById('cfgRetencion').value = config.retencion_pct ?? 10;
-                document.getElementById('cfgCupo').value = config.cupo_anual_ha ?? 1300;
-                document.getElementById('cfgBono').value = config.bono_quintal ?? 3.17;
-                document.getElementById('cfgKgQuintal').value = config.kg_quintal ?? 45.36;
-                document.getElementById('cfgPrecioBase').value = config.precio_base ?? '';
-                document.getElementById('cfgPrecioCafe').value = config.precio_base_cafe ?? '';
-                document.getElementById('cfgPrecioPimienta').value = config.precio_base_pimienta ?? '';
-                document.getElementById('cfgPrecioMaracuyaKg').value = config.precio_maracuya_kg ?? '';
-                document.getElementById('cfgDescuentoHumedad').value = config.descuento_humedad || 'peso';
-            }
-        }
-
-        document.getElementById('btnGuardarAjustes').addEventListener('click', async () => {
-            const btn = document.getElementById('btnGuardarAjustes');
-            const msg = document.getElementById('mensajeAjustes');
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id').eq('id', user.id).single();
-            if (!perfil) { alert('No se encontró tu centro'); return; }
-            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
-
-            const payload = {
-                centro_id: perfil.centro_id,
-                nombre_ticket: document.getElementById('cfgNombreTicket').value || 'Centro de acopio',
-                retencion_pct: parseFloat(document.getElementById('cfgRetencion').value || 10),
-                cupo_anual_ha: parseFloat(document.getElementById('cfgCupo').value || 1300),
-                bono_quintal: parseFloat(document.getElementById('cfgBono').value || 3.17),
-                kg_quintal: parseFloat(document.getElementById('cfgKgQuintal').value || 45.36),
-                precio_base: parseFloat(document.getElementById('cfgPrecioBase').value || 0),
-                precio_base_cafe: parseFloat(document.getElementById('cfgPrecioCafe').value || 0),
-                precio_base_pimienta: parseFloat(document.getElementById('cfgPrecioPimienta').value || 0),
-                precio_maracuya_kg: parseFloat(document.getElementById('cfgPrecioMaracuyaKg').value || 0),
-                descuento_humedad: document.getElementById('cfgDescuentoHumedad').value,
-                actualizado_en: new Date().toISOString()
-            };
-
-            let { error } = await supabaseClient.from('configuracion_centro').upsert([payload], { onConflict: 'centro_id' });
-            if (error) {
-                const payloadBase = {
-                    centro_id: payload.centro_id,
-                    nombre_ticket: payload.nombre_ticket,
-                    retencion_pct: payload.retencion_pct,
-                    cupo_anual_ha: payload.cupo_anual_ha,
-                    bono_quintal: payload.bono_quintal,
-                    kg_quintal: payload.kg_quintal,
-                    precio_base: payload.precio_base,
-                    descuento_humedad: payload.descuento_humedad,
-                    actualizado_en: payload.actualizado_en
-                };
-                const { error: err2 } = await supabaseClient.from('configuracion_centro').upsert([payloadBase], { onConflict: 'centro_id' });
-                if (err2) error = err2; else error = null;
-            }
-
-            if (error) {
-                msg.textContent = 'Error: ' + error.message;
-                msg.className = 'text-center text-sm text-red-500 mt-2';
-            } else {
-                msg.textContent = '¡Ajustes guardados con éxito!';
-                msg.className = 'text-center text-sm text-green-600 mt-2';
-                kgPorQuintal = payload.kg_quintal;
-                bonoPorQuintal = payload.bono_quintal;
-                retencionDefecto = payload.retencion_pct;
-                cupoAnualHa = payload.cupo_anual_ha;
-                precioBaseCacao = payload.precio_base;
-                precioBaseCafe = payload.precio_base_cafe;
-                precioBasePimienta = payload.precio_base_pimienta;
-                precioMaracuyaKg = payload.precio_maracuya_kg;
-                descuentoHumedadModo = payload.descuento_humedad;
-                nombreTicket = payload.nombre_ticket;
-                actualizarUnidadPorProducto();
-                actualizarResumenFactura();
-            }
-            btn.textContent = 'Guardar ajustes'; btn.disabled = false;
-        });
-
-        document.getElementById('btnSincronizarAhora').addEventListener('click', async () => {
-            const msg = document.getElementById('mensajeSync');
-            msg.textContent = 'Sincronizando...';
-            msg.className = 'text-center text-sm mt-2 text-gray-600';
-            await cargarControl();
-            await cargarAjustes();
-            msg.textContent = '¡Sincronización completada!';
-            msg.className = 'text-center text-sm mt-2 text-green-600';
-            setTimeout(() => msg.classList.add('hidden'), 3000);
-        });
-
-        document.getElementById('btnNubeLogin').addEventListener('click', async () => {
-            const correo = document.getElementById('nubeCorreo').value;
-            const pass = document.getElementById('nubePassword').value;
-            if (!pass) { alert('Ingresa tu contraseña para re-autenticar'); return; }
-            const { error } = await supabaseClient.auth.signInWithPassword({ email: correo, password: pass });
-            if (error) alert('Error: ' + error.message);
-            else alert('Sesión re-autenticada con éxito');
-        });
-
-        function alertaSoloApp(nombre) {
-            alert(`"${nombre}" solo está disponible en la aplicación móvil (APK). Desde la web puedes operar con la balanza en modo manual.`);
-        }
-
-        // --- EXPORTACIONES ---
-        function descargarCSV(nombreArchivo, contenido) {
-            const blob = new Blob(["\uFEFF" + contenido], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = nombreArchivo;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
-
-        document.getElementById('btnDescargarExcel').addEventListener('click', async () => {
-            const { data } = await supabaseClient.from('facturas').select('id, fecha, total, retencion, neto, efectivo, transferencia, agricultores(nombre, cedula)').order('fecha', { ascending: false });
-            if (!data || !data.length) { alert('No hay facturas para exportar'); return; }
-            let csv = 'Factura,Fecha,Agricultor,Cedula,Total bruto,Retencion,Neto,Efectivo,Transferencia\n';
-            data.forEach(f => {
-                const fecha = new Date(f.fecha).toLocaleDateString('es-ES');
-                const agri = f.agricultores ? f.agricultores.nombre : '';
-                const ced = f.agricultores ? f.agricultores.cedula : '';
-                csv += `${f.id},${fecha},"${agri}",${ced},${f.total},${f.retencion},${f.neto},${f.efectivo},${f.transferencia}\n`;
-            });
-            descargarCSV(`AcopioCacao_Facturas_${fechaLocalEcuador(new Date())}.csv`, csv);
-        });
-
-        document.getElementById('btnDescargarItems').addEventListener('click', async () => {
-            const { data } = await supabaseClient.from('compra_items').select('factura_id, producto, unidad, peso_bruto, peso_neto, descuento_pct, precio_unitario, bono, total').order('factura_id');
-            if (!data || !data.length) { alert('No hay ítems para exportar'); return; }
-            let csv = 'FacturaID,Producto,Unidad,Peso bruto,Peso neto (kg),Descuento %,Precio unitario,Bono,Total\n';
-            data.forEach(it => {
-                csv += `${it.factura_id},"${it.producto}",${it.unidad},${it.peso_bruto},${it.peso_neto},${it.descuento_pct},${it.precio_unitario},${it.bono},${it.total}\n`;
-            });
-            descargarCSV(`AcopioCacao_Items_${fechaLocalEcuador(new Date())}.csv`, csv);
-        });
-
-        document.getElementById('btnDescargarAgricultores').addEventListener('click', async () => {
-            const { data } = await supabaseClient.from('agricultores').select('*').order('nombre');
-            if (!data || !data.length) { alert('No hay agricultores para exportar'); return; }
-            let csv = 'Nombre,Cedula,Codigo finca,Hectareas,Telefono,GPS,Activo\n';
-            data.forEach(a => {
-                csv += `"${a.nombre}",${a.cedula || ''},${a.codigo_finca || ''},${a.hectareas || ''},${a.telefono || ''},"${a.gps || ''}",${a.activo !== false}\n`;
-            });
-            descargarCSV(`AcopioCacao_Agricultores_${fechaLocalEcuador(new Date())}.csv`, csv);
-        });
-
-        document.getElementById('btnDescargarGastos').addEventListener('click', async () => {
-            const { data } = await supabaseClient.from('gastos').select('*').order('fecha', { ascending: false });
-            if (!data || !data.length) { alert('No hay gastos para exportar'); return; }
-            let csv = 'Fecha,Categoria,Descripcion,Monto\n';
-            data.forEach(g => {
-                csv += `${new Date(g.fecha).toLocaleDateString('es-ES')},${g.categoria},"${g.descripcion || ''}",${g.monto}\n`;
-            });
-            descargarCSV(`AcopioCacao_Gastos_${fechaLocalEcuador(new Date())}.csv`, csv);
-        });
-
-        document.getElementById('btnDescargarResumen').addEventListener('click', async () => {
-            const hoy = new Date();
-            const mesActual = fechaLocalEcuador(hoy).substring(0, 7);
-            const inicioMes = rangoDiaEcuadorUTC(mesActual + '-01').inicio;
-
-            const { data: facturas } = await supabaseClient.from('facturas').select('id, total, retencion, neto, efectivo, transferencia, con_factura').gte('fecha', inicioMes).eq('anulada', false);
-            const { data: gastos } = await supabaseClient.from('gastos').select('monto, categoria').gte('fecha', inicioMes);
-
-            let totalBruto = 0, totalRet = 0, totalNeto = 0, totalEf = 0, totalTr = 0;
-            (facturas || []).forEach(f => {
-                totalBruto += parseFloat(f.total || 0);
-                totalRet += parseFloat(f.retencion || 0);
-                totalNeto += parseFloat(f.neto || 0);
-                totalEf += parseFloat(f.efectivo || 0);
-                totalTr += parseFloat(f.transferencia || 0);
-            });
-
-            const gastoPorCat = {};
-            let totalGastos = 0;
-            (gastos || []).forEach(g => {
-                const m = parseFloat(g.monto || 0);
-                totalGastos += m;
-                gastoPorCat[g.categoria || 'Otros'] = (gastoPorCat[g.categoria || 'Otros'] || 0) + m;
-            });
-
-            let csv = `RESUMEN MENSUAL ACOPIOCACAO - ${mesActual}\n\n`;
-            csv += `Total facturas,${(facturas || []).length}\n`;
-            csv += `Compras brutas,${totalBruto.toFixed(2)}\n`;
-            csv += `Retenciones,${totalRet.toFixed(2)}\n`;
-            csv += `Neto pagado,${totalNeto.toFixed(2)}\n`;
-            csv += `Efectivo,${totalEf.toFixed(2)}\n`;
-            csv += `Transferencia,${totalTr.toFixed(2)}\n`;
-            csv += `Gastos totales,${totalGastos.toFixed(2)}\n`;
-            csv += `Balance (neto - gastos),${(totalNeto - totalGastos).toFixed(2)}\n\n`;
-            csv += `Gastos por categoria\n`;
-            Object.keys(gastoPorCat).forEach(cat => {
-                csv += `${cat},${gastoPorCat[cat].toFixed(2)}\n`;
-            });
-
-            descargarCSV(`AcopioCacao_Resumen_${mesActual}.csv`, csv);
-        });
-
-        document.getElementById('btnCrearUsuario').addEventListener('click', async () => {
-            const msg = document.getElementById('nuMensaje');
-            const btn = document.getElementById('btnCrearUsuario');
-            btn.disabled = true; msg.classList.add('hidden');
-            const { data, error } = await supabaseClient.functions.invoke('crear-usuario', {
-                body: {
-                    nombre: document.getElementById('nuNombre').value,
-                    email: document.getElementById('nuCorreo').value,
-                    password: document.getElementById('nuPassword').value,
-                    rol: document.getElementById('nuRol').value
-                }
-            });
-            btn.disabled = false;
-            let texto;
-            if (error) {
-                texto = 'No se pudo crear: ' + (error.context ? await error.context.json().then(j => j.error).catch(() => error.message) : error.message);
-            } else if (data && data.error) {
-                texto = 'No se pudo crear: ' + data.error;
-            } else {
-                texto = 'Usuario creado: ' + data.email + '. Entrega la contraseña temporal para que la cambie.';
-                ['nuNombre','nuCorreo','nuPassword'].forEach(id => document.getElementById(id).value = '');
-            }
-            msg.textContent = texto; msg.classList.remove('hidden');
-        });
-
-        document.getElementById('btnLogout').addEventListener('click', async () => {
-            await supabaseClient.auth.signOut();
-            window.location.href = 'index.html';
-        });
-
-        verificarSesion();
-    </script>
-</body>
-</html>
+                agricultorSeleccionado
