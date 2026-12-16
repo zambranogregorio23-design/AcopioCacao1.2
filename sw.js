@@ -1,0 +1,173 @@
+// ============================================================
+// AcopioCacao — Service Worker (Fase 3B.4)
+// Estrategia:
+//   - Estáticos locales: cache-first (rápido y offline)
+//   - CDN (Tailwind, Chart.js, QRCode, Supabase JS): stale-while-revalidate
+//   - Supabase (API/DB): network-first, sin cache (datos siempre frescos si hay red)
+//   - Navegación (HTML): network-first con fallback a cache (offline)
+// ============================================================
+
+const SW_VERSION = 'acopiocacao-v3b4-1';
+const STATIC_CACHE = `${SW_VERSION}-static`;
+const CDN_CACHE    = `${SW_VERSION}-cdn`;
+
+// Archivos locales que deben funcionar sin internet
+const STATIC_ASSETS = [
+  './',
+  './dashboard.html',
+  './index.html',
+  './manifest.json',
+  './offline.js',
+  './logo.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-192-maskable.png',
+  './icons/icon-512-maskable.png'
+];
+
+// CDNs externos (se cachean la primera vez que se usan)
+const CDN_ASSETS = [
+  'https://cdn.tailwindcss.com',
+  'https://cdn.jsdelivr.net/npm/chart.js',
+  'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
+];
+
+// Hosts que NUNCA deben cachearse (datos en vivo)
+const NO_CACHE_HOSTS = [
+  'supabase.co',
+  'supabase.in'
+];
+
+// ---------- INSTALL ----------
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const staticCache = await caches.open(STATIC_CACHE);
+    // addAll falla si un solo recurso da 404; usamos add individual tolerante
+    await Promise.all(
+      STATIC_ASSETS.map(async (url) => {
+        try { await staticCache.add(url); }
+        catch (e) { console.warn('[SW] no se pudo precachear', url, e); }
+      })
+    );
+    const cdnCache = await caches.open(CDN_CACHE);
+    await Promise.all(
+      CDN_ASSETS.map(async (url) => {
+        try { await cdnCache.add(url); }
+        catch (e) { console.warn('[SW] no se pudo precachear CDN', url, e); }
+      })
+    );
+    // Activar inmediatamente la nueva versión
+    await self.skipWaiting();
+  })());
+});
+
+// ---------- ACTIVATE ----------
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    // Limpiar caches de versiones anteriores
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter(k => !k.startsWith(SW_VERSION))
+        .map(k => {
+          console.log('[SW] eliminando cache viejo:', k);
+          return caches.delete(k);
+        })
+    );
+    // Tomar control de las páginas abiertas sin recargar
+    await self.clients.claim();
+  })());
+});
+
+// ---------- FETCH ----------
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+
+  // Solo GET (POST/PUT/DELETE van directo a red)
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+
+  // 1) Supabase / APIs en vivo: network-first, SIN cache
+  if (NO_CACHE_HOSTS.some(h => url.hostname.includes(h))) {
+    event.respondWith(fetch(req).catch(() => {
+      // Si falla la red, devolvemos error controlado (la app usará la cola offline)
+      return new Response(JSON.stringify({ error: 'offline' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }));
+    return;
+  }
+
+  // 2) Navegación (documentos HTML): network-first con fallback a cache
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(req);
+        const cache = await caches.open(STATIC_CACHE);
+        cache.put(req, fresh.clone());
+        return fresh;
+      } catch (e) {
+        const cache = await caches.open(STATIC_CACHE);
+        return (await cache.match(req)) ||
+               (await cache.match('./dashboard.html')) ||
+               (await cache.match('./index.html')) ||
+               new Response('<h1>Sin conexión</h1><p>Abre la app de nuevo cuando tengas internet.</p>', {
+                 status: 503,
+                 headers: { 'Content-Type': 'text/html; charset=utf-8' }
+               });
+      }
+    })());
+    return;
+  }
+
+  // 3) CDNs externos: stale-while-revalidate
+  if (CDN_ASSETS.some(a => req.url.startsWith(a.split('?')[0])) || url.hostname.includes('jsdelivr') || url.hostname.includes('tailwindcss')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CDN_CACHE);
+      const cached = await cache.match(req);
+      const fetchPromise = fetch(req).then(res => {
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      }).catch(() => cached);
+      return cached || fetchPromise;
+    })());
+    return;
+  }
+
+  // 4) Estáticos locales (mismo origen): cache-first con fallback a red
+  if (url.origin === self.location.origin) {
+    event.respondWith((async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        return fresh;
+      } catch (e) {
+        return new Response('', { status: 504, statusText: 'Offline' });
+      }
+    })());
+    return;
+  }
+
+  // 5) Todo lo demás: red directa
+  event.respondWith(fetch(req).catch(() => new Response('', { status: 504 })));
+});
+
+// ---------- MENSAJES DESDE LA APP ----------
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+  if (data.type === 'CLEAR_CACHES') {
+    event.waitUntil((async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    })());
+  }
+});
