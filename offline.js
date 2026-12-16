@@ -132,14 +132,20 @@
   }
 
   // ---------- BARRA DE ESTADO ----------
-  async function refrescarBarra(syncing = false) {
+    async function refrescarBarra(syncing = false) {
     const bar = window.__syncBar;
     if (!bar) return;
-    const online = navigator.onLine;
+    const online = navigator.onLine !== false;
     let pending = 0;
     try { pending = await contarPendientes(); } catch (e) {}
-    bar.setState({ online, pending, syncing });
+    if (!online || pending > 0 || syncing) {
+      bar.setState({ online, pending, syncing });
+    } else {
+      bar.setState({ online: true, pending: 0, syncing: false });
+    }
   }
+
+  window.refrescarSyncBar = () => refrescarBarra(false);
 
   window.addEventListener('online', () => refrescarBarra(false));
   window.addEventListener('offline', () => refrescarBarra(false));
