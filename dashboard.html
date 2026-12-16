@@ -975,11 +975,23 @@
         });
 
         // --- COMPRAR ---
-        async function cargarBuscadorAgricultores() {
+                async function cargarBuscadorAgricultores() {
             if (!centroValido()) return;
-            const { data, error } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
-            if (error) return;
-            agricultoresCache = (data || []).filter(a => a.activo !== false);
+            try {
+                const { data, error } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
+                if (!error && data) {
+                    agricultoresCache = data.filter(a => a.activo !== false);
+                    try { localStorage.setItem('cache_agricultores', JSON.stringify(agricultoresCache)); } catch (e) {}
+                }
+            } catch (e) {
+                console.warn('Offline: usando agricultores en caché');
+            }
+            if (!agricultoresCache.length) {
+                try {
+                    const cache = JSON.parse(localStorage.getItem('cache_agricultores') || '[]');
+                    agricultoresCache = cache.filter(a => a.activo !== false);
+                } catch (e) {}
+            }
             const input = document.getElementById('buscarAgricultor');
             if (!listenerBuscadorAgregado) {
                 input.addEventListener('input', filtrarAgricultores);
