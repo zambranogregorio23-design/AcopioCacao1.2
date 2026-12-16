@@ -548,6 +548,10 @@
             return p.includes('cacao');
         }
 
+        function esAdmin() {
+            return rolUsuario === 'admin' || rolUsuario === 'superadmin';
+        }
+
         function fechaLocalEcuador(date = new Date()) {
             return new Intl.DateTimeFormat('en-CA', {
                 timeZone: 'America/Guayaquil',
@@ -597,8 +601,8 @@
             if (!session) { window.location.href = 'index.html'; return; }
             document.getElementById('correoSesion').textContent = session.user.email;
             document.getElementById('nubeCorreo').value = session.user.email;
-            await cargarConfigGlobal();
-            mostrarTab('Control');
+            const ok = await cargarConfigGlobal();
+            if (ok) mostrarTab('Control');
         }
 
         function aplicarPermisosUI() {
@@ -606,13 +610,13 @@
             if (badge) {
                 badge.textContent = rolUsuario;
                 badge.className = 'text-[10px] px-2 py-0.5 rounded-full ' +
-                    (rolUsuario === 'admin' ? 'bg-green-100 text-green-800' :
+                    (esAdmin() ? 'bg-green-100 text-green-800' :
                      rolUsuario === 'consulta' ? 'bg-gray-200 text-gray-600' :
                      'bg-blue-100 text-blue-800');
             }
             const tabAjustes = document.getElementById('tabAjustes');
-            if (tabAjustes) tabAjustes.style.display = (rolUsuario === 'admin') ? '' : 'none';
-            if (rolUsuario !== 'admin') {
+            if (tabAjustes) tabAjustes.style.display = esAdmin() ? '' : 'none';
+            if (!esAdmin()) {
                 const secAjustes = document.getElementById('seccionAjustes');
                 if (secAjustes) secAjustes.classList.add('hidden');
             }
@@ -620,13 +624,32 @@
 
         async function cargarConfigGlobal() {
             const { data: { user } } = await supabaseClient.auth.getUser();
-            const { data: perfil } = await supabaseClient.from('perfiles').select('centro_id, rol').eq('id', user.id).single();
-            if (!perfil) return;
+            const { data: perfil, error: errPerfil } = await supabaseClient
+                .from('perfiles')
+                .select('centro_id, rol')
+                .eq('id', user.id)
+                .single();
+
+            if (errPerfil || !perfil) {
+                alert('No se encontró tu perfil. Contacta al administrador.');
+                return false;
+            }
+
             centroIdActual = perfil.centro_id;
             rolUsuario = perfil.rol || 'operador';
             aplicarPermisosUI();
 
-            const { data: config } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', perfil.centro_id).maybeSingle();
+            if (!centroIdActual) {
+                alert('Tu perfil no tiene centro_id asignado. Ejecuta el SQL de Fase 3A para asignarlo.');
+                return false;
+            }
+
+            const { data: config } = await supabaseClient
+                .from('configuracion_centro')
+                .select('*')
+                .eq('centro_id', centroIdActual)
+                .maybeSingle();
+
             if (config) {
                 kgPorQuintal = parseFloat(config.kg_quintal || 45.36);
                 bonoPorQuintal = parseFloat(config.bono_quintal || 3.17);
@@ -639,10 +662,20 @@
                 descuentoHumedadModo = config.descuento_humedad || 'peso';
                 nombreTicket = config.nombre_ticket || 'Centro de acopio';
             }
+            return true;
+        }
+
+        function centroValido() {
+            if (!centroIdActual) {
+                alert('Tu perfil no tiene centro_id asignado.');
+                return false;
+            }
+            return true;
         }
 
         // --- CONTROL ---
         async function cargarControl() {
+            if (!centroValido()) return;
             const now = new Date();
             document.getElementById('ctrlFechaHora').textContent = `Datos de este dispositivo, al ${now.toLocaleDateString('es-ES')}, ${now.toLocaleTimeString('es-ES')}.`;
 
@@ -857,6 +890,7 @@
         }
 
         document.getElementById('btnGuardarMetas').addEventListener('click', async () => {
+            if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede modificar metas.'); return; }
             const btn = document.getElementById('btnGuardarMetas');
             const msg = document.getElementById('mensajeMetas');
@@ -893,6 +927,7 @@
 
         // --- COMPRAR ---
         async function cargarBuscadorAgricultores() {
+            if (!centroValido()) return;
             const { data, error } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
             if (error) return;
             agricultoresCache = (data || []).filter(a => a.activo !== false);
@@ -1226,6 +1261,7 @@
         }
 
         document.getElementById('btnGenerarTicket').addEventListener('click', () => {
+            if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede generar facturas.'); return; }
             if (!agricultorSeleccionado) { alert('Selecciona un agricultor'); return; }
             if (!itemsFactura.length) { alert('Agrega al menos un ítem'); return; }
@@ -1363,8 +1399,8 @@
             }
         }
 
-        // --- GUARDAR FACTURA ATÓMICA ---
         document.getElementById('btnGuardarFactura').addEventListener('click', async () => {
+            if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede guardar facturas.'); return; }
             if (!ticketActual) return;
             const btn = document.getElementById('btnGuardarFactura');
@@ -1567,6 +1603,7 @@
         }
 
         document.getElementById('archivoImportar').addEventListener('change', async (e) => {
+            if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede importar agricultores.'); e.target.value = ''; return; }
             const file = e.target.files[0];
             const msg = document.getElementById('mensajeImportar');
@@ -1633,6 +1670,7 @@
 
         document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede registrar agricultores.'); return; }
             const nombre = document.getElementById('nombre').value.trim();
             const cedula = document.getElementById('cedula').value.trim();
@@ -1662,6 +1700,7 @@
         });
 
         async function cargarAgricultores() {
+            if (!centroValido()) return;
             const cont = document.getElementById('contenedorAgricultores');
             cont.innerHTML = `<p class="text-gray-400 text-center">Cargando...</p>`;
             const { data: agricultores, error } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
@@ -1815,7 +1854,7 @@
         };
 
         window.toggleActivoAgricultor = async (id) => {
-            if (rolUsuario !== 'admin') { alert('Solo un administrador puede activar/desactivar agricultores.'); return; }
+            if (!esAdmin()) { alert('Solo un administrador puede activar/desactivar agricultores.'); return; }
             const { data: a } = await supabaseClient.from('agricultores').select('activo').eq('id', id).eq('centro_id', centroIdActual).single();
             if (!a) return;
             const nuevo = a.activo === false ? true : false;
@@ -1825,7 +1864,7 @@
         };
 
         window.eliminarAgricultor = async (id) => {
-            if (rolUsuario !== 'admin') { alert('Solo un administrador puede eliminar agricultores.'); return; }
+            if (!esAdmin()) { alert('Solo un administrador puede eliminar agricultores.'); return; }
             if (!confirm('¿Seguro que deseas eliminar este agricultor? Esta acción no se puede deshacer.')) return;
             const { error } = await supabaseClient.from('agricultores').delete().eq('id', id).eq('centro_id', centroIdActual);
             if (error) alert('Error al eliminar: ' + error.message);
@@ -1837,6 +1876,7 @@
 
         // --- FACTURAS ---
         async function cargarFacturas() {
+            if (!centroValido()) return;
             const cont = document.getElementById('contenedorFacturas');
             cont.innerHTML = `<p class="text-gray-400 text-center">Cargando facturas...</p>`;
             const { data, error } = await supabaseClient.from('facturas')
@@ -2063,7 +2103,7 @@
         };
 
         window.anularFactura = async (id) => {
-            if (rolUsuario !== 'admin') { alert('Solo un administrador puede anular facturas.'); return; }
+            if (!esAdmin()) { alert('Solo un administrador puede anular facturas.'); return; }
             if (!confirm('¿Seguro que quieres anular esta factura? Se sacará de caja, cupo y bonos, pero quedará registrada.')) return;
             const { error } = await supabaseClient.from('facturas').update({ anulada: true }).eq('id', id).eq('centro_id', centroIdActual);
             if (error) { alert('Error al anular: ' + error.message); return; }
@@ -2112,6 +2152,7 @@
         let efectivoDelDia = 0;
 
         async function cargarCaja() {
+            if (!centroValido()) return;
             const { inicio, fin } = rangoFechas(periodoCaja);
             const { data: facturasPeriodo } = await supabaseClient.from('facturas')
                 .select('id, neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha, con_factura, anulada')
@@ -2205,6 +2246,7 @@
         }
 
         document.getElementById('btnGuardarGasto').addEventListener('click', async () => {
+            if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede registrar gastos.'); return; }
             const btn = document.getElementById('btnGuardarGasto');
             const msg = document.getElementById('mensajeGasto');
@@ -2300,6 +2342,7 @@
         }
 
         document.getElementById('btnGuardarCierre').addEventListener('click', async () => {
+            if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede guardar cierres.'); return; }
             const inicial = parseFloat(document.getElementById('efectivoInicial').value);
             const contado = parseFloat(document.getElementById('efectivoContado').value);
@@ -2316,6 +2359,7 @@
 
         // --- ALERTAS ---
         async function cargarAlertas() {
+            if (!centroValido()) return;
             const { data: config } = await supabaseClient.from('configuracion_alerta').select('*').eq('centro_id', centroIdActual).maybeSingle();
             if (config) {
                 document.getElementById('alertaCompras').checked = config.notif_compras;
@@ -2442,7 +2486,7 @@
 
         ['alertaCompras','alertaAnuladas','alertaMetas','alertaCupo','alertaCambios'].forEach(id => {
             document.getElementById(id).addEventListener('change', async () => {
-                if (rolUsuario !== 'admin') {
+                if (!esAdmin()) {
                     alert('Solo un administrador puede cambiar las preferencias de alertas.');
                     cargarAlertas();
                     return;
@@ -2508,7 +2552,7 @@
 
         // --- AJUSTES ---
         async function cargarAjustes() {
-            if (rolUsuario !== 'admin') return;
+            if (!esAdmin()) return;
             const { data: config } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', centroIdActual).maybeSingle();
             if (config) {
                 document.getElementById('cfgNombreTicket').value = config.nombre_ticket || '';
@@ -2525,7 +2569,7 @@
         }
 
         document.getElementById('btnGuardarAjustes').addEventListener('click', async () => {
-            if (rolUsuario !== 'admin') { alert('Solo un administrador puede modificar ajustes.'); return; }
+            if (!esAdmin()) { alert('Solo un administrador puede modificar ajustes.'); return; }
             const btn = document.getElementById('btnGuardarAjustes');
             const msg = document.getElementById('mensajeAjustes');
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
