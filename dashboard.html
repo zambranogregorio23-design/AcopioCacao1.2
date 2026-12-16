@@ -46,14 +46,14 @@
         </div>
     </header>
     <!-- ===== BARRA OFFLINE / SYNC (3B.7) ===== -->
-    <div id="syncBar" class="hidden fixed top-[56px] left-0 right-0 z-[9999] px-4 py-2 text-sm font-medium flex items-center justify-between shadow-lg">
+       <div id="syncBar" class="hidden sticky top-[56px] z-[9999] px-3 py-1.5 text-xs font-medium flex items-center justify-between shadow-sm">
         <div class="flex items-center gap-2">
-            <span id="syncDot" class="inline-block w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+            <span id="syncDot" class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
             <span id="syncText">Online</span>
-            <span id="syncPending" class="hidden ml-2 px-2 py-0.5 rounded-full bg-yellow-300 text-yellow-900 text-xs font-bold"></span>
+            <span id="syncPending" class="hidden ml-1 px-2 py-0.5 rounded-full bg-yellow-200 text-yellow-900 text-[11px] font-bold"></span>
         </div>
-        <button id="btnSyncNow" class="hidden px-3 py-1 rounded-lg bg-white/90 hover:bg-white text-gray-900 text-xs font-bold shadow">
-            Sincronizar ahora
+        <button id="btnSyncNow" class="hidden px-2.5 py-1 rounded-md bg-white/90 hover:bg-white text-gray-900 text-[11px] font-bold shadow">
+            Sincronizar
         </button>
     </div>
     <script>
