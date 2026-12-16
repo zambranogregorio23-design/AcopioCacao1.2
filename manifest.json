@@ -2,62 +2,24 @@
   "name": "AcopioCacao — Centro de Acopio",
   "short_name": "AcopioCacao",
   "description": "Gestión de compras, caja y agricultores para centro de acopio de cacao, café, maracuyá y pimienta.",
-  "start_url": "./dashboard.html",
+  "start_url": "./panel de control.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f5f5f4",
-  "theme_color": "#78350f",
+  "background_color": "#ffffff",
+  "theme_color": "#1b5e20",
   "lang": "es-EC",
   "dir": "ltr",
   "categories": ["business", "productivity", "finance"],
   "icons": [
-    {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-192-maskable.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "./icons/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "./iconos/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./iconos/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./iconos/icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./iconos/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    {
-      "name": "Comprar",
-      "short_name": "Comprar",
-      "description": "Registrar una compra",
-      "url": "./dashboard.html#comprar",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Facturas",
-      "short_name": "Facturas",
-      "description": "Ver facturas del día",
-      "url": "./dashboard.html#facturas",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Caja",
-      "short_name": "Caja",
-      "description": "Cuadre de caja",
-      "url": "./dashboard.html#caja",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
-    }
+    { "name": "Comprar", "short_name": "Comprar", "url": "./panel de control.html#comprar", "icons": [{ "src": "./iconos/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Facturas", "short_name": "Facturas", "url": "./panel de control.html#facturas", "icons": [{ "src": "./iconos/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Caja", "short_name": "Caja", "url": "./panel de control.html#caja", "icons": [{ "src": "./iconos/icon-192.png", "sizes": "192x192" }] }
   ]
 }
