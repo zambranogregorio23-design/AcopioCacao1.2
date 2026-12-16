@@ -711,8 +711,19 @@ async function cargarConfigGlobal() {
         .eq('id', user.id)
         .single();
 
+      // 3B.8: Si Supabase falla (503, red, error) → fallback a caché
       if (errPerfil || !perfil) {
-        alert('No se encontró tu perfil. Contacta al administrador.');
+        console.warn('[cargarConfigGlobal] Error/perfil nulo, usando caché:', errPerfil);
+        const perfilCache = JSON.parse(localStorage.getItem(LS_PERFIL_KEY) || 'null');
+        if (perfilCache && perfilCache.centro_id) {
+          centroIdActual = perfilCache.centro_id;
+          rolUsuario     = perfilCache.rol || 'operador';
+          aplicarPermisosUI();
+          const configCache = JSON.parse(localStorage.getItem(LS_CONFIG_KEY) || 'null');
+          if (configCache) _aplicarConfig(configCache);
+          return true;
+        }
+        alert('No se encontró tu perfil y no hay caché offline disponible.');
         return false;
       }
 
@@ -729,15 +740,22 @@ async function cargarConfigGlobal() {
         return false;
       }
 
-      const { data: config } = await supabaseClient
+      const { data: config, error: errConfig } = await supabaseClient
         .from('configuracion_centro')
         .select('*')
         .eq('centro_id', centroIdActual)
         .maybeSingle();
 
+      // 3B.8: Si config falla por 503 → usar la cacheada
+      if (errConfig) {
+        console.warn('[cargarConfigGlobal] Error cargando config, usando caché:', errConfig);
+        const configCache = JSON.parse(localStorage.getItem(LS_CONFIG_KEY) || 'null');
+        if (configCache) _aplicarConfig(configCache);
+        return true;
+      }
+
       if (config) {
         _aplicarConfig(config);
-        // Guardar config en caché
         localStorage.setItem(LS_CONFIG_KEY, JSON.stringify(config));
         localStorage.setItem(LS_CONFIG_TS, Date.now().toString());
       }
@@ -773,13 +791,12 @@ async function cargarConfigGlobal() {
     console.warn('[cargarConfigGlobal] Caché de configuración vencida (>24h).');
     if (typeof mostrarAlertaOffline === 'function') {
       mostrarAlertaOffline('Usando configuración en caché (puede estar desactualizada)');
+             }
     }
+
+    console.info('[cargarConfigGlobal] Modo offline usando caché:', perfilCache.centro_id);
+    return true;
   }
-
-  console.info('[cargarConfigGlobal] Modo offline usando caché:', perfilCache.centro_id);
-  return true;
-}
-
         function centroValido() {
             if (!centroIdActual) {
                 alert('Tu perfil no tiene centro_id asignado.');
