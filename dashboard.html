@@ -2757,5 +2757,17 @@
 
         verificarSesion();
     </script>
+        <!-- ===== PWA SCRIPTS (3B.4 / 3B.5) ===== -->
+    <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js', { scope: './' })
+                .then(reg => console.log('[SW] registrado', reg.scope))
+                .catch(err => console.warn('[SW] error', err));
+        });
+    }
+    </script>
+    <script src="./offline.js" defer></script>
+    <!-- ====================================== -->
 </body>
 </html>
