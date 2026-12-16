@@ -1,11 +1,6 @@
 // ============================================================
 // AcopioCacao — Offline + Cola de sincronización manual (3B.5/3B.6)
-// - Guarda operaciones en IndexedDB cuando no hay red
-// - Sincroniza SOLO cuando el usuario pulsa "Sincronizar ahora"
-// - UUID generado en cliente para evitar duplicados
-// - Usa window.__syncBar (barra superior) para mostrar estado
 // ============================================================
-
 (function () {
   'use strict';
 
@@ -52,8 +47,21 @@
     });
   }
 
+  // Obtener cliente Supabase de forma robusta (const en script global no es window.*)
+  function getSupabase() {
+    if (window.supabaseClient) return window.supabaseClient;
+    try {
+      // Si el script de dashboard.html declaró const supabaseClient en scope global
+      if (typeof supabaseClient !== 'undefined') return supabaseClient;
+    } catch (e) {}
+    return null;
+  }
+
   async function encolar(tipo, payload, meta = {}) {
-    const id = (meta.id || (crypto.randomUUID ? crypto.randomUUID() : (tipo + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))));
+    const id = meta.id || (crypto.randomUUID
+      ? crypto.randomUUID()
+      : (tipo + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)));
+
     const registro = {
       id,
       tipo,
@@ -65,6 +73,7 @@
       creado_en: new Date().toISOString(),
       actualizado_en: new Date().toISOString()
     };
+
     await dbTx('readwrite', (store) => store.put(registro));
     await refrescarBarra();
     return registro;
@@ -78,7 +87,9 @@
       const idx = store.index('estado');
       const req = idx.getAll('pendiente');
       req.onsuccess = () => {
-        const arr = (req.result || []).sort((a, b) => new Date(a.creado_en) - new Date(b.creado_en));
+        const arr = (req.result || []).sort(
+          (a, b) => new Date(a.creado_en) - new Date(b.creado_en)
+        );
         resolve(arr);
       };
       req.onerror = () => reject(req.error);
@@ -115,6 +126,11 @@
     await dbTx('readwrite', (store) => store.delete(id));
   }
 
+  async function limpiarTodo() {
+    await dbTx('readwrite', (store) => store.clear());
+    await refrescarBarra();
+  }
+
   // ---------- BARRA DE ESTADO ----------
   async function refrescarBarra(syncing = false) {
     const bar = window.__syncBar;
@@ -137,8 +153,10 @@
       alert('Sin conexión a internet. Conéctate para sincronizar.');
       return;
     }
-    if (!window.supabaseClient) {
-      alert('Supabase no está inicializado.');
+
+    const sb = getSupabase();
+    if (!sb) {
+      alert('Supabase no está inicializado. Recarga la página.');
       return;
     }
 
@@ -155,11 +173,12 @@
 
     let ok = 0;
     let fail = 0;
+    let ultimoError = '';
 
     for (const item of pendientes) {
       try {
         if (item.tipo === 'factura') {
-          const { data, error } = await window.supabaseClient.rpc('guardar_factura_completa', {
+          const { data, error } = await sb.rpc('guardar_factura_completa', {
             p_factura: item.payload.factura,
             p_items: item.payload.items,
             p_reemplaza_id: item.payload.reemplaza_id || null,
@@ -168,10 +187,10 @@
           if (error) throw error;
           if (data && data.ok === false) throw new Error(data.error || 'RPC devolvió ok=false');
         } else if (item.tipo === 'gasto') {
-          const { error } = await window.supabaseClient.from('gastos').insert([item.payload]);
+          const { error } = await sb.from('gastos').insert([item.payload]);
           if (error && error.code !== '23505') throw error;
         } else if (item.tipo === 'agricultor') {
-          const { error } = await window.supabaseClient.from('agricultores').upsert([item.payload], { onConflict: 'id' });
+          const { error } = await sb.from('agricultores').upsert([item.payload], { onConflict: 'id' });
           if (error) throw error;
         } else {
           throw new Error('Tipo desconocido: ' + item.tipo);
@@ -180,17 +199,37 @@
         ok++;
       } catch (e) {
         fail++;
-        await marcarError(item.id, e && e.message ? e.message : String(e));
+        ultimoError = e && e.message ? e.message : String(e);
+        await marcarError(item.id, ultimoError);
         console.warn('[offline] fallo al sincronizar', item.tipo, e);
       }
     }
 
     sincronizando = false;
     await refrescarBarra(false);
-    alert(`Sincronización terminada: ${ok} enviadas, ${fail} con error.`);
+
+    const msg = `Sincronización terminada: ${ok} enviadas, ${fail} con error.` +
+      (fail && ultimoError ? `\nÚltimo error: ${ultimoError}` : '');
+    alert(msg);
+
     if (typeof window.refrescarPantallaActual === 'function') {
       try { window.refrescarPantallaActual(); } catch (e) {}
     }
+  }
+
+  // ---------- PRUEBA SEGURA (NO ENVÍA A SUPABASE) ----------
+  async function probarCola() {
+    const id = 'TEST-' + Date.now();
+    const res = await encolar('gasto', {
+      id,
+      centro_id: '2e20c0d7-5808-4259-ae5a-a600229d5b1e',
+      monto: 1,
+      categoria: 'Otros',
+      descripcion: 'PRUEBA OFFLINE (no sincronizar)'
+    });
+    console.log('Encolado de prueba:', res);
+    alert('Registro de prueba encolado. Revisa la barra amarilla arriba.');
+    return res;
   }
 
   // ---------- BOTONES ----------
@@ -210,10 +249,11 @@
     listarPendientes,
     contarPendientes,
     sincronizarAhora,
-    refrescarBarra
+    refrescarBarra,
+    limpiarTodo,
+    probarCola
   };
 
-  // Al cargar, refrescar barra
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
     setTimeout(() => refrescarBarra(false), 500);
   } else {
