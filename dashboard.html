@@ -2354,7 +2354,7 @@
             cont.innerHTML = html;
         }
 
-        document.getElementById('btnGuardarGasto').addEventListener('click', async () => {
+               document.getElementById('btnGuardarGasto').addEventListener('click', async () => {
             if (!centroValido()) return;
             if (rolUsuario === 'consulta') { alert('Rol consulta no puede registrar gastos.'); return; }
             const btn = document.getElementById('btnGuardarGasto');
@@ -2369,15 +2369,34 @@
             const { data: { user } } = await supabaseClient.auth.getUser();
             const gastoId = 'GST-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
 
-            const { error } = await supabaseClient.from('gastos').insert([{
+            const gastoPayload = {
                 id: gastoId,
                 centro_id: centroIdActual,
                 fecha: new Date().toISOString(),
                 categoria,
                 descripcion,
                 monto,
-                creado_por: user.id
-            }]);
+                creado_por: user ? user.id : null
+            };
+
+            // ===== SOPORTE OFFLINE (3B.6) =====
+            if (!navigator.onLine) {
+                try {
+                    await window.offline.encolar('gasto', gastoPayload, { id: gastoId });
+                    msg.textContent = 'Sin conexión: gasto encolado para sincronizar.';
+                    msg.className = 'text-center text-sm text-amber-700';
+                    document.getElementById('gastoDescripcion').value = '';
+                    document.getElementById('gastoMonto').value = '';
+                } catch (e) {
+                    msg.textContent = 'Error al encolar gasto: ' + e.message;
+                    msg.className = 'text-center text-sm text-red-500';
+                }
+                btn.textContent = 'Guardar gasto'; btn.disabled = false;
+                return;
+            }
+            // ===== FIN SOPORTE OFFLINE =====
+
+            const { error } = await supabaseClient.from('gastos').insert([gastoPayload]);
 
             if (error) {
                 msg.textContent = 'Error: ' + error.message;
