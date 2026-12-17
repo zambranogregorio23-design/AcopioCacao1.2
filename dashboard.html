@@ -1544,173 +1544,187 @@ async function cargarConfigGlobal() {
         }
 
                 document.getElementById('btnGuardarFactura').addEventListener('click', async () => {
-            if (!centroValido()) return;
-            if (rolUsuario === 'consulta') { alert('Rol consulta no puede guardar facturas.'); return; }
-            if (!ticketActual) return;
-            const btn = document.getElementById('btnGuardarFactura');
-            const msg = document.getElementById('mensajeCompra');
-            btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
+  if (!centroValido()) return;
+  if (rolUsuario === 'consulta') { alert('Rol consulta no puede guardar facturas.'); return; }
+  if (ticketActual) return;
 
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const centroId = centroIdActual;
+  const btn = document.getElementById('btnGuardarFactura');
+  const msg = document.getElementById('mensajeCompra');
+  btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
 
-            if (!centroId) {
-                msg.textContent = 'No se encontró tu centro. Revisa tu perfil.';
-                msg.className = 'text-center mt-3 text-sm text-red-500';
-                btn.textContent = 'Guardar factura'; btn.disabled = false;
-                return;
-            }
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  const centroId = centroIdActual;
 
-            const t = ticketActual;
+  if (!centroId) {
+    msg.textContent = 'No se encontró tu centro. Revisa tu perfil.';
+    msg.className = 'text-center mt-3 text-sm text-red-500';
+    btn.textContent = 'Guardar factura'; btn.disabled = false;
+    return;
+  }
 
-            let estadoTransfGuardar = null;
-            if (t.transferencia > 0) {
-                estadoTransfGuardar = t.estadoTransferencia === 'realizada' ? 'realizada' : 'pendiente';
-            }
+  const t = ticketActual;
 
-            const facturaPayload = {
-                id: t.id,
-                agricultor_id: t.agricultor.id,
-                fecha: t.fecha.toISOString(),
-                total: t.total,
-                retencion: t.retencion,
-                retencion_pct: t.retencionPct,
-                neto: t.neto,
-                efectivo: t.efectivo,
-                transferencia: t.transferencia,
-                con_factura: t.conFactura,
-                codigo_finca: t.codigoFinca,
-                bono_acumulado: t.bonoAcumulado,
-                estado_transferencia: estadoTransfGuardar,
-                voucher: t.voucher || null,
-                creado_por: user.id,
-                centro_id: centroId
-            };
+  let estadoTransfGuardar = null;
+  if (t.transferencia > 0) {
+    estadoTransfGuardar = t.estadoTransferencia === 'realizada' ? 'realizada' : 'pendiente';
+  }
 
-            const itemsPayload = t.items.map(it => ({
-                id: 'ITM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8),
-                producto: it.producto,
-                unidad: it.unidad,
-                pesadas: it.pesadas,
-                peso_bruto: it.pesoBruto,
-                peso_neto: it.pesoNetoKg,
-                descuento_pct: it.descuentoPct,
-                humedad: it.descuentoPct,
-                precio_unitario: it.precioUnidad,
-                precio_base: it.precioUnidad,
-                bono: it.bono,
-                excedente: it.excedente,
-                total: it.subtotal
-            }));
+  const facturaPayload = {
+    id: t.id,
+    agricultor_id: t.agricultor.id,
+    fecha: t.fecha.toISOString(),
+    total: t.total,
+    retencion: t.retencion,
+    retencion_pct: t.retencionPct,
+    neto: t.neto,
+    efectivo: t.efectivo,
+    transferencia: t.transferencia,
+    con_factura: t.conFactura,
+    codigo_finca: t.codigoFinca,
+    bono_acumulado: t.bonoAcumulado,
+    estado_transferencia: estadoTransfGuardar,
+    voucher: t.voucher || null,
+    creado_por: user ? user.id : null,
+    centro_id: centroId
+  };
 
-            // ===== SOPORTE OFFLINE (3B.6) =====
-            if (!navigator.onLine) {
-                try {
-                    await window.offline.encolar('factura', {
-                        factura: facturaPayload,
-                        items: itemsPayload,
-                        reemplaza_id: t.reemplazaId || null,
-                        centro_id: centroId
-                    }, { id: t.id });
+  const itemsPayload = t.items.map(it => ({
+    id: 'ITM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8),
+    producto: it.producto,
+    unidad: it.unidad,
+    pesadas: it.pesadas,
+    peso_bruto: it.pesoBruto,
+    peso_neto: it.pesoNetoKg,
+    descuento_pct: it.descuentoPct,
+    humedad: it.descuentoPct,
+    precio_unitario: it.precioUnidad,
+    precio_base: it.precioUnidad,
+    bono: it.bono,
+    excedente: it.excedente,
+    total: it.subtotal
+  }));
 
-                    msg.textContent = 'Sin conexión: factura encolada para sincronizar.';
-                    msg.className = 'text-center mt-3 text-sm text-amber-700';
-                } catch (e) {
-                    msg.textContent = 'Error al encolar factura: ' + e.message;
-                    msg.className = 'text-center mt-3 text-sm text-red-500';
-                    btn.textContent = 'Guardar factura'; btn.disabled = false;
-                    return;
-                }
+  // ===== SOPORTE OFFLINE (3B.6) =====
+  if (!navigator.onLine) {
+    try {
+      await window.offline.encolar('factura', {
+        factura: facturaPayload,
+        items: itemsPayload,
+        reemplaza_id: t.reemplazaId || null,
+        centro_id: centroId
+      }, { id: t.id });
 
-                itemsFactura = [];
-                pesadasActuales = [];
-                facturaEnCorreccionId = null;
-                document.getElementById('avisoCorreccion').classList.add('hidden');
-                document.getElementById('tituloComprar').textContent = 'Comprar';
-                document.getElementById('compraVoucher').value = '';
-                renderItemsFactura();
-                actualizarResumenFactura();
-                document.getElementById('cardTicket').classList.add('hidden');
-                ticketActual = null;
-                btn.textContent = 'Guardar factura'; btn.disabled = false;
-                return;
-            }
-            // ===== FIN SOPORTE OFFLINE =====
+      msg.textContent = 'Sin conexión: factura encolada para sincronizar.';
+      msg.className = 'text-center mt-3 text-sm text-amber-700';
+      msg.classList.remove('hidden');
 
-            let guardadoOk = false;
-            let errorMsg = '';
+      if (typeof cargarFacturas === 'function') cargarFacturas();
 
-            try {
-                const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('guardar_factura_completa', {
-                    p_factura: facturaPayload,
-                    p_items: itemsPayload,
-                    p_reemplaza_id: t.reemplazaId || null
-                });
-                if (!rpcErr && rpcData && rpcData.ok) {
-                    guardadoOk = true;
-                } else if (rpcErr) {
-                    errorMsg = rpcErr.message;
-                } else if (rpcData && !rpcData.ok) {
-                    errorMsg = rpcData.error || 'Error RPC desconocido';
-                }
-            } catch (e) {
-                errorMsg = e.message;
-            }
+    } catch (e) {
+      msg.textContent = 'Error al encolar factura: ' + e.message;
+      msg.className = 'text-center mt-3 text-sm text-red-500';
+      msg.classList.remove('hidden');
+      btn.textContent = 'Guardar factura'; btn.disabled = false;
+      return;
+    }
 
-            if (!guardadoOk) {
-                if (t.reemplazaId) {
-                    await supabaseClient.from('compra_items').delete().eq('factura_id', t.reemplazaId).eq('centro_id', centroId);
-                    await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId).eq('centro_id', centroId);
-                }
+    itemsFactura = [];
+    pesadasActuales = [];
+    facturaEnCorreccionId = null;
+    document.getElementById('avisoCorreccion').classList.add('hidden');
+    document.getElementById('tituloComprar').textContent = 'Comprar';
+    document.getElementById('compraVoucher').value = '';
+    renderItemsFactura();
+    actualizarResumenFactura();
+    document.getElementById('cardTicket').classList.add('hidden');
+    ticketActual = null;
+    btn.textContent = 'Guardar factura'; btn.disabled = false;
+    return;
+  }
+  // ===== FIN SOPORTE OFFLINE =====
 
-                const { error: errFac } = await supabaseClient.from('facturas').insert([{
-                    ...facturaPayload,
-                    anulada: false
-                }]);
+  let guardadoOk = false;
+  let errorMsg = '';
 
-                if (errFac) {
-                    msg.textContent = 'Error en factura: ' + errFac.message;
-                    msg.className = 'text-center mt-3 text-sm text-red-500';
-                    btn.textContent = 'Guardar factura'; btn.disabled = false;
-                    return;
-                }
+  try {
+    const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('guardar_factura_completa', {
+      p_factura: facturaPayload,
+      p_items: itemsPayload,
+      p_reemplaza_id: t.reemplazaId || null
+    });
+    if (!rpcErr && rpcData && rpcData.ok) {
+      guardadoOk = true;
+    } else if (rpcErr) {
+      errorMsg = rpcErr.message;
+    } else if (rpcData && !rpcData.ok) {
+      errorMsg = rpcData.error || 'Error RPC desconocido';
+    }
+  } catch (e) {
+    errorMsg = e.message;
+  }
 
-                let errorItem = null;
-                for (const it of itemsPayload) {
-                    const { error: errItem } = await supabaseClient.from('compra_items').insert([{
-                        ...it,
-                        factura_id: t.id,
-                        centro_id: centroId
-                    }]);
-                    if (errItem) { errorItem = errItem; break; }
-                }
+  if (guardadoOk) {
+    if (t.reemplazaId) {
+      await supabaseClient.from('compra_items').delete().eq('factura_id', t.reemplazaId).eq('centro_id', centroId);
+      await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId).eq('centro_id', centroId);
+    }
 
-                if (errorItem) {
-                    await supabaseClient.from('facturas').delete().eq('id', t.id).eq('centro_id', centroId);
-                    msg.textContent = 'Error al guardar ítem: ' + errorItem.message;
-                    msg.className = 'text-center mt-3 text-sm text-red-500';
-                    btn.textContent = 'Guardar factura'; btn.disabled = false;
-                    return;
-                }
-            }
+    const { error: errFac } = await supabaseClient.from('facturas').insert([{
+      ...facturaPayload,
+      anulada: false
+    }]);
 
-            await generarNotificacionesFactura(t);
+    if (errFac) {
+      msg.textContent = 'Error en factura: ' + errFac.message;
+      msg.className = 'text-center mt-3 text-sm text-red-500';
+      msg.classList.remove('hidden');
+      btn.textContent = 'Guardar factura'; btn.disabled = false;
+      return;
+    }
 
-            msg.textContent = t.reemplazaId ? '¡Factura corregida con éxito!' : '¡Factura guardada con éxito!';
-            msg.className = 'text-center mt-3 text-sm text-green-600';
-            itemsFactura = [];
-            pesadasActuales = [];
-            facturaEnCorreccionId = null;
-            document.getElementById('avisoCorreccion').classList.add('hidden');
-            document.getElementById('tituloComprar').textContent = 'Comprar';
-            document.getElementById('compraVoucher').value = '';
-            renderItemsFactura();
-            actualizarResumenFactura();
-            document.getElementById('cardTicket').classList.add('hidden');
-            ticketActual = null;
-            cargarControl();
-            btn.textContent = 'Guardar factura'; btn.disabled = false;
-        });
+    let errorItem = null;
+    for (const it of itemsPayload) {
+      const { error: errItem } = await supabaseClient.from('compra_items').insert([{
+        ...it,
+        factura_id: t.id,
+        centro_id: centroId
+      }]);
+      if (errItem) { errorItem = errItem; break; }
+    }
+
+    if (errorItem) {
+      await supabaseClient.from('facturas').delete().eq('id', t.id).eq('centro_id', centroId);
+      msg.textContent = 'Error al guardar item: ' + errorItem.message;
+      msg.className = 'text-center mt-3 text-sm text-red-500';
+      msg.classList.remove('hidden');
+      btn.textContent = 'Guardar factura'; btn.disabled = false;
+      return;
+    }
+
+    await generarNotificacionesFactura(t);
+
+    msg.textContent = t.reemplazaId ? '¡Factura corregida con éxito!' : '¡Factura guardada con éxito!';
+    msg.className = 'text-center mt-3 text-sm text-green-600';
+    msg.classList.remove('hidden');
+    itemsFactura = [];
+    pesadasActuales = [];
+    facturaEnCorreccionId = null;
+    document.getElementById('avisoCorreccion').classList.add('hidden');
+    document.getElementById('tituloComprar').textContent = 'Comprar';
+    document.getElementById('compraVoucher').value = '';
+    renderItemsFactura();
+    actualizarResumenFactura();
+    document.getElementById('cardTicket').classList.add('hidden');
+    ticketActual = null;
+    cargarControl();
+    btn.textContent = 'Guardar factura'; btn.disabled = false;
+  } else {
+    msg.textContent = 'Error: ' + errorMsg;
+    msg.className = 'text-center mt-3 text-sm text-red-500';
+    msg.classList.remove('hidden');
+    btn.textContent = 'Guardar factura'; btn.disabled = false;
+  }
+});
 
         async function generarNotificacionesFactura(t) {
             const { data: cfg } = await supabaseClient.from('configuracion_alerta').select('*').eq('centro_id', centroIdActual).maybeSingle();
