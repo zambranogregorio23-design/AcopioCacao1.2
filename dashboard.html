@@ -1574,7 +1574,7 @@ async function cargarConfigGlobal() {
                 document.getElementById('btnGuardarFactura').addEventListener('click', async () => {
   if (!centroValido()) return;
   if (rolUsuario === 'consulta') { alert('Rol consulta no puede guardar facturas.'); return; }
-  if (ticketActual) return;
+    // if (ticketActual) return;   ← ELIMINAR
 
   const btn = document.getElementById('btnGuardarFactura');
   const msg = document.getElementById('mensajeCompra');
