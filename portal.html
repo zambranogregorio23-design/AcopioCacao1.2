@@ -269,7 +269,7 @@
         </div>
     </section>
 
-    <!-- CARACTERISTICAS -->
+   <!-- CARACTERISTICAS -->
     <section id="caracteristicas" class="py-20 px-4 bg-neon-bg relative">
         <div class="max-w-6xl mx-auto">
             <div class="text-center mb-14">
@@ -281,26 +281,92 @@
                 </h2>
                 <p class="text-white/60 max-w-2xl mx-auto">Una solución completa que conecta el campo con tu oficina en tiempo real.</p>
             </div>
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-7">
-                    <div class="w-14 h-14 rounded-2xl bg-neon-green/15 border border-neon-green/30 flex items-center justify-center text-3xl mb-5">📱</div>
-                    <h3 class="text-lg font-extrabold mb-2 text-white">App Android (APK)</h3>
-                    <p class="text-white/60 text-sm leading-relaxed">Tus compradores registran las compras en el campo, <strong class="text-white">incluso sin conexión</strong>, y se sincronizan cuando vuelve la red.</p>
+
+                <!-- APP ANDROID (APK) -->
+                <div class="group relative bg-neon-panel border border-neon-border rounded-2xl p-7 overflow-hidden transition-all duration-300 hover:border-neon-green/60 hover:shadow-[0_0_40px_-8px_rgba(46,230,107,0.4)] hover:-translate-y-1">
+                    <div class="absolute inset-0 bg-gradient-to-b from-neon-green/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <div class="relative">
+                        <div class="w-16 h-16 rounded-2xl bg-neon-bg/80 border border-neon-green/20 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300">
+                            <svg viewBox="0 0 64 64" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="app-grad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#2ee66b"/>
+                                        <stop offset="100%" stop-color="#a3e635"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect x="18" y="6" width="28" height="52" rx="5" fill="#07140c" stroke="url(#app-grad)" stroke-width="2"/>
+                                <rect x="21" y="10" width="22" height="40" rx="2" fill="#0d1f14"/>
+                                <circle cx="32" cy="54" r="1.5" fill="url(#app-grad)"/>
+                                <rect x="25" y="16" width="14" height="2" rx="1" fill="#2ee66b" opacity="0.7"/>
+                                <rect x="25" y="22" width="8" height="2" rx="1" fill="#a3e635"/>
+                                <rect x="25" y="28" width="14" height="2" rx="1" fill="#2ee66b" opacity="0.5"/>
+                                <rect x="25" y="34" width="10" height="2" rx="1" fill="#2ee66b" opacity="0.5"/>
+                                <path d="M44 26 Q50 32 44 38" stroke="#2ee66b" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-extrabold mb-2 text-white group-hover:text-neon-green transition">App Android (APK)</h3>
+                        <p class="text-white/60 text-sm leading-relaxed">Tus compradores registran las compras en el campo, <strong class="text-white">incluso sin conexión</strong>, y se sincronizan cuando vuelve la red.</p>
+                    </div>
                 </div>
-                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-7">
-                    <div class="w-14 h-14 rounded-2xl bg-neon-gold/15 border border-neon-gold/30 flex items-center justify-center text-3xl mb-5">📊</div>
-                    <h3 class="text-lg font-extrabold mb-2 text-white">Panel web administrativo</h3>
-                    <p class="text-white/60 text-sm leading-relaxed">Controla agricultores, facturas, cierres de caja y métricas desde cualquier navegador.</p>
+
+                <!-- PANEL WEB ADMINISTRATIVO -->
+                <div class="group relative bg-neon-panel border border-neon-border rounded-2xl p-7 overflow-hidden transition-all duration-300 hover:border-neon-gold/60 hover:shadow-[0_0_40px_-8px_rgba(245,185,66,0.4)] hover:-translate-y-1">
+                    <div class="absolute inset-0 bg-gradient-to-b from-neon-gold/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <div class="relative">
+                        <div class="w-16 h-16 rounded-2xl bg-neon-bg/80 border border-neon-gold/20 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300">
+                            <svg viewBox="0 0 64 64" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="web-grad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#f5b942"/>
+                                        <stop offset="100%" stop-color="#fbbf24"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect x="6" y="12" width="52" height="40" rx="4" fill="#07140c" stroke="url(#web-grad)" stroke-width="2"/>
+                                <line x1="6" y1="22" x2="58" y2="22" stroke="url(#web-grad)" stroke-width="1.5" opacity="0.6"/>
+                                <circle cx="13" cy="17" r="1.5" fill="#f5b942"/>
+                                <circle cx="18" cy="17" r="1.5" fill="#f5b942" opacity="0.7"/>
+                                <circle cx="23" cy="17" r="1.5" fill="#f5b942" opacity="0.5"/>
+                                <rect x="12" y="28" width="6" height="18" rx="1" fill="#f5b942" opacity="0.4"/>
+                                <rect x="21" y="32" width="6" height="14" rx="1" fill="#f5b942" opacity="0.6"/>
+                                <rect x="30" y="26" width="6" height="20" rx="1" fill="#f5b942"/>
+                                <rect x="39" y="34" width="6" height="12" rx="1" fill="#f5b942" opacity="0.7"/>
+                                <rect x="48" y="29" width="6" height="17" rx="1" fill="#2ee66b" opacity="0.8"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-extrabold mb-2 text-white group-hover:text-neon-gold transition">Panel web administrativo</h3>
+                        <p class="text-white/60 text-sm leading-relaxed">Controla agricultores, facturas, cierres de caja y métricas desde cualquier navegador.</p>
+                    </div>
                 </div>
-                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-7">
-                    <div class="w-14 h-14 rounded-2xl bg-neon-emerald/15 border border-neon-emerald/30 flex items-center justify-center text-3xl mb-5">🔒</div>
-                    <h3 class="text-lg font-extrabold mb-2 text-white">Seguridad multicentro</h3>
-                    <p class="text-white/60 text-sm leading-relaxed">Cada centro de acopio tiene sus datos aislados y protegidos. Escalable para múltiples sucursales.</p>
+
+                <!-- SEGURIDAD MULTICENTRO -->
+                <div class="group relative bg-neon-panel border border-neon-border rounded-2xl p-7 overflow-hidden transition-all duration-300 hover:border-neon-emerald/60 hover:shadow-[0_0_40px_-8px_rgba(16,185,129,0.4)] hover:-translate-y-1">
+                    <div class="absolute inset-0 bg-gradient-to-b from-neon-emerald/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <div class="relative">
+                        <div class="w-16 h-16 rounded-2xl bg-neon-bg/80 border border-neon-emerald/20 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300">
+                            <svg viewBox="0 0 64 64" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="sec-grad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#10b981"/>
+                                        <stop offset="100%" stop-color="#2ee66b"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M32 8 L54 16 L54 30 Q54 46 32 56 Q10 46 10 30 L10 16 Z" fill="#07140c" stroke="url(#sec-grad)" stroke-width="2"/>
+                                <rect x="27" y="28" width="10" height="12" rx="2" fill="url(#sec-grad)"/>
+                                <path d="M29 28 L29 24 Q29 20 32 20 Q35 20 35 24 L35 28" stroke="url(#sec-grad)" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                <circle cx="32" cy="34" r="1.5" fill="#07140c"/>
+                                <rect x="31.2" y="34" width="1.6" height="4" fill="#07140c"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-extrabold mb-2 text-white group-hover:text-neon-emerald transition">Seguridad multicentro</h3>
+                        <p class="text-white/60 text-sm leading-relaxed">Cada centro de acopio tiene sus datos aislados y protegidos. Escalable para múltiples sucursales.</p>
+                    </div>
                 </div>
+
             </div>
         </div>
     </section>
-
     <!-- EQUIPAMIENTO -->
     <section id="equipamiento" class="py-20 px-4 bg-gradient-to-b from-neon-bg to-neon-panel relative overflow-hidden">
         <div class="absolute top-0 right-0 w-96 h-96 bg-neon-green/5 rounded-full blur-3xl"></div>
