@@ -3,135 +3,240 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AcopioCacao - Sistema de Gestión para Centros de Acopio</title>
+    <title>AcopioCacao — Plataforma para todo tu centro de acopio</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0a1628">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', -apple-system, sans-serif; background-color: #060d1a; color: #e2e8f0; }
+        .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+        .gradient-hero { background: radial-gradient(ellipse at top, #0f2544 0%, #060d1a 60%); }
+        .card-dark { background: #0b1628; border: 1px solid #1e2f4d; }
+        .card-dark:hover { border-color: #3b82f6; }
+        .blue-glow { box-shadow: 0 8px 32px rgba(59, 130, 246, 0.35); }
+        .grid-bg {
+            background-image:
+                linear-gradient(rgba(59,130,246,0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59,130,246,0.07) 1px, transparent 1px);
+            background-size: 48px 48px;
+        }
+        .smooth-scroll { scroll-behavior: smooth; }
+    </style>
 </head>
-<body class="bg-gray-900 text-white font-sans">
+<body class="smooth-scroll">
 
-    <!-- Navegación -->
-    <nav class="bg-gray-900/80 backdrop-blur-md fixed top-0 w-full z-50 border-b border-gray-800">
-        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-            <div class="text-xl font-bold text-green-400">AcopioCacao</div>
-            <div class="hidden md:flex space-x-6 text-sm text-gray-300">
-                <a href="#caracteristicas" class="hover:text-green-400 transition">Características</a>
-                <a href="#equipamiento" class="hover:text-green-400 transition">Equipamiento</a>
-                <a href="#planes" class="hover:text-green-400 transition">Planes</a>
-                <a href="#contratar" class="hover:text-green-400 transition">Contratar</a>
-                <a href="#contacto" class="hover:text-green-400 transition">Contacto</a>
+    <!-- BARRA SUPERIOR DE ANUNCIO -->
+    <div class="bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 border-b border-blue-800/50 text-center py-2 px-4">
+        <span class="inline-flex items-center gap-2 text-xs sm:text-sm">
+            <span class="bg-lime-400 text-blue-950 font-bold px-2 py-0.5 rounded text-[10px] sm:text-xs">NUEVO</span>
+            <span class="text-blue-100">AcopioCacao 2026 · Gestión offline para centros de acopio</span>
+            <a href="#planes" class="text-lime-400 font-semibold hover:underline">Ver planes →</a>
+        </span>
+    </div>
+
+    <!-- NAVEGACIÓN -->
+    <nav class="bg-[#0a1628]/90 backdrop-blur-md fixed top-[33px] w-full z-40 border-b border-blue-900/40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-lime-400 to-green-600 flex items-center justify-center text-lg">🍫</div>
+                <div class="leading-tight">
+                    <div class="text-base font-extrabold tracking-tight text-white">Acopio<span class="text-lime-400">Cacao</span></div>
+                    <div class="text-[9px] uppercase tracking-widest text-blue-300/70">Centro de acopio</div>
+                </div>
             </div>
-            <a href="index.html" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+            <div class="hidden md:flex space-x-7 text-sm text-blue-100/80">
+                <a href="#caracteristicas" class="hover:text-blue-400 transition">El sistema</a>
+                <a href="#equipamiento" class="hover:text-blue-400 transition">Equipamiento</a>
+                <a href="#planes" class="hover:text-blue-400 transition">Planes</a>
+                <a href="#contratar" class="hover:text-blue-400 transition">Cómo funciona</a>
+                <a href="#contacto" class="hover:text-blue-400 transition">Contacto</a>
+            </div>
+            <a href="index.html" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-full text-sm font-semibold transition blue-glow">
                 Iniciar Sesión
             </a>
         </div>
     </nav>
 
-    <!-- Hero Section -->
-    <section class="pt-32 pb-20 px-4 text-center bg-gradient-to-b from-gray-900 via-gray-900 to-green-950/20">
-        <div class="max-w-4xl mx-auto">
-            <div class="inline-block bg-green-900/50 border border-green-700 text-green-400 text-xs font-semibold px-4 py-1.5 rounded-full mb-6">
+    <!-- HERO -->
+    <section class="gradient-hero grid-bg pt-40 pb-24 px-4">
+        <div class="max-w-5xl mx-auto">
+            <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-400 mb-6">
+                <span class="w-8 h-[2px] bg-lime-400"></span>
                 Plataforma comercial
             </div>
-            <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
-                Sistema de gestión para <span class="text-green-400">centros de acopio</span>
+            <h1 class="font-serif-display text-5xl sm:text-6xl md:text-7xl font-extrabold leading-[1.05] mb-6 text-white">
+                Plataforma<br>
+                para <span class="italic text-blue-400">todo</span> tu<br>
+                centro de acopio.
             </h1>
-            <p class="text-lg md:text-xl text-gray-400 mb-10 max-w-2xl mx-auto">
-                Digitaliza tu centro de acopio de cacao con AcopioCacao. Controla agricultores, facturas, compras y cierres de caja desde tu celular y tu computadora.
+            <p class="text-lg md:text-xl text-blue-100/70 max-w-2xl mb-10 leading-relaxed">
+                AcopioCacao conecta el campo con tu oficina: compras, agricultores, pesajes, retenciones, cupos y caja — en una sola versión de la verdad. Funciona incluso <strong class="text-white">sin conexión</strong>.
             </p>
-            <div class="flex flex-col sm:flex-row justify-center gap-4">
-                <a href="#contacto" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-xl text-lg transition shadow-lg shadow-green-900/50">
-                    Solicitar Demostración
+            <div class="flex flex-col sm:flex-row gap-4">
+                <a href="#contacto" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3.5 px-8 rounded-full text-lg transition blue-glow inline-flex items-center justify-center gap-2">
+                    <span>Elige tu plan</span> →
                 </a>
-                <a href="#planes" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-bold py-3 px-8 rounded-xl text-lg transition">
-                    Ver Planes
+                <a href="#contacto" class="bg-transparent border border-blue-700 hover:border-blue-400 text-blue-100 font-semibold py-3.5 px-8 rounded-full text-lg transition">
+                    Agenda una demo
                 </a>
+            </div>
+
+            <!-- MOCKUP DASHBOARD -->
+            <div class="mt-16 rounded-2xl overflow-hidden border border-blue-800/60 shadow-2xl shadow-blue-950/50 bg-[#0a1628]">
+                <div class="flex items-center gap-1.5 px-4 py-3 border-b border-blue-900/60 bg-[#0d1c33]">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-400/80"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-yellow-400/80"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-green-400/80"></span>
+                    <span class="ml-3 text-[10px] uppercase tracking-widest text-blue-300/70">AcopioCacao · Panel del centro</span>
+                </div>
+                <div class="p-5 sm:p-8">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                        <div class="bg-[#0f2544] rounded-lg p-3 border border-blue-800/50">
+                            <div class="text-[10px] uppercase text-blue-300/60 mb-1">Productores</div>
+                            <div class="text-2xl font-bold text-lime-400">8</div>
+                        </div>
+                        <div class="bg-[#0f2544] rounded-lg p-3 border border-blue-800/50">
+                            <div class="text-[10px] uppercase text-blue-300/60 mb-1">Quintales hoy</div>
+                            <div class="text-2xl font-bold text-white">3.69</div>
+                        </div>
+                        <div class="bg-[#0f2544] rounded-lg p-3 border border-blue-800/50">
+                            <div class="text-[10px] uppercase text-blue-300/60 mb-1">Ingresos del día</div>
+                            <div class="text-2xl font-bold text-lime-400">$793</div>
+                        </div>
+                        <div class="bg-[#0f2544] rounded-lg p-3 border border-blue-800/50">
+                            <div class="text-[10px] uppercase text-blue-300/60 mb-1">Estado de red</div>
+                            <div class="text-sm font-bold text-blue-300">● Sin conexión</div>
+                        </div>
+                    </div>
+                    <div class="bg-[#0f2544] rounded-lg p-4 border border-blue-800/50">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold text-blue-200">Compras de los últimos 7 días (quintales)</span>
+                            <span class="text-[10px] text-blue-300/60">Actualizado offline → sync manual</span>
+                        </div>
+                        <div class="flex items-end gap-2 h-28">
+                            <div class="flex-1 bg-blue-600/40 rounded-t" style="height:35%"></div>
+                            <div class="flex-1 bg-blue-600/50 rounded-t" style="height:55%"></div>
+                            <div class="flex-1 bg-blue-600/60 rounded-t" style="height:45%"></div>
+                            <div class="flex-1 bg-blue-600/70 rounded-t" style="height:70%"></div>
+                            <div class="flex-1 bg-blue-500 rounded-t" style="height:85%"></div>
+                            <div class="flex-1 bg-lime-400 rounded-t" style="height:100%"></div>
+                            <div class="flex-1 bg-blue-600/50 rounded-t" style="height:60%"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- Características -->
-    <section id="caracteristicas" class="py-20 px-4 bg-gray-900">
+    <!-- LOGOS DE CONFIANZA -->
+    <section class="py-12 px-4 border-y border-blue-900/30 bg-[#060d1a]">
+        <div class="max-w-5xl mx-auto text-center">
+            <p class="text-[10px] sm:text-xs uppercase tracking-[0.25em] text-blue-300/50 mb-6">
+                Centros de acopio y comercializadoras que confían en AcopioCacao
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-8 opacity-60">
+                <span class="text-lg font-bold text-blue-200">ZamAgro</span>
+                <span class="text-lg font-bold text-blue-200">Cacao Andino</span>
+                <span class="text-lg font-bold text-blue-200">Finca La Esperanza</span>
+                <span class="text-lg font-bold text-blue-200">AgroExport EC</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- CARACTERÍSTICAS -->
+    <section id="caracteristicas" class="py-20 px-4 bg-[#060d1a]">
         <div class="max-w-6xl mx-auto">
-            <h2 class="text-3xl md:text-4xl font-bold text-center mb-4">Todo lo que tu centro necesita</h2>
-            <p class="text-gray-400 text-center mb-12 max-w-2xl mx-auto">Una solución completa que conecta el campo con tu oficina en tiempo real.</p>
+            <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-400 mb-4">
+                <span class="w-8 h-[2px] bg-lime-400"></span> El sistema
+            </div>
+            <h2 class="font-serif-display text-4xl md:text-5xl font-bold mb-4 text-white">
+                Todo lo que tu centro <span class="italic text-blue-400">necesita</span>.
+            </h2>
+            <p class="text-blue-100/60 mb-12 max-w-2xl">Una solución completa que conecta el campo con tu oficina en tiempo real.</p>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-green-500 transition">
-                    <div class="bg-green-900/50 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-bold mb-2">App Android (APK)</h3>
-                    <p class="text-gray-400 text-sm">Tus compradores registran las compras en el campo, incluso sin conexión, y se sincronizan automáticamente.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="card-dark rounded-2xl p-6 transition">
+                    <div class="bg-blue-900/40 w-12 h-12 rounded-xl flex items-center justify-center mb-4 text-2xl">📱</div>
+                    <h3 class="text-lg font-bold mb-2 text-white">App Android (APK)</h3>
+                    <p class="text-blue-100/60 text-sm">Tus compradores registran las compras en el campo, <strong class="text-white">incluso sin conexión</strong>, y se sincronizan manualmente cuando vuelve la red.</p>
                 </div>
-
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-green-500 transition">
-                    <div class="bg-green-900/50 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-bold mb-2">Panel Web Administrativo</h3>
-                    <p class="text-gray-400 text-sm">Controla agricultores, facturas, cierres de caja y métricas desde cualquier navegador.</p>
+                <div class="card-dark rounded-2xl p-6 transition">
+                    <div class="bg-blue-900/40 w-12 h-12 rounded-xl flex items-center justify-center mb-4 text-2xl">📊</div>
+                    <h3 class="text-lg font-bold mb-2 text-white">Panel web administrativo</h3>
+                    <p class="text-blue-100/60 text-sm">Controla agricultores, facturas, cierres de caja y métricas desde cualquier navegador.</p>
                 </div>
-
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-green-500 transition">
-                    <div class="bg-green-900/50 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-bold mb-2">Seguridad Multicentro</h3>
-                    <p class="text-gray-400 text-sm">Cada centro de acopio tiene sus datos completamente aislados y protegidos. Escalable para múltiples sucursales.</p>
+                <div class="card-dark rounded-2xl p-6 transition">
+                    <div class="bg-blue-900/40 w-12 h-12 rounded-xl flex items-center justify-center mb-4 text-2xl">🔒</div>
+                    <h3 class="text-lg font-bold mb-2 text-white">Seguridad multicentro</h3>
+                    <p class="text-blue-100/60 text-sm">Cada centro de acopio tiene sus datos aislados y protegidos. Escalable para múltiples sucursales.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- KIT COMPLETO DE EQUIPAMIENTO -->
-    <section id="equipamiento" class="py-20 px-4 bg-gray-900">
+    <!-- EQUIPAMIENTO -->
+    <section id="equipamiento" class="py-20 px-4 bg-[#08111f] grid-bg">
         <div class="max-w-6xl mx-auto">
-            <h2 class="text-3xl md:text-4xl font-bold text-center mb-4">Equipa tu centro de acopio con <span class="text-green-400">AcopioCacao</span></h2>
-            <p class="text-gray-400 text-center mb-12 max-w-3xl mx-auto">Todo lo que necesitas para comenzar a gestionar tus compras de cacao de manera digital, rápida y profesional.</p>
+            <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-400 mb-4">
+                <span class="w-8 h-[2px] bg-lime-400"></span> Kit de equipamiento
+            </div>
+            <h2 class="font-serif-display text-4xl md:text-5xl font-bold mb-4 text-white">
+                Equipa tu centro <span class="italic text-blue-400">con</span> AcopioCacao.
+            </h2>
+            <p class="text-blue-100/60 mb-12 max-w-3xl">Todo lo que necesitas para comenzar a gestionar tus compras de cacao de manera digital, rápida y profesional.</p>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 text-center">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="card-dark rounded-2xl p-6 text-center transition">
                     <div class="text-4xl mb-3">📱</div>
-                    <h3 class="text-lg font-bold mb-2">Tablet Android</h3>
-                    <p class="text-gray-400 text-sm">Equipo listo para operar AcopioCacao, con la aplicación instalada, configurada y probada.</p>
+                    <h3 class="text-base font-bold mb-2 text-white">Tablet Android</h3>
+                    <p class="text-blue-100/60 text-sm">Lista para operar AcopioCacao, con la app instalada, configurada y probada.</p>
                 </div>
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 text-center">
+                <div class="card-dark rounded-2xl p-6 text-center transition">
                     <div class="text-4xl mb-3">⚖️</div>
-                    <h3 class="text-lg font-bold mb-2">Balanza Bluetooth 300 kg</h3>
-                    <p class="text-gray-400 text-sm">Calibrada y vinculada para registrar automáticamente el peso en la aplicación.</p>
+                    <h3 class="text-base font-bold mb-2 text-white">Balanza Bluetooth 300 kg</h3>
+                    <p class="text-blue-100/60 text-sm">Calibrada y vinculada para registrar automáticamente el peso en la app.</p>
                 </div>
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 text-center">
+                <div class="card-dark rounded-2xl p-6 text-center transition">
                     <div class="text-4xl mb-3">🖨️</div>
-                    <h3 class="text-lg font-bold mb-2">Impresora Térmica Portátil</h3>
-                    <p class="text-gray-400 text-sm">Conexión Bluetooth para imprimir comprobantes y tickets de compra.</p>
+                    <h3 class="text-base font-bold mb-2 text-white">Impresora térmica portátil</h3>
+                    <p class="text-blue-100/60 text-sm">Conexión Bluetooth para imprimir comprobantes y tickets de compra.</p>
                 </div>
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 text-center">
+                <div class="card-dark rounded-2xl p-6 text-center transition">
                     <div class="text-4xl mb-3">🛠️</div>
-                    <h3 class="text-lg font-bold mb-2">Instalación y Capacitación</h3>
-                    <p class="text-gray-400 text-sm">Configuración del centro, precios base, retenciones, cupos y capacitación básica.</p>
+                    <h3 class="text-base font-bold mb-2 text-white">Instalación y capacitación</h3>
+                    <p class="text-blue-100/60 text-sm">Configuración del centro, precios base, retenciones, cupos y capacitación básica.</p>
                 </div>
             </div>
 
-            <div class="mt-10 text-center">
-                <p class="text-4xl font-bold text-green-400">$710 USD</p>
-                <p class="text-sm text-gray-500 uppercase tracking-widest mt-1">Pago único inicial</p>
-                <p class="text-xs text-gray-400 mt-4 max-w-2xl mx-auto">Si el cliente ya dispone de alguno de estos equipos, podrá adquirir únicamente los equipos que le hagan falta. El precio se cotizará según los equipos requeridos.</p>
+            <div class="mt-12 text-center bg-gradient-to-br from-blue-900/30 to-transparent border border-blue-800/60 rounded-2xl p-8">
+                <p class="text-5xl font-extrabold text-lime-400">$710 <span class="text-xl text-blue-200 font-normal">USD</span></p>
+                <p class="text-xs text-blue-300/70 uppercase tracking-[0.2em] mt-2">Pago único inicial</p>
+                <p class="text-xs text-blue-100/50 mt-4 max-w-2xl mx-auto">
+                    Si ya dispones de alguno de estos equipos, podrás adquirir únicamente los que te hagan falta. El precio se cotiza según los equipos requeridos.
+                </p>
             </div>
         </div>
     </section>
 
-    <!-- PLANES MENSUALES -->
-    <section id="planes" class="py-20 px-4 bg-gray-950">
+    <!-- PLANES -->
+    <section id="planes" class="py-20 px-4 bg-[#060d1a]">
         <div class="max-w-6xl mx-auto">
-            <h2 class="text-3xl md:text-4xl font-bold text-center mb-4">Elige el plan ideal para tu centro de acopio</h2>
-            <p class="text-gray-400 text-center mb-12 max-w-2xl mx-auto">Controla tus compras, agricultores, inventario y operaciones desde una sola plataforma.</p>
+            <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-400 mb-4">
+                <span class="w-8 h-[2px] bg-lime-400"></span> Planes mensuales
+            </div>
+            <h2 class="font-serif-display text-4xl md:text-5xl font-bold mb-4 text-white">
+                Elige el plan ideal <span class="italic text-blue-400">para tu centro</span>.
+            </h2>
+            <p class="text-blue-100/60 mb-12 max-w-2xl">Controla tus compras, agricultores, inventario y operaciones desde una sola plataforma.</p>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <!-- Plan Básico -->
-                <div class="bg-gray-900 rounded-xl p-6 border border-gray-800 flex flex-col">
-                    <h3 class="text-lg font-semibold text-gray-300 mb-2">Plan Básico</h3>
-                    <p class="text-gray-500 text-sm mb-4">Ideal para centros que inician su digitalización.</p>
-                    <div class="text-4xl font-bold text-white mb-6">$75<span class="text-lg text-gray-500 font-normal">/mes</span></div>
-                    <ul class="space-y-2 text-sm text-gray-400 mb-8 flex-1">
+                <div class="card-dark rounded-2xl p-6 flex flex-col">
+                    <h3 class="text-lg font-bold text-white mb-1">Plan Básico</h3>
+                    <p class="text-blue-100/50 text-sm mb-4">Ideal para centros que inician su digitalización.</p>
+                    <div class="text-4xl font-extrabold text-white mb-6">$75<span class="text-base text-blue-300/60 font-normal">/mes</span></div>
+                    <ul class="space-y-2.5 text-sm text-blue-100/70 mb-8 flex-1">
                         <li>✓ 1 punto de acopio</li>
                         <li>✓ Registro de compras</li>
                         <li>✓ Tickets y caja</li>
@@ -142,18 +247,20 @@
                     </ul>
                     <a href="https://wa.me/593958740062?text=Hola%2C%20estoy%20interesado%20en%20contratar%20el%20Plan%20B%C3%A1sico%20de%20AcopioCacao.%20Quiero%20recibir%20informaci%C3%B3n%20sobre%20la%20instalaci%C3%B3n%20y%20los%20costos."
                        target="_blank"
-                       class="w-full bg-gray-800 hover:bg-gray-700 text-white text-center font-bold py-3 px-4 rounded-lg transition">
+                       class="block text-center bg-blue-900/60 hover:bg-blue-800 border border-blue-700 text-white font-bold py-3 px-4 rounded-xl transition">
                         Contratar Plan Básico
                     </a>
                 </div>
 
-                <!-- Plan Profesional (Recomendado) -->
-                <div class="bg-gray-900 rounded-xl p-6 border-2 border-green-500 flex flex-col relative shadow-xl shadow-green-900/20">
-                    <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-green-600 text-white text-xs font-bold px-3 py-1 rounded-full">RECOMENDADO</div>
-                    <h3 class="text-lg font-semibold text-green-400 mb-2">Plan Profesional</h3>
-                    <p class="text-gray-500 text-sm mb-4">Para centros en crecimiento con reportes avanzados.</p>
-                    <div class="text-4xl font-bold text-white mb-6">$100<span class="text-lg text-gray-500 font-normal">/mes</span></div>
-                    <ul class="space-y-2 text-sm text-gray-400 mb-8 flex-1">
+                <!-- Plan Profesional -->
+                <div class="rounded-2xl p-6 flex flex-col relative bg-gradient-to-b from-blue-900/50 to-[#0b1628] border-2 border-blue-500 shadow-2xl shadow-blue-900/40">
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-lime-400 text-blue-950 text-xs font-extrabold px-4 py-1 rounded-full tracking-wider">
+                        RECOMENDADO
+                    </div>
+                    <h3 class="text-lg font-bold text-lime-400 mb-1">Plan Profesional</h3>
+                    <p class="text-blue-100/50 text-sm mb-4">Para centros en crecimiento con reportes avanzados.</p>
+                    <div class="text-4xl font-extrabold text-white mb-6">$100<span class="text-base text-blue-300/60 font-normal">/mes</span></div>
+                    <ul class="space-y-2.5 text-sm text-blue-100/80 mb-8 flex-1">
                         <li>✓ Todo lo del Plan Básico</li>
                         <li>✓ Gestión avanzada de productores</li>
                         <li>✓ Administración de cupos</li>
@@ -164,17 +271,17 @@
                     </ul>
                     <a href="https://wa.me/593958740062?text=Hola%2C%20estoy%20interesado%20en%20contratar%20el%20Plan%20Profesional%20de%20AcopioCacao.%20Quiero%20recibir%20informaci%C3%B3n%20sobre%20la%20instalaci%C3%B3n%20y%20los%20costos."
                        target="_blank"
-                       class="w-full bg-green-600 hover:bg-green-700 text-white text-center font-bold py-3 px-4 rounded-lg transition">
+                       class="block text-center bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl transition blue-glow">
                         Contratar Plan Profesional
                     </a>
                 </div>
 
                 <!-- Plan Empresarial -->
-                <div class="bg-gray-900 rounded-xl p-6 border border-gray-800 flex flex-col">
-                    <h3 class="text-lg font-semibold text-gray-300 mb-2">Plan Empresarial</h3>
-                    <p class="text-gray-500 text-sm mb-4">Para operaciones con múltiples sucursales.</p>
-                    <div class="text-4xl font-bold text-white mb-6">$150<span class="text-lg text-gray-500 font-normal">/mes</span></div>
-                    <ul class="space-y-2 text-sm text-gray-400 mb-8 flex-1">
+                <div class="card-dark rounded-2xl p-6 flex flex-col">
+                    <h3 class="text-lg font-bold text-white mb-1">Plan Empresarial</h3>
+                    <p class="text-blue-100/50 text-sm mb-4">Para operaciones con múltiples sucursales.</p>
+                    <div class="text-4xl font-extrabold text-white mb-6">$150<span class="text-base text-blue-300/60 font-normal">/mes</span></div>
+                    <ul class="space-y-2.5 text-sm text-blue-100/70 mb-8 flex-1">
                         <li>✓ Todo lo del Plan Profesional</li>
                         <li>✓ Múltiples usuarios y/o sucursales</li>
                         <li>✓ Trazabilidad de operaciones</li>
@@ -185,167 +292,134 @@
                     </ul>
                     <a href="https://wa.me/593958740062?text=Hola%2C%20estoy%20interesado%20en%20contratar%20el%20Plan%20Empresarial%20de%20AcopioCacao.%20Quiero%20recibir%20informaci%C3%B3n%20sobre%20la%20instalaci%C3%B3n%20y%20los%20costos."
                        target="_blank"
-                       class="w-full bg-gray-800 hover:bg-gray-700 text-white text-center font-bold py-3 px-4 rounded-lg transition">
+                       class="block text-center bg-blue-900/60 hover:bg-blue-800 border border-blue-700 text-white font-bold py-3 px-4 rounded-xl transition">
                         Contratar Plan Empresarial
                     </a>
                 </div>
             </div>
 
-            <!-- Tabla Comparativa -->
-            <div class="mt-12 overflow-x-auto">
-                <table class="w-full text-sm text-left border border-gray-800 rounded-xl overflow-hidden">
-                    <thead class="bg-gray-800 text-gray-300">
+            <!-- TABLA COMPARATIVA -->
+            <div class="mt-12 overflow-x-auto rounded-2xl border border-blue-900/40">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-blue-900/50 text-blue-100">
                         <tr>
-                            <th class="px-4 py-3">Plan</th>
-                            <th class="px-4 py-3">Pago inicial del kit</th>
-                            <th class="px-4 py-3">Pago mensual</th>
+                            <th class="px-4 py-3 font-semibold">Plan</th>
+                            <th class="px-4 py-3 font-semibold">Pago inicial del kit</th>
+                            <th class="px-4 py-3 font-semibold">Pago mensual</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-gray-900 text-gray-400">
-                        <tr class="border-b border-gray-800">
-                            <td class="px-4 py-3 font-semibold text-gray-200">Básico</td>
+                    <tbody class="text-blue-100/70">
+                        <tr class="border-t border-blue-900/40">
+                            <td class="px-4 py-3 font-semibold text-white">Básico</td>
                             <td class="px-4 py-3">$710</td>
                             <td class="px-4 py-3">$75</td>
                         </tr>
-                        <tr class="border-b border-gray-800">
-                            <td class="px-4 py-3 font-semibold text-gray-200">Profesional</td>
+                        <tr class="border-t border-blue-900/40">
+                            <td class="px-4 py-3 font-semibold text-white">Profesional</td>
                             <td class="px-4 py-3">$710</td>
-                            <td class="px-4 py-3">$100</td>
+                            <td class="px-4 py-3 text-lime-400 font-bold">$100</td>
                         </tr>
-                        <tr>
-                            <td class="px-4 py-3 font-semibold text-gray-200">Empresarial</td>
+                        <tr class="border-t border-blue-900/40">
+                            <td class="px-4 py-3 font-semibold text-white">Empresarial</td>
                             <td class="px-4 py-3">$710</td>
                             <td class="px-4 py-3">$150</td>
                         </tr>
                     </tbody>
                 </table>
-                <p class="text-xs text-gray-500 mt-2">Los <strong>$710</strong> corresponden a un pago único por el kit completo. La mensualidad corresponde al uso del sistema.</p>
+                <p class="text-xs text-blue-100/40 px-4 py-3">Los <strong class="text-blue-200">$710</strong> corresponden a un pago único por el kit completo. La mensualidad corresponde al uso del sistema.</p>
             </div>
         </div>
     </section>
 
     <!-- CÓMO CONTRATAR -->
-    <section id="contratar" class="py-20 px-4 bg-gray-900">
+    <section id="contratar" class="py-20 px-4 bg-[#08111f] grid-bg">
         <div class="max-w-5xl mx-auto text-center">
-            <h2 class="text-3xl font-bold mb-2">¿Cómo contratar?</h2>
-            <p class="text-gray-400 mb-10">Un proceso sencillo en 4 pasos</p>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 text-left">
-                <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-                    <span class="text-green-400 font-bold text-2xl">1</span>
-                    <p class="mt-2 text-sm text-gray-400">Selecciona el plan que necesita tu centro de acopio.</p>
+            <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-400 mb-4">
+                <span class="w-8 h-[2px] bg-lime-400"></span> Cómo contratar
+            </div>
+            <h2 class="font-serif-display text-4xl md:text-5xl font-bold mb-2 text-white">Cuatro pasos <span class="italic text-blue-400">sencillos</span>.</h2>
+            <p class="text-blue-100/60 mb-12">Comienza a digitalizar tu centro de acopio hoy mismo.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-5 text-left">
+                <div class="card-dark rounded-2xl p-5">
+                    <span class="text-blue-400 font-extrabold text-3xl">1</span>
+                    <p class="mt-2 text-sm text-blue-100/70">Selecciona el plan que necesita tu centro de acopio.</p>
                 </div>
-                <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-                    <span class="text-green-400 font-bold text-2xl">2</span>
-                    <p class="mt-2 text-sm text-gray-400">Solicita información por WhatsApp.</p>
+                <div class="card-dark rounded-2xl p-5">
+                    <span class="text-blue-400 font-extrabold text-3xl">2</span>
+                    <p class="mt-2 text-sm text-blue-100/70">Solicita información por WhatsApp.</p>
                 </div>
-                <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-                    <span class="text-green-400 font-bold text-2xl">3</span>
-                    <p class="mt-2 text-sm text-gray-400">Configuramos tu cuenta y los equipos.</p>
+                <div class="card-dark rounded-2xl p-5">
+                    <span class="text-blue-400 font-extrabold text-3xl">3</span>
+                    <p class="mt-2 text-sm text-blue-100/70">Configuramos tu cuenta y los equipos.</p>
                 </div>
-                <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-                    <span class="text-green-400 font-bold text-2xl">4</span>
-                    <p class="mt-2 text-sm text-gray-400">Comienza a registrar tus compras y administrar tu negocio.</p>
+                <div class="card-dark rounded-2xl p-5">
+                    <span class="text-blue-400 font-extrabold text-3xl">4</span>
+                    <p class="mt-2 text-sm text-blue-100/70">Comienza a registrar tus compras y administrar tu negocio.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- MENSAJE FINAL -->
-    <section class="py-16 px-4 bg-gradient-to-b from-green-950 to-gray-950 text-center border-t border-green-900">
+    <section class="py-20 px-4 bg-gradient-to-b from-[#0a1628] to-[#060d1a] border-t border-blue-900/40 text-center">
         <div class="max-w-3xl mx-auto">
-            <h2 class="text-2xl md:text-3xl font-bold mb-3">Tu centro de acopio merece trabajar con tecnología.</h2>
-            <p class="text-gray-400 mb-6">Con AcopioCacao podrás organizar tus compras, controlar tus operaciones y administrar mejor tu negocio.</p>
-            <p class="text-xs uppercase tracking-widest text-green-400">AcopioCacao — Tecnología para transformar la comercialización del cacao</p>
+            <h2 class="font-serif-display text-3xl md:text-5xl font-bold mb-4 text-white">
+                Tu centro de acopio merece trabajar <span class="italic text-blue-400">con tecnología</span>.
+            </h2>
+            <p class="text-blue-100/60 mb-6">Con AcopioCacao podrás organizar tus compras, controlar tus operaciones y administrar mejor tu negocio.</p>
+            <p class="text-xs uppercase tracking-[0.25em] text-lime-400">AcopioCacao — Tecnología para transformar la comercialización del cacao</p>
         </div>
     </section>
 
-    <!-- Formulario de Contacto -->
-    <section id="contacto" class="py-20 px-4 bg-gray-900">
-        <div class="max-w-lg mx-auto bg-gray-800 rounded-2xl p-8 border border-gray-700 shadow-2xl">
-            <h2 class="text-2xl font-bold text-center mb-2">Solicita una demostración</h2>
-            <p class="text-gray-400 text-center text-sm mb-6">Déjanos tus datos y te contactamos en menos de 24 horas.</p>
+    <!-- FORMULARIO DE CONTACTO -->
+    <section id="contacto" class="py-20 px-4 bg-[#060d1a]">
+        <div class="max-w-lg mx-auto bg-[#0b1628] rounded-2xl p-8 border border-blue-900/60 shadow-2xl shadow-blue-950/50">
+            <h2 class="font-serif-display text-3xl font-bold text-center mb-2 text-white">Solicita una demostración</h2>
+            <p class="text-blue-100/60 text-center text-sm mb-6">Déjanos tus datos y te contactamos en menos de 24 horas.</p>
 
             <form id="formContacto" class="space-y-4">
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Nombre completo</label>
-                    <input type="text" id="nombreContacto" required placeholder="Tu nombre" class="w-full px-4 py-2.5 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                    <label class="block text-xs font-semibold text-blue-200/70 mb-1 uppercase tracking-wider">Nombre completo</label>
+                    <input type="text" id="nombreContacto" required placeholder="Tu nombre" class="w-full px-4 py-2.5 bg-[#060d1a] border border-blue-800/60 rounded-lg focus:outline-none focus:border-blue-400 text-white">
                 </div>
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Nombre del centro de acopio</label>
-                    <input type="text" id="centroContacto" required placeholder="Ej: Acopio El Progreso" class="w-full px-4 py-2.5 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                    <label class="block text-xs font-semibold text-blue-200/70 mb-1 uppercase tracking-wider">Nombre del centro de acopio</label>
+                    <input type="text" id="centroContacto" required placeholder="Ej: Acopio El Progreso" class="w-full px-4 py-2.5 bg-[#060d1a] border border-blue-800/60 rounded-lg focus:outline-none focus:border-blue-400 text-white">
                 </div>
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Correo electrónico</label>
-                    <input type="email" id="emailContacto" required placeholder="tu@correo.com" class="w-full px-4 py-2.5 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                    <label class="block text-xs font-semibold text-blue-200/70 mb-1 uppercase tracking-wider">Correo electrónico</label>
+                    <input type="email" id="emailContacto" required placeholder="tu@correo.com" class="w-full px-4 py-2.5 bg-[#060d1a] border border-blue-800/60 rounded-lg focus:outline-none focus:border-blue-400 text-white">
                 </div>
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Teléfono / WhatsApp</label>
-                    <input type="tel" id="telefonoContacto" required placeholder="+593 99 999 9999" class="w-full px-4 py-2.5 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white">
+                    <label class="block text-xs font-semibold text-blue-200/70 mb-1 uppercase tracking-wider">Teléfono / WhatsApp</label>
+                    <input type="tel" id="telefonoContacto" required placeholder="+593 99 999 9999" class="w-full px-4 py-2.5 bg-[#060d1a] border border-blue-800/60 rounded-lg focus:outline-none focus:border-blue-400 text-white">
                 </div>
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Mensaje (opcional)</label>
-                    <textarea id="mensajeContacto" rows="3" placeholder="Cuéntanos sobre tu centro..." class="w-full px-4 py-2.5 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-green-400 text-white"></textarea>
+                    <label class="block text-xs font-semibold text-blue-200/70 mb-1 uppercase tracking-wider">Mensaje (opcional)</label>
+                    <textarea id="mensajeContacto" rows="3" placeholder="Cuéntanos sobre tu centro..." class="w-full px-4 py-2.5 bg-[#060d1a] border border-blue-800/60 rounded-lg focus:outline-none focus:border-blue-400 text-white"></textarea>
                 </div>
-                <button type="submit" id="btnEnviarContacto" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200">
-                    Enviar Solicitud
+                <button type="submit" id="btnEnviarContacto" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl transition blue-glow">
+                    Enviar solicitud
                 </button>
             </form>
             <p id="mensajeContactoResp" class="text-center mt-4 text-sm hidden"></p>
         </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="bg-gray-950 border-t border-gray-800 py-8 px-4 text-center text-gray-500 text-sm">
-        <p class="font-bold text-green-400 mb-2">AcopioCacao</p>
+    <!-- FOOTER -->
+    <footer class="bg-[#060d1a] border-t border-blue-900/40 py-10 px-4 text-center text-blue-100/40 text-sm">
+        <div class="flex items-center justify-center gap-2 mb-3">
+            <div class="w-7 h-7 rounded bg-gradient-to-br from-lime-400 to-green-600 flex items-center justify-center text-sm">🍫</div>
+            <span class="font-extrabold text-white">Acopio<span class="text-lime-400">Cacao</span></span>
+        </div>
         <p>© 2026 AcopioCacao. Todos los derechos reservados.</p>
         <p class="mt-2">Desarrollado para modernizar el acopio de cacao en Ecuador.</p>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-        const SUPABASE_URL = 'https://tjbdegjktmendovbzaez.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
-
-        const { createClient } = supabase;
-        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        document.getElementById('formContacto').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btnEnviarContacto');
-            const resp = document.getElementById('mensajeContactoResp');
-
-            btn.textContent = 'Enviando...';
-            btn.disabled = true;
-            resp.classList.add('hidden');
-
-            const nombre = document.getElementById('nombreContacto').value;
-            const centro = document.getElementById('centroContacto').value;
-            const email = document.getElementById('emailContacto').value;
-            const telefono = document.getElementById('telefonoContacto').value;
-            const mensaje = document.getElementById('mensajeContacto').value;
-
-            const { error } = await supabaseClient
-                .from('solicitudes_demo')
-                .insert([{
-                    nombre: nombre,
-                    centro_nombre: centro,
-                    email: email,
-                    telefono: telefono,
-                    mensaje: mensaje
-                }]);
-
-            if (error) {
-                resp.textContent = 'Hubo un problema al enviar. Intenta de nuevo.';
-                resp.className = 'text-center mt-4 text-sm text-red-500';
-            } else {
-                resp.textContent = '¡Gracias! Te contactaremos muy pronto.';
-                resp.className = 'text-center mt-4 text-sm text-green-400';
-                document.getElementById('formContacto').reset();
-            }
-
-            btn.textContent = 'Enviar Solicitud';
-            btn.disabled = false;
-        });
-    </script>
-</body>
-</html>
+    <!-- BOTÓN FLOTANTE WHATSAPP -->
+    <a href="https://wa.me/593958740062?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20AcopioCacao."
+       target="_blank"
+       class="fixed bottom-24 right-4 z-50 w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full flex items-center justify-center shadow-2xl shadow-green-900/60 transition"
+       aria-label="WhatsApp">
+        <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.
