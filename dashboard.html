@@ -1692,10 +1692,11 @@ try {
 
   try {
     const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('guardar_factura_completa', {
-      p_factura: facturaPayload,
-      p_items: itemsPayload,
-      p_reemplaza_id: t.reemplazaId || null
-    });
+          p_factura: facturaPayload,
+    p_items: itemsPayload,
+    p_reemplaza_id: t.reemplazaId || null,
+    p_centro_id: centroId
+  });
     if (!rpcErr && rpcData && rpcData.ok) {
       guardadoOk = true;
     } else if (rpcErr) {
