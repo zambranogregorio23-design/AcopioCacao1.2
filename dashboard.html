@@ -2643,7 +2643,7 @@ try {
             };
 
             // ===== SOPORTE OFFLINE (3B.6) =====
-            if (!navigator.onLine) {
+            if (navigator.onLine === false) {
                 try {
                     await window.offline.encolar('gasto', gastoPayload, { id: gastoId });
                     msg.textContent = 'Sin conexión: gasto encolado para sincronizar.';
