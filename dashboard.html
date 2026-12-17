@@ -1624,7 +1624,7 @@ try {
     id: 'ITM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8),
     producto: it.producto,
     unidad: it.unidad,
-    pesadas: it.pesadas,
+        pesadas: `{${(it.pesadas || []).join(',')}}`,
     peso_bruto: it.pesoBruto,
     peso_neto: it.pesoNetoKg,
     descuento_pct: it.descuentoPct,
