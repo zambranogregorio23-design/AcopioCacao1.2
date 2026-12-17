@@ -1662,6 +1662,39 @@ async function cargarConfigGlobal() {
   } catch (e) {
     errorMsg = e.message;
   }
+                      // 3B.6 defensivo: si onLine dijo true pero la red falló, encolar offline
+  const esErrorRed = /failed to fetch|network|timeout|abort|load failed/i.test(errorMsg || '');
+  if (!guardadoOk && esErrorRed) {
+    try {
+      await window.offline.encolar('factura', {
+        factura: facturaPayload,
+        items: itemsPayload,
+        reemplaza_id: t.reemplazaId || null,
+        centro_id: centroId
+      }, { id: t.id });
+
+      msg.textContent = 'Sin conexión: factura encolada para sincronizar.';
+      msg.className = 'text-center mt-3 text-sm text-amber-700';
+      msg.classList.remove('hidden');
+
+      if (typeof cargarFacturas === 'function') cargarFacturas();
+
+      itemsFactura = [];
+      pesadasActuales = [];
+      facturaEnCorreccionId = null;
+      document.getElementById('avisoCorreccion').classList.add('hidden');
+      document.getElementById('tituloComprar').textContent = 'Comprar';
+      document.getElementById('compraVoucher').value = '';
+      renderItemsFactura();
+      actualizarResumenFactura();
+      document.getElementById('cardTicket').classList.add('hidden');
+      ticketActual = null;
+      btn.textContent = 'Guardar factura'; btn.disabled = false;
+      return;
+    } catch (e) {
+      console.warn('[guardarFactura] error al encolar tras fallo de red:', e);
+    }
+  }
 
   if (guardadoOk) {
     if (t.reemplazaId) {
