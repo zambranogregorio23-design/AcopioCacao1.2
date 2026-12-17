@@ -2080,29 +2080,104 @@ async function cargarConfigGlobal() {
 
         // --- FACTURAS ---
         async function cargarFacturas() {
-            if (!centroValido()) return;
-            const cont = document.getElementById('contenedorFacturas');
-            cont.innerHTML = `<p class="text-gray-400 text-center">Cargando facturas...</p>`;
-            const { data, error } = await supabaseClient.from('facturas')
-                .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, codigo_finca, bono_acumulado, agricultor_id, agricultores(nombre, cedula)')
-                .eq('centro_id', centroIdActual)
-                .order('fecha', { ascending: false });
-            if (error) { cont.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
-            if (!data.length) { cont.innerHTML = `<p class="text-gray-400 text-center">No hay facturas registradas.</p>`; return; }
+  if (!centroValido()) return;
+  const cont = document.getElementById('contenedorFacturas');
+  cont.innerHTML = '<p class="text-gray-400 text-center">Cargando facturas...</p>';
 
-            facturasCache = data;
-            const ids = data.map(f => f.id);
-            itemsPorFacturaCache = {};
-            if (ids.length) {
-                const { data: items } = await supabaseClient.from('compra_items').select('*').eq('centro_id', centroIdActual).in('factura_id', ids);
-                (items || []).forEach(it => {
-                    if (!itemsPorFacturaCache[it.factura_id]) itemsPorFacturaCache[it.factura_id] = [];
-                    itemsPorFacturaCache[it.factura_id].push(it);
-                });
-            }
+  // 1) Remotas (si hay red)
+  let remotas = [];
+  if (navigator.onLine !== false) {
+    try {
+      const { data, error } = await supabaseClient.from('facturas')
+        .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, codigo_finca, bono_acumulado, agricultor_id, agricultores(nombre), f_con_factura')
+        .eq('centro_id', centroIdActual)
+        .order('fecha', { ascending: false });
+      if (!error && data) remotas = data;
+      else if (error) console.warn('[cargarFacturas] error Supabase:', error.message);
+    } catch (e) {
+      console.warn('[cargarFacturas] sin red, usando cola offline:', e);
+    }
+  }
 
-            renderizarFacturasHTML();
-        }
+  // 2) Pendientes en IndexedDB (solo tipo factura)
+  let pendientes = [];
+  if (window.offline && typeof window.offline.listarPendientes === 'function') {
+    try {
+      const cola = await window.offline.listarPendientes();
+      pendientes = (cola || [])
+        .filter(r => r.tipo === 'factura')
+        .map(r => {
+          const f = (r.payload && r.payload.factura) ? r.payload.factura : (r.payload || {});
+          const items = (r.payload && r.payload.items) ? r.payload.items : [];
+          const agrNombre = f.agricultor_nombre || f.agricultor || (r.meta && r.meta.agricultor_nombre) || '—';
+          return {
+            id: f.id || r.id,
+            fecha: f.fecha || r.creado_en || new Date().toISOString(),
+            total: f.total || f.neto || 0,
+            retencion: f.retencion || 0,
+            neto: f.neto || f.total || 0,
+            efectivo: f.efectivo || 0,
+            transferencia: f.transferencia || 0,
+            con_factura: f.con_factura !== false,
+            anulada: false,
+            estado_transferencia: f.estado_transferencia || 'sin_realizar',
+            voucher: f.voucher || null,
+            codigo_finca: f.codigo_finca || null,
+            bono_acumulado: f.bono_acumulado || 0,
+            agricultor_id: f.agricultor_id || null,
+            agricultores: { nombre: agrNombre },
+            f_con_factura: f.con_factura !== false,
+            _offline: true,
+            _items_offline: items,
+            _cola_id: r.id
+          };
+        });
+    } catch (e) {
+      console.warn('[cargarFacturas] error leyendo cola offline:', e);
+    }
+  }
+
+  // 3) Fusionar (pendientes primero)
+  const data = [...pendientes, ...remotas];
+  facturasCache = data;
+
+  if (!data.length) {
+    cont.innerHTML = navigator.onLine !== false
+      ? '<p class="text-gray-400 text-center">No hay facturas registradas.</p>'
+      : '<p class="text-gray-500 text-center">Sin conexión. No hay facturas pendientes por subir.</p>';
+    return;
+  }
+
+  // 4) Items remotos
+  const ids = remotas.map(f => f.id);
+  itemsPorFacturaCache = {};
+  if (ids.length) {
+    try {
+      const { data: items } = await supabaseClient.from('compra_items')
+        .select('*')
+        .eq('centro_id', centroIdActual)
+        .in('factura_id', ids);
+      (items || []).forEach(it => {
+        if (!itemsPorFacturaCache[it.factura_id]) itemsPorFacturaCache[it.factura_id] = [];
+        itemsPorFacturaCache[it.factura_id].push(it);
+      });
+    } catch (e) {
+      console.warn('[cargarFacturas] error items:', e);
+    }
+  }
+
+  // 5) Items offline embebidos
+  pendientes.forEach(p => {
+    itemsPorFacturaCache[p.id] = (p._items_offline || []).map(it => ({
+      producto: it.producto || it.it_producto || 'Cacao',
+      unidad: it.unidad || 'lb',
+      peso_neto: it.peso_neto || it.pesoNeto || it.peso || 0,
+      total: it.total || it.subtotal || 0
+    }));
+  });
+
+  renderizarFacturasHTML();
+}
 
         function renderizarFacturasHTML() {
             const cont = document.getElementById('contenedorFacturas');
