@@ -422,4 +422,61 @@
        target="_blank"
        class="fixed bottom-24 right-4 z-50 w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full flex items-center justify-center shadow-2xl shadow-green-900/60 transition"
        aria-label="WhatsApp">
-        <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.
+        <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.347-.347.52-.52.174-.174.232-.298.348-.497.115-.198.057-.371-.058-.52-.115-.148-.635-1.532-.87-2.099-.23-.55-.464-.477-.636-.485-.164-.007-.352-.009-.54-.009-.188 0-.492.07-.75.37-.258.298-.986.964-.986 2.35 0 1.385 1.01 2.724 1.15 2.912.14.188 1.99 3.04 4.82 4.26.674.29 1.2.464 1.61.594.677.215 1.29.185 1.777.112.544-.081 1.677-.685 1.913-1.348.237-.663.237-1.231.166-1.348-.07-.117-.258-.187-.555-.336zM12.05 21.785h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884zm8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+    </a>
+
+    <!-- BOTÓN STICKY INFERIOR -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 bg-[#0a1628]/95 backdrop-blur-md border-t border-blue-900/60 p-3">
+        <a href="#contacto" class="block max-w-md mx-auto text-center bg-blue-600 hover:bg-blue-500 text-white font-bold py-3.5 rounded-full text-base transition blue-glow">
+            Agenda una demo
+        </a>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
+
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        document.getElementById('formContacto').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnEnviarContacto');
+            const resp = document.getElementById('mensajeContactoResp');
+
+            btn.textContent = 'Enviando...';
+            btn.disabled = true;
+            resp.classList.add('hidden');
+
+            const nombre = document.getElementById('nombreContacto').value;
+            const centro = document.getElementById('centroContacto').value;
+            const email = document.getElementById('emailContacto').value;
+            const telefono = document.getElementById('telefonoContacto').value;
+            const mensaje = document.getElementById('mensajeContacto').value;
+
+            const { error } = await supabaseClient
+                .from('solicitudes_demo')
+                .insert([{
+                    nombre: nombre,
+                    centro_nombre: centro,
+                    email: email,
+                    telefono: telefono,
+                    mensaje: mensaje
+                }]);
+
+            if (error) {
+                resp.textContent = 'Hubo un problema al enviar. Intenta de nuevo.';
+                resp.className = 'text-center mt-4 text-sm text-red-400';
+            } else {
+                resp.textContent = '¡Gracias! Te contactaremos muy pronto.';
+                resp.className = 'text-center mt-4 text-sm text-lime-400';
+                document.getElementById('formContacto').reset();
+            }
+
+            btn.textContent = 'Enviar solicitud';
+            btn.disabled = false;
+        });
+    </script>
+</body>
+</html>
