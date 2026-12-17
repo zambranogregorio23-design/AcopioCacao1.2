@@ -1929,7 +1929,7 @@ try {
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
 
             // ===== SOPORTE OFFLINE (3B.6) =====
-            if (!navigator.onLine) {
+            if (navigator.onLine === false || window.__forceOffline === true) {
                 const agriId = (crypto.randomUUID ? crypto.randomUUID() : ('AGR-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8)));
                 try {
                     await window.offline.encolar('agricultor', {
@@ -2643,7 +2643,7 @@ try {
             };
 
             // ===== SOPORTE OFFLINE (3B.6) =====
-            if (navigator.onLine === false) {
+            if (navigator.onLine === false || window.__forceOffline === true) {
                 try {
                     await window.offline.encolar('gasto', gastoPayload, { id: gastoId });
                     msg.textContent = 'Sin conexión: gasto encolado para sincronizar.';
