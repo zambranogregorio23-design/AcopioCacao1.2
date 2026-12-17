@@ -3,315 +3,389 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AcopioCacao APP — Digitaliza tu centro de acopio de cacao</title>
+    <title>AcopioCacao APP — Digitaliza tu centro de acopio</title>
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#2d5016">
+    <meta name="theme-color" content="#07140c">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        cacao: {
-                            dark: '#1a2e0a',
-                            green: '#2d5016',
-                            mid: '#3a6b1f',
-                            light: '#5c9e2e',
-                            lime: '#84cc16',
-                            lime2: '#a3e635',
-                            brown: '#5c3a1e',
-                            cream: '#f8faf5'
+                        neon: {
+                            bg: '#07140c',
+                            panel: '#0d1f14',
+                            border: '#1a3a26',
+                            green: '#2ee66b',
+                            lime: '#a3e635',
+                            gold: '#f5b942',
+                            emerald: '#10b981'
                         }
                     },
                     fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                        display: ['Fraunces', 'serif']
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif']
                     }
                 }
             }
         }
     </script>
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8faf5; }
-        .font-display { font-family: 'Fraunces', Georgia, serif; }
-        .gradient-hero {
+        body {
+            background: #07140c;
+            color: #e8f5ee;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+        /* Fondo con grid tecnológico + luces radiales */
+        .hero-bg {
             background:
-                radial-gradient(ellipse 80% 60% at 50% 0%, rgba(132,204,22,0.15) 0%, transparent 60%),
-                radial-gradient(ellipse 60% 50% at 20% 100%, rgba(45,80,22,0.25) 0%, transparent 70%),
-                linear-gradient(180deg, #1a2e0a 0%, #2d5016 100%);
+                radial-gradient(ellipse 70% 50% at 50% 0%, rgba(46, 230, 107, 0.18) 0%, transparent 55%),
+                radial-gradient(ellipse 50% 50% at 85% 60%, rgba(245, 185, 66, 0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 50% at 10% 90%, rgba(16, 185, 129, 0.15) 0%, transparent 65%),
+                #07140c;
         }
-        .grid-bg {
+        .grid-lines {
             background-image:
-                linear-gradient(rgba(132,204,22,0.08) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(132,204,22,0.08) 1px, transparent 1px);
-            background-size: 48px 48px;
+                linear-gradient(rgba(46, 230, 107, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(46, 230, 107, 0.07) 1px, transparent 1px);
+            background-size: 56px 56px;
         }
-        .glow-lime { box-shadow: 0 10px 40px -10px rgba(132,204,22,0.6); }
-        .glow-green { box-shadow: 0 10px 40px -10px rgba(45,80,22,0.5); }
-        .text-gradient-lime {
-            background: linear-gradient(135deg, #a3e635 0%, #84cc16 50%, #5c9e2e 100%);
-            -webkit-background-clip: text; background-clip: text; color: transparent;
+        .glow-green { box-shadow: 0 0 40px -8px rgba(46, 230, 107, 0.6); }
+        .glow-lime { box-shadow: 0 0 40px -8px rgba(163, 230, 53, 0.5); }
+        .glow-gold { box-shadow: 0 0 40px -8px rgba(245, 185, 66, 0.5); }
+        .text-glow-green { text-shadow: 0 0 30px rgba(46, 230, 107, 0.5); }
+        .card-hover { transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            border-color: #2ee66b !important;
+            box-shadow: 0 20px 40px -15px rgba(46, 230, 107, 0.35);
         }
-        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -15px rgba(45,80,22,0.25); }
-        .blob {
-            position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.4; pointer-events: none;
+
+        /* Animación del pulso "online" */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.3); }
         }
-        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
-        .float { animation: float 5s ease-in-out infinite; }
-        @keyframes pulse-ring {
-            0% { box-shadow: 0 0 0 0 rgba(132,204,22,0.7); }
-            70% { box-shadow: 0 0 0 16px rgba(132,204,22,0); }
-            100% { box-shadow: 0 0 0 0 rgba(132,204,22,0); }
+        .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
         }
-        .pulse-ring { animation: pulse-ring 2s infinite; }
+        .float-slow { animation: float-slow 6s ease-in-out infinite; }
+
+        /* Scroll suave */
+        html { scroll-behavior: smooth; }
+
+        /* Scrollbar oscura */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #07140c; }
+        ::-webkit-scrollbar-thumb { background: #1a3a26; border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2ee66b; }
     </style>
 </head>
-<body class="text-cacao-dark overflow-x-hidden">
+<body>
 
-    <!-- ANNOUNCEMENT BAR -->
-    <div class="bg-gradient-to-r from-cacao-green via-cacao-mid to-cacao-green text-white text-center py-2 px-3 relative z-50">
+    <!-- TOP ANNOUNCEMENT BAR -->
+    <div class="bg-gradient-to-r from-neon-bg via-neon-panel to-neon-bg border-b border-neon-border/60 text-center py-2 px-3 relative z-50">
         <div class="max-w-6xl mx-auto flex items-center justify-center gap-2 text-[11px] sm:text-xs flex-wrap">
-            <span class="bg-cacao-lime2 text-cacao-dark font-extrabold px-2 py-0.5 rounded text-[10px] tracking-wider">NUEVO</span>
-            <span class="font-medium">AcopioCacao APP 2026 · Funciona sin internet · Sincronización manual</span>
-            <a href="#planes" class="text-cacao-lime2 font-bold hover:underline ml-1">Ver planes →</a>
+            <span class="text-neon-lime font-bold">⚡ OFFLINE CORE 2026</span>
+            <span class="text-white/40">·</span>
+            <span class="text-white/70">AcopioCacao APP · Sincronización offline garantizada sin internet</span>
+            <span class="text-white/40">·</span>
+            <a href="#planes" class="text-neon-green font-bold hover:underline">Ver planes y hardware →</a>
         </div>
     </div>
 
     <!-- NAVBAR -->
-    <nav class="sticky top-0 z-40 bg-white/90 backdrop-blur-lg border-b border-cacao-green/10">
+    <nav class="sticky top-0 z-40 bg-neon-bg/80 backdrop-blur-xl border-b border-neon-border/50">
         <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
-            <div class="flex items-center gap-2.5">
-                <img src="./logo.png" alt="AcopioCacao" class="w-10 h-10 rounded-lg object-cover">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-neon-panel border border-neon-border flex items-center justify-center overflow-hidden">
+                    <img src="./logo.png" alt="AcopioCacao" class="w-full h-full object-cover">
+                </div>
                 <div class="leading-tight">
-                    <div class="font-extrabold text-base tracking-tight text-cacao-green">Acopio<span class="text-cacao-lime">Cacao</span></div>
-                    <div class="text-[9px] uppercase tracking-[0.2em] text-cacao-brown/60 font-semibold">APP · Centro de acopio</div>
+                    <div class="font-display text-base font-bold text-white tracking-tight">Acopio<span class="text-neon-green">Cacao</span></div>
+                    <div class="text-[9px] uppercase tracking-[0.18em] text-white/40">APP · ACOPIOCACAO · DIGITAL CORE APP</div>
                 </div>
             </div>
-            <div class="hidden md:flex items-center gap-7 text-sm font-semibold text-cacao-green/80">
-                <a href="#caracteristicas" class="hover:text-cacao-lime transition">El sistema</a>
-                <a href="#equipamiento" class="hover:text-cacao-lime transition">Equipamiento</a>
-                <a href="#planes" class="hover:text-cacao-lime transition">Planes</a>
-                <a href="#contratar" class="hover:text-cacao-lime transition">Cómo funciona</a>
-                <a href="#contacto" class="hover:text-cacao-lime transition">Contacto</a>
+
+            <!-- Links -->
+            <div class="hidden lg:flex items-center gap-7 text-sm font-medium text-white/70">
+                <a href="#caracteristicas" class="hover:text-neon-green transition">El sistema</a>
+                <a href="#equipamiento" class="hover:text-neon-green transition">Equipamiento IoT</a>
+                <a href="#planes" class="hover:text-neon-green transition">Planes</a>
+                <a href="#contratar" class="hover:text-neon-green transition">Cómo funciona</a>
+                <a href="#contacto" class="hover:text-neon-green transition">Contacto</a>
             </div>
-            <a href="index.html" class="bg-cacao-green hover:bg-cacao-mid text-white px-5 py-2.5 rounded-full text-sm font-bold transition glow-green">
-                Iniciar sesión
-            </a>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-3">
+                <span class="hidden md:inline-flex items-center gap-1.5 text-[10px] font-bold bg-neon-green/10 border border-neon-green/40 text-neon-green px-2.5 py-1 rounded-full uppercase tracking-wider">
+                    <span class="w-1.5 h-1.5 bg-neon-green rounded-full pulse-dot"></span>
+                    Cloud & Offline
+                </span>
+                <a href="index.html" class="bg-neon-green hover:bg-neon-lime text-neon-bg px-5 py-2.5 rounded-full text-sm font-extrabold transition glow-green">
+                    Iniciar sesión
+                </a>
+            </div>
         </div>
     </nav>
 
     <!-- HERO -->
-    <section class="gradient-hero grid-bg relative pt-16 pb-24 px-4 overflow-hidden">
-        <div class="blob bg-cacao-lime" style="width:400px;height:400px;top:-100px;right:-100px;"></div>
-        <div class="blob bg-cacao-light" style="width:300px;height:300px;bottom:-50px;left:-50px;"></div>
-
+    <section class="hero-bg grid-lines relative pt-16 pb-24 px-4 overflow-hidden">
         <div class="max-w-6xl mx-auto relative z-10">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
-                <!-- Left: Copy -->
+
+                <!-- Copy Left -->
                 <div>
-                    <div class="inline-flex items-center gap-2 bg-cacao-lime/15 border border-cacao-lime/40 text-cacao-lime2 text-xs font-bold uppercase tracking-[0.15em] px-3 py-1.5 rounded-full mb-6">
-                        <span class="w-2 h-2 bg-cacao-lime rounded-full pulse-ring"></span>
-                        Hecho en Ecuador 🇪🇨
+                    <!-- Badge -->
+                    <div class="inline-flex items-center gap-2 bg-neon-green/10 border border-neon-green/40 text-neon-green text-[10px] font-extrabold uppercase tracking-[0.2em] px-4 py-2 rounded-full mb-6">
+                        <span class="text-sm">⚡</span>
+                        ACOPIO INTELIGENTE · 🇪🇨 HECHO EN ECUADOR · TECNOLOGÍA IOT
                     </div>
 
-                    <h1 class="font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold leading-[1.02] mb-6 text-white">
+                    <h1 class="font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold leading-[1.05] mb-6 text-white tracking-tight">
                         Digitaliza tu<br>
-                        <span class="text-gradient-lime">centro de acopio</span><br>
-                        en 5 minutos.
+                        <span class="text-neon-green text-glow-green">centro de acopio</span><br>
+                        <span class="text-neon-gold">en 5 minutos.</span>
                     </h1>
 
-                    <p class="text-lg text-white/80 mb-8 max-w-xl leading-relaxed">
-                        <strong class="text-white">AcopioCacao APP</strong> controla agricultores, facturas, pesajes, retenciones, cupos y caja desde tu celular o tablet. <strong class="text-cacao-lime2">Sin internet también funciona.</strong>
+                    <p class="text-base sm:text-lg text-white/70 mb-8 max-w-lg leading-relaxed">
+                        Plataforma agritech con arquitectura <strong class="text-white">Offline-First</strong>. Gestiona compras, productores, caja y despacho desde el campo con sincronización automática en la nube.
                     </p>
 
-                    <div class="flex flex-col sm:flex-row gap-4 mb-10">
-                        <a href="#contacto" class="bg-cacao-lime hover:bg-cacao-lime2 text-cacao-dark font-extrabold py-4 px-8 rounded-2xl text-base transition glow-lime inline-flex items-center justify-center gap-2">
-                            🚀 Comenzar ahora
-                        </a>
-                        <a href="#planes" class="bg-white/10 hover:bg-white/20 backdrop-blur border border-white/30 text-white font-bold py-4 px-8 rounded-2xl text-base transition">
-                            Ver planes →
-                        </a>
-                    </div>
+                    <!-- Feature bullets -->
+                    <ul class="space-y-2.5 mb-10 text-sm text-white/80">
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-neon-green font-bold text-base mt-0.5">✓</span>
+                            <span><strong class="text-white">Arquitectura 100% Offline-First</strong></span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-neon-green font-bold text-base mt-0.5">✓</span>
+                            <span>Sincronización instantánea con Supabase</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-neon-green font-bold text-base mt-0.5">✓</span>
+                            <span>Soporte para balanzas y hardware IoT</span>
+                        </li>
+                    </ul>
 
-                    <!-- Trust indicators -->
-                    <div class="flex flex-wrap items-center gap-6 text-xs text-white/60">
-                        <div class="flex items-center gap-2">
-                            <span class="text-cacao-lime2 text-lg">✓</span>
-                            <span>Sin contrato anual</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-cacao-lime2 text-lg">✓</span>
-                            <span>Soporte por WhatsApp</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-cacao-lime2 text-lg">✓</span>
-                            <span>Datos en la nube</span>
-                        </div>
+                    <!-- CTAs -->
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <a href="#contacto" class="bg-neon-green hover:bg-neon-lime text-neon-bg font-extrabold py-4 px-8 rounded-2xl text-base transition glow-green inline-flex items-center justify-center gap-2">
+                            <span>⚡</span> Comenzar ahora
+                        </a>
+                        <a href="#planes" class="bg-neon-panel hover:bg-neon-border border border-neon-border text-white font-bold py-4 px-8 rounded-2xl text-base transition inline-flex items-center justify-center gap-2">
+                            Ver demostración →
+                        </a>
                     </div>
                 </div>
 
-                <!-- Right: Mockup del Panel (con datos reales del screenshot) -->
-                <div class="relative float">
-                    <div class="absolute -inset-4 bg-cacao-lime/20 rounded-3xl blur-2xl"></div>
-                    <div class="relative bg-white rounded-3xl overflow-hidden shadow-2xl border border-cacao-lime/20">
-                        <!-- App header -->
-                        <div class="bg-cacao-cream border-b border-cacao-green/10 px-5 py-3 flex items-center gap-3">
-                            <img src="./logo.png" class="w-8 h-8 rounded-lg object-cover">
-                            <div class="flex-1 leading-tight">
-                                <div class="text-xs font-extrabold text-cacao-green">AcopioCacao</div>
-                                <div class="text-[9px] text-cacao-brown/60">Centro de acopio</div>
-                            </div>
-                            <span class="text-[9px] bg-cacao-lime/20 text-cacao-green font-bold px-2 py-0.5 rounded-full">superadmin</span>
-                        </div>
-                        <!-- Panel content -->
-                        <div class="p-5">
-                            <div class="mb-4">
-                                <div class="text-sm font-extrabold text-cacao-dark mb-3">Centro de control</div>
-                                <div class="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
-                                    <div>
-                                        <div class="text-cacao-brown/60 mb-0.5">Total productores</div>
-                                        <div class="text-xl font-extrabold text-cacao-dark">8</div>
-                                    </div>
-                                    <div>
-                                        <div class="text-cacao-brown/60 mb-0.5">Productores activos</div>
-                                        <div class="text-xl font-extrabold text-cacao-dark">8</div>
-                                    </div>
-                                    <div>
-                                        <div class="text-cacao-brown/60 mb-0.5">Quintales hoy</div>
-                                        <div class="text-xl font-extrabold text-cacao-lime">3.69</div>
-                                    </div>
-                                    <div>
-                                        <div class="text-cacao-brown/60 mb-0.5">Ingresos del día</div>
-                                        <div class="text-xl font-extrabold text-cacao-lime">$793</div>
+                <!-- Mockup Right -->
+                <div class="relative float-slow">
+                    <!-- Glow behind -->
+                    <div class="absolute inset-0 bg-neon-green/10 rounded-3xl blur-3xl"></div>
+
+                    <div class="relative bg-neon-panel border border-neon-border rounded-2xl overflow-hidden shadow-2xl shadow-black/50">
+                        <!-- Panel Header -->
+                        <div class="px-4 py-3 border-b border-neon-border flex items-center justify-between bg-neon-bg/40">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-neon-bg border border-neon-border flex items-center justify-center overflow-hidden">
+                                    <img src="./logo.png" alt="" class="w-full h-full object-cover">
+                                </div>
+                                <div>
+                                    <div class="text-xs font-extrabold text-white">AcopioCacao · Centro de control</div>
+                                    <div class="text-[9px] text-neon-green flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 bg-neon-green rounded-full pulse-dot"></span>
+                                        ONLINE / OFFLINE READY
                                     </div>
                                 </div>
                             </div>
+                            <span class="text-[9px] font-bold bg-neon-green/15 border border-neon-green/40 text-neon-green px-2 py-0.5 rounded-full uppercase tracking-wider">
+                                SUPERADMIN
+                            </span>
+                        </div>
 
-                            <!-- Mini chart -->
-                            <div class="bg-cacao-cream rounded-xl p-3 border border-cacao-green/10">
+                        <!-- Panel Body -->
+                        <div class="p-4">
+                            <div class="text-xs font-bold text-white mb-3">Centro de control</div>
+
+                            <!-- Stats Grid -->
+                            <div class="grid grid-cols-2 gap-2.5 mb-3">
+                                <div class="bg-neon-bg/60 border border-neon-border rounded-xl p-3">
+                                    <div class="text-[9px] text-white/50 mb-1 uppercase tracking-wider">Total productores</div>
+                                    <div class="text-2xl font-extrabold text-white">8</div>
+                                </div>
+                                <div class="bg-neon-bg/60 border border-neon-border rounded-xl p-3 relative">
+                                    <div class="text-[9px] text-white/50 mb-1 uppercase tracking-wider">Productores activos</div>
+                                    <div class="text-2xl font-extrabold text-white">8</div>
+                                    <span class="absolute top-2 right-2 w-1.5 h-1.5 bg-neon-green rounded-full pulse-dot"></span>
+                                </div>
+                                <div class="bg-neon-bg/60 border border-neon-border rounded-xl p-3">
+                                    <div class="text-[9px] text-white/50 mb-1 uppercase tracking-wider">Quintales hoy</div>
+                                    <div class="text-2xl font-extrabold text-neon-green">3.69 <span class="text-xs text-white/40 font-medium">qq</span></div>
+                                </div>
+                                <div class="bg-neon-bg/60 border border-neon-border rounded-xl p-3">
+                                    <div class="text-[9px] text-white/50 mb-1 uppercase tracking-wider">Ingresos del día</div>
+                                    <div class="text-2xl font-extrabold text-neon-gold">$793 <span class="text-xs text-white/40 font-medium">USD</span></div>
+                                </div>
+                            </div>
+
+                            <!-- Chart -->
+                            <div class="bg-neon-bg/60 border border-neon-border rounded-xl p-3 mb-3">
                                 <div class="flex justify-between items-center mb-2">
-                                    <div class="text-[10px] font-bold text-cacao-green">Compras últimos 7 días (quintales)</div>
-                                    <div class="text-[9px] text-cacao-brown/60">máx 3.69 qq</div>
+                                    <div class="text-[10px] font-bold text-white">Compras últimos 7 días (quintales)</div>
+                                    <div class="text-[9px] text-white/40">máx 5.00 qq</div>
                                 </div>
-                                <div class="flex items-end gap-1 h-16">
-                                    <div class="flex-1 bg-cacao-green/30 rounded-t" style="height:30%"></div>
-                                    <div class="flex-1 bg-cacao-green/40 rounded-t" style="height:50%"></div>
-                                    <div class="flex-1 bg-cacao-green/50 rounded-t" style="height:40%"></div>
-                                    <div class="flex-1 bg-cacao-green/60 rounded-t" style="height:65%"></div>
-                                    <div class="flex-1 bg-cacao-green/70 rounded-t" style="height:80%"></div>
-                                    <div class="flex-1 bg-cacao-lime rounded-t" style="height:100%"></div>
-                                    <div class="flex-1 bg-cacao-green/50 rounded-t" style="height:55%"></div>
+                                <div class="flex items-end gap-1.5 h-20">
+                                    <div class="flex-1 bg-neon-green/40 rounded-t" style="height:35%"></div>
+                                    <div class="flex-1 bg-neon-green/50 rounded-t" style="height:55%"></div>
+                                    <div class="flex-1 bg-neon-green/60 rounded-t" style="height:45%"></div>
+                                    <div class="flex-1 bg-neon-green/70 rounded-t" style="height:70%"></div>
+                                    <div class="flex-1 bg-neon-green/80 rounded-t" style="height:60%"></div>
+                                    <div class="flex-1 bg-neon-gold rounded-t" style="height:95%"></div>
+                                    <div class="flex-1 bg-neon-green/50 rounded-t" style="height:40%"></div>
                                 </div>
                             </div>
 
-                            <!-- Offline badge -->
-                            <div class="mt-4 flex items-center justify-between bg-cacao-green/5 rounded-xl px-3 py-2 border border-cacao-green/10">
-                                <span class="text-[10px] font-bold text-cacao-green">● Operación offline activa</span>
-                                <span class="text-[9px] bg-cacao-lime text-cacao-dark font-extrabold px-2 py-0.5 rounded-full">SYNC MANUAL</span>
+                            <!-- Status -->
+                            <div class="flex items-center justify-between bg-neon-green/5 border border-neon-green/20 rounded-xl px-3 py-2">
+                                <span class="text-[10px] font-bold text-neon-green flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 bg-neon-green rounded-full pulse-dot"></span>
+                                    Operación offline activa · Listo para sincronizar
+                                </span>
+                                <span class="text-[9px] bg-neon-gold/20 border border-neon-gold/40 text-neon-gold font-extrabold px-2 py-0.5 rounded-full tracking-wider">
+                                    ⟳ SYNC MANUAL
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Cards -->
+                    <div class="grid grid-cols-2 gap-3 mt-3">
+                        <div class="bg-neon-panel border border-neon-border rounded-xl px-3 py-2.5 flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-neon-green/15 flex items-center justify-center text-neon-green text-sm">⚡</div>
+                            <div class="leading-tight">
+                                <div class="text-[9px] text-white/40 uppercase tracking-wider">Supabase DB</div>
+                                <div class="text-xs font-bold text-white">Conectado</div>
+                            </div>
+                        </div>
+                        <div class="bg-neon-panel border border-neon-border rounded-xl px-3 py-2.5 flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-neon-gold/15 flex items-center justify-center text-neon-gold text-sm">🛒</div>
+                            <div class="leading-tight">
+                                <div class="text-[9px] text-white/40 uppercase tracking-wider">Última compra</div>
+                                <div class="text-xs font-bold text-white">José Zambrano · 1.20 qq</div>
                             </div>
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </section>
 
-    <!-- LOGOS DE CONFIANZA -->
-    <section class="py-10 px-4 bg-white border-b border-cacao-green/5">
+    <!-- TRUST LOGOS -->
+    <section class="py-10 px-4 border-y border-neon-border/40 bg-neon-bg">
         <div class="max-w-5xl mx-auto text-center">
-            <p class="text-[10px] uppercase tracking-[0.3em] text-cacao-brown/50 font-semibold mb-6">
+            <p class="text-[10px] uppercase tracking-[0.3em] text-white/40 font-semibold mb-6">
                 Centros de acopio que confían en AcopioCacao
             </p>
             <div class="flex flex-wrap items-center justify-center gap-8 sm:gap-12">
-                <span class="font-display text-xl font-bold text-cacao-green/70">ZamAgro</span>
-                <span class="font-display text-xl font-bold text-cacao-green/70">Cacao Andino</span>
-                <span class="font-display text-xl font-bold text-cacao-green/70">Finca La Esperanza</span>
-                <span class="font-display text-xl font-bold text-cacao-green/70">AgroExport EC</span>
-                <span class="font-display text-xl font-bold text-cacao-green/70">Los Ríos Cocoa</span>
+                <span class="font-display text-xl font-bold text-white/40 hover:text-neon-green transition">ZamAgro</span>
+                <span class="font-display text-xl font-bold text-white/40 hover:text-neon-green transition">Cacao Andino</span>
+                <span class="font-display text-xl font-bold text-white/40 hover:text-neon-green transition">Finca La Esperanza</span>
+                <span class="font-display text-xl font-bold text-white/40 hover:text-neon-green transition">AgroExport EC</span>
+                <span class="font-display text-xl font-bold text-white/40 hover:text-neon-green transition">Los Ríos Cocoa</span>
             </div>
         </div>
     </section>
 
-    <!-- CARACTERÍSTICAS -->
-    <section id="caracteristicas" class="py-20 px-4 bg-cacao-cream">
+    <!-- CARACTERISTICAS -->
+    <section id="caracteristicas" class="py-20 px-4 bg-neon-bg relative">
         <div class="max-w-6xl mx-auto">
             <div class="text-center mb-14">
-                <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-cacao-lime mb-3">
-                    <span class="w-8 h-[2px] bg-cacao-lime"></span> El sistema
+                <div class="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.25em] text-neon-green mb-3">
+                    <span class="w-8 h-[2px] bg-neon-green"></span> El sistema
                 </div>
-                <h2 class="font-display text-4xl md:text-5xl font-extrabold text-cacao-dark mb-4">
-                    Todo lo que tu centro <span class="text-cacao-lime">necesita</span>.
+                <h2 class="font-display text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
+                    Todo lo que tu centro <span class="text-neon-green">necesita</span>.
                 </h2>
-                <p class="text-cacao-brown/60 max-w-2xl mx-auto">Una solución completa que conecta el campo con tu oficina en tiempo real.</p>
+                <p class="text-white/60 max-w-2xl mx-auto">Una solución completa que conecta el campo con tu oficina en tiempo real.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="card-hover bg-white rounded-3xl p-7 border border-cacao-green/10">
-                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cacao-lime to-cacao-light flex items-center justify-center text-3xl mb-5">📱</div>
-                    <h3 class="text-xl font-extrabold mb-2 text-cacao-dark">App Android (APK)</h3>
-                    <p class="text-cacao-brown/70 text-sm leading-relaxed">Tus compradores registran las compras en el campo, <strong class="text-cacao-dark">incluso sin conexión</strong>, y se sincronizan cuando vuelve la red.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-7">
+                    <div class="w-14 h-14 rounded-2xl bg-neon-green/15 border border-neon-green/30 flex items-center justify-center text-3xl mb-5">📱</div>
+                    <h3 class="text-lg font-extrabold mb-2 text-white">App Android (APK)</h3>
+                    <p class="text-white/60 text-sm leading-relaxed">Tus compradores registran las compras en el campo, <strong class="text-white">incluso sin conexión</strong>, y se sincronizan cuando vuelve la red.</p>
                 </div>
-                <div class="card-hover bg-white rounded-3xl p-7 border border-cacao-green/10">
-                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cacao-green to-cacao-mid flex items-center justify-center text-3xl mb-5">📊</div>
-                    <h3 class="text-xl font-extrabold mb-2 text-cacao-dark">Panel web administrativo</h3>
-                    <p class="text-cacao-brown/70 text-sm leading-relaxed">Controla agricultores, facturas, cierres de caja y métricas desde cualquier navegador.</p>
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-7">
+                    <div class="w-14 h-14 rounded-2xl bg-neon-gold/15 border border-neon-gold/30 flex items-center justify-center text-3xl mb-5">📊</div>
+                    <h3 class="text-lg font-extrabold mb-2 text-white">Panel web administrativo</h3>
+                    <p class="text-white/60 text-sm leading-relaxed">Controla agricultores, facturas, cierres de caja y métricas desde cualquier navegador.</p>
                 </div>
-                <div class="card-hover bg-white rounded-3xl p-7 border border-cacao-green/10">
-                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cacao-brown to-cacao-dark flex items-center justify-center text-3xl mb-5">🔒</div>
-                    <h3 class="text-xl font-extrabold mb-2 text-cacao-dark">Seguridad multicentro</h3>
-                    <p class="text-cacao-brown/70 text-sm leading-relaxed">Cada centro de acopio tiene sus datos aislados y protegidos. Escalable para múltiples sucursales.</p>
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-7">
+                    <div class="w-14 h-14 rounded-2xl bg-neon-emerald/15 border border-neon-emerald/30 flex items-center justify-center text-3xl mb-5">🔒</div>
+                    <h3 class="text-lg font-extrabold mb-2 text-white">Seguridad multicentro</h3>
+                    <p class="text-white/60 text-sm leading-relaxed">Cada centro de acopio tiene sus datos aislados y protegidos. Escalable para múltiples sucursales.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- EQUIPAMIENTO -->
-    <section id="equipamiento" class="py-20 px-4 bg-white relative overflow-hidden">
-        <div class="absolute top-0 right-0 w-96 h-96 bg-cacao-lime/10 rounded-full blur-3xl"></div>
+    <section id="equipamiento" class="py-20 px-4 bg-gradient-to-b from-neon-bg to-neon-panel relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-96 h-96 bg-neon-green/5 rounded-full blur-3xl"></div>
         <div class="max-w-6xl mx-auto relative">
             <div class="text-center mb-14">
-                <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-cacao-lime mb-3">
-                    <span class="w-8 h-[2px] bg-cacao-lime"></span> Kit de equipamiento
+                <div class="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.25em] text-neon-gold mb-3">
+                    <span class="w-8 h-[2px] bg-neon-gold"></span> Kit de equipamiento IoT
                 </div>
-                <h2 class="font-display text-4xl md:text-5xl font-extrabold text-cacao-dark mb-4">
-                    Equipa tu centro <span class="text-cacao-lime">con</span> AcopioCacao.
+                <h2 class="font-display text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
+                    Equipa tu centro <span class="text-neon-gold">con</span> AcopioCacao.
                 </h2>
-                <p class="text-cacao-brown/60 max-w-3xl mx-auto">Todo lo que necesitas para comenzar a gestionar tus compras de cacao de manera digital, rápida y profesional.</p>
+                <p class="text-white/60 max-w-3xl mx-auto">Todo lo que necesitas para comenzar a gestionar tus compras de cacao de manera digital, rápida y profesional.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-                <div class="card-hover bg-cacao-cream rounded-2xl p-6 text-center border border-cacao-green/10">
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-6 text-center">
                     <div class="text-4xl mb-3">📱</div>
-                    <h3 class="text-base font-extrabold mb-2 text-cacao-dark">Tablet Android</h3>
-                    <p class="text-cacao-brown/70 text-sm">Lista para operar AcopioCacao, con la app instalada, configurada y probada.</p>
+                    <h3 class="text-base font-extrabold mb-2 text-white">Tablet Android</h3>
+                    <p class="text-white/60 text-sm">Lista para operar AcopioCacao, con la app instalada, configurada y probada.</p>
                 </div>
-                <div class="card-hover bg-cacao-cream rounded-2xl p-6 text-center border border-cacao-green/10">
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-6 text-center">
                     <div class="text-4xl mb-3">⚖️</div>
-                    <h3 class="text-base font-extrabold mb-2 text-cacao-dark">Balanza Bluetooth 300 kg</h3>
-                    <p class="text-cacao-brown/70 text-sm">Calibrada y vinculada para registrar automáticamente el peso en la app.</p>
+                    <h3 class="text-base font-extrabold mb-2 text-white">Balanza Bluetooth 300 kg</h3>
+                    <p class="text-white/60 text-sm">Calibrada y vinculada para registrar automáticamente el peso en la app.</p>
                 </div>
-                <div class="card-hover bg-cacao-cream rounded-2xl p-6 text-center border border-cacao-green/10">
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-6 text-center">
                     <div class="text-4xl mb-3">🖨️</div>
-                    <h3 class="text-base font-extrabold mb-2 text-cacao-dark">Impresora térmica portátil</h3>
-                    <p class="text-cacao-brown/70 text-sm">Conexión Bluetooth para imprimir comprobantes y tickets de compra.</p>
+                    <h3 class="text-base font-extrabold mb-2 text-white">Impresora térmica portátil</h3>
+                    <p class="text-white/60 text-sm">Conexión Bluetooth para imprimir comprobantes y tickets de compra.</p>
                 </div>
-                <div class="card-hover bg-cacao-cream rounded-2xl p-6 text-center border border-cacao-green/10">
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-2xl p-6 text-center">
                     <div class="text-4xl mb-3">🛠️</div>
-                    <h3 class="text-base font-extrabold mb-2 text-cacao-dark">Instalación y capacitación</h3>
-                    <p class="text-cacao-brown/70 text-sm">Configuración del centro, precios base, retenciones, cupos y capacitación básica.</p>
+                    <h3 class="text-base font-extrabold mb-2 text-white">Instalación y capacitación</h3>
+                    <p class="text-white/60 text-sm">Configuración del centro, precios base, retenciones, cupos y capacitación básica.</p>
                 </div>
             </div>
 
-            <!-- Price block -->
-            <div class="relative bg-gradient-to-br from-cacao-green to-cacao-mid rounded-3xl p-10 text-center overflow-hidden">
-                <div class="absolute inset-0 grid-bg opacity-30"></div>
+            <!-- Price Block -->
+            <div class="relative bg-gradient-to-br from-neon-panel via-neon-bg to-neon-panel border border-neon-gold/40 rounded-3xl p-10 text-center overflow-hidden glow-gold">
+                <div class="absolute inset-0 grid-lines opacity-20"></div>
                 <div class="relative">
-                    <div class="inline-block bg-cacao-lime2 text-cacao-dark text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-4">Kit completo</div>
-                    <p class="font-display text-6xl md:text-7xl font-extrabold text-cacao-lime2 mb-2">$710 <span class="text-2xl text-white/80 font-normal">USD</span></p>
-                    <p class="text-white/80 text-sm uppercase tracking-[0.2em] font-semibold mb-4">Pago único inicial</p>
-                    <p class="text-white/70 text-xs max-w-2xl mx-auto">
+                    <div class="inline-block bg-neon-gold text-neon-bg text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-4">
+                        Kit completo
+                    </div>
+                    <p class="font-display text-6xl md:text-7xl font-extrabold text-neon-gold mb-2">$710 <span class="text-2xl text-white/80 font-normal">USD</span></p>
+                    <p class="text-white/60 text-sm uppercase tracking-[0.25em] font-semibold mb-4">Pago único inicial</p>
+                    <p class="text-white/50 text-xs max-w-2xl mx-auto">
                         Si ya dispones de alguno de estos equipos, podrás adquirir únicamente los que te hagan falta. El precio se cotiza según los equipos requeridos.
                     </p>
                 </div>
@@ -320,200 +394,202 @@
     </section>
 
     <!-- PLANES -->
-    <section id="planes" class="py-20 px-4 bg-cacao-cream">
+    <section id="planes" class="py-20 px-4 bg-neon-bg">
         <div class="max-w-6xl mx-auto">
             <div class="text-center mb-14">
-                <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-cacao-lime mb-3">
-                    <span class="w-8 h-[2px] bg-cacao-lime"></span> Planes mensuales
+                <div class="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.25em] text-neon-green mb-3">
+                    <span class="w-8 h-[2px] bg-neon-green"></span> Planes mensuales
                 </div>
-                <h2 class="font-display text-4xl md:text-5xl font-extrabold text-cacao-dark mb-4">
-                    Elige el plan ideal <span class="text-cacao-lime">para tu centro</span>.
+                <h2 class="font-display text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
+                    Elige el plan ideal <span class="text-neon-green">para tu centro</span>.
                 </h2>
-                <p class="text-cacao-brown/60 max-w-2xl mx-auto">Controla tus compras, agricultores, inventario y operaciones desde una sola plataforma.</p>
+                <p class="text-white/60 max-w-2xl mx-auto">Controla tus compras, agricultores, inventario y operaciones desde una sola plataforma.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <!-- Plan Básico -->
-                <div class="card-hover bg-white rounded-3xl p-7 border border-cacao-green/10 flex flex-col">
-                    <h3 class="text-lg font-extrabold text-cacao-dark mb-1">Plan Básico</h3>
-                    <p class="text-cacao-brown/60 text-sm mb-4">Ideal para centros que inician su digitalización.</p>
-                    <div class="font-display text-5xl font-extrabold text-cacao-dark mb-6">$75<span class="text-base text-cacao-brown/50 font-normal">/mes</span></div>
-                    <ul class="space-y-2.5 text-sm text-cacao-brown/80 mb-8 flex-1">
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> 1 punto de acopio</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Registro de compras</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Tickets y caja</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Precios del día (cacao, café, pimienta, maracuyá)</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Almacenamiento en la nube y respaldos</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Soporte técnico estándar por WhatsApp</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Actualizaciones del sistema</li>
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-3xl p-7 flex flex-col">
+                    <h3 class="text-lg font-extrabold text-white mb-1">Plan Básico</h3>
+                    <p class="text-white/50 text-sm mb-4">Ideal para centros que inician su digitalización.</p>
+                    <div class="font-display text-5xl font-extrabold text-white mb-6">$75<span class="text-base text-white/40 font-normal">/mes</span></div>
+                    <ul class="space-y-2.5 text-sm text-white/70 mb-8 flex-1">
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> 1 punto de acopio</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Registro de compras</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Tickets y caja</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Precios del día (cacao, café, pimienta, maracuyá)</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Almacenamiento en la nube y respaldos</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Soporte técnico estándar por WhatsApp</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Actualizaciones del sistema</li>
                     </ul>
                     <a href="https://wa.me/593958740062?text=Hola%2C%20estoy%20interesado%20en%20contratar%20el%20Plan%20B%C3%A1sico%20de%20AcopioCacao.%20Quiero%20recibir%20informaci%C3%B3n%20sobre%20la%20instalaci%C3%B3n%20y%20los%20costos."
                        target="_blank"
-                       class="block text-center bg-cacao-green hover:bg-cacao-mid text-white font-extrabold py-3.5 px-4 rounded-2xl transition">
+                       class="block text-center bg-neon-bg border border-neon-border hover:border-neon-green text-white font-extrabold py-3.5 px-4 rounded-2xl transition">
                         Contratar Plan Básico
                     </a>
                 </div>
 
                 <!-- Plan Profesional -->
-                <div class="card-hover relative rounded-3xl p-7 flex flex-col bg-gradient-to-br from-cacao-green via-cacao-mid to-cacao-green border-2 border-cacao-lime shadow-2xl shadow-cacao-green/30 scale-105">
-                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-cacao-lime text-cacao-dark text-xs font-extrabold px-4 py-1.5 rounded-full uppercase tracking-wider whitespace-nowrap shadow-lg">
+                <div class="card-hover relative rounded-3xl p-7 flex flex-col bg-gradient-to-br from-neon-panel via-neon-bg to-neon-panel border-2 border-neon-green glow-green scale-105">
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-neon-green text-neon-bg text-xs font-extrabold px-4 py-1.5 rounded-full uppercase tracking-wider whitespace-nowrap shadow-lg">
                         ⭐ Recomendado
                     </div>
-                    <h3 class="text-lg font-extrabold text-cacao-lime2 mb-1">Plan Profesional</h3>
-                    <p class="text-white/70 text-sm mb-4">Para centros en crecimiento con reportes avanzados.</p>
-                    <div class="font-display text-5xl font-extrabold text-white mb-6">$100<span class="text-base text-white/60 font-normal">/mes</span></div>
-                    <ul class="space-y-2.5 text-sm text-white/90 mb-8 flex-1">
-                        <li class="flex gap-2"><span class="text-cacao-lime2 font-bold">✓</span> Todo lo del Plan Básico</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime2 font-bold">✓</span> Gestión avanzada de productores</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime2 font-bold">✓</span> Administración de cupos</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime2 font-bold">✓</span> Control de retenciones</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime2 font-bold">✓</span> Gestión de liquidaciones</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime2 font-bold">✓</span> Reportes detallados y alertas</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime2 font-bold">✓</span> Soporte prioritario y mantenimiento continuo</li>
+                    <h3 class="text-lg font-extrabold text-neon-green mb-1">Plan Profesional</h3>
+                    <p class="text-white/60 text-sm mb-4">Para centros en crecimiento con reportes avanzados.</p>
+                    <div class="font-display text-5xl font-extrabold text-white mb-6">$100<span class="text-base text-white/40 font-normal">/mes</span></div>
+                    <ul class="space-y-2.5 text-sm text-white/80 mb-8 flex-1">
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Todo lo del Plan Básico</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Gestión avanzada de productores</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Administración de cupos</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Control de retenciones</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Gestión de liquidaciones</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Reportes detallados y alertas</li>
+                        <li class="flex gap-2"><span class="text-neon-green font-bold">✓</span> Soporte prioritario y mantenimiento continuo</li>
                     </ul>
                     <a href="https://wa.me/593958740062?text=Hola%2C%20estoy%20interesado%20en%20contratar%20el%20Plan%20Profesional%20de%20AcopioCacao.%20Quiero%20recibir%20informaci%C3%B3n%20sobre%20la%20instalaci%C3%B3n%20y%20los%20costos."
                        target="_blank"
-                       class="block text-center bg-cacao-lime hover:bg-cacao-lime2 text-cacao-dark font-extrabold py-3.5 px-4 rounded-2xl transition glow-lime">
+                       class="block text-center bg-neon-green hover:bg-neon-lime text-neon-bg font-extrabold py-3.5 px-4 rounded-2xl transition glow-green">
                         Contratar Plan Profesional
                     </a>
                 </div>
 
                 <!-- Plan Empresarial -->
-                <div class="card-hover bg-white rounded-3xl p-7 border border-cacao-green/10 flex flex-col">
-                    <h3 class="text-lg font-extrabold text-cacao-dark mb-1">Plan Empresarial</h3>
-                    <p class="text-cacao-brown/60 text-sm mb-4">Para operaciones con múltiples sucursales.</p>
-                    <div class="font-display text-5xl font-extrabold text-cacao-dark mb-6">$150<span class="text-base text-cacao-brown/50 font-normal">/mes</span></div>
-                    <ul class="space-y-2.5 text-sm text-cacao-brown/80 mb-8 flex-1">
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Todo lo del Plan Profesional</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Múltiples usuarios y/o sucursales</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Trazabilidad de operaciones</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Reportes avanzados</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Integración de balanza</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Acompañamiento dedicado</li>
-                        <li class="flex gap-2"><span class="text-cacao-lime font-bold">✓</span> Soporte preferencial y actualizaciones prioritarias</li>
+                <div class="card-hover bg-neon-panel border border-neon-border rounded-3xl p-7 flex flex-col">
+                    <h3 class="text-lg font-extrabold text-white mb-1">Plan Empresarial</h3>
+                    <p class="text-white/50 text-sm mb-4">Para operaciones con múltiples sucursales.</p>
+                    <div class="font-display text-5xl font-extrabold text-white mb-6">$150<span class="text-base text-white/40 font-normal">/mes</span></div>
+                    <ul class="space-y-2.5 text-sm text-white/70 mb-8 flex-1">
+                        <li class="flex gap-2"><span class="text-neon-gold font-bold">✓</span> Todo lo del Plan Profesional</li>
+                        <li class="flex gap-2"><span class="text-neon-gold font-bold">✓</span> Múltiples usuarios y/o sucursales</li>
+                        <li class="flex gap-2"><span class="text-neon-gold font-bold">✓</span> Trazabilidad de operaciones</li>
+                        <li class="flex gap-2"><span class="text-neon-gold font-bold">✓</span> Reportes avanzados</li>
+                        <li class="flex gap-2"><span class="text-neon-gold font-bold">✓</span> Integración de balanza</li>
+                        <li class="flex gap-2"><span class="text-neon-gold font-bold">✓</span> Acompañamiento dedicado</li>
+                        <li class="flex gap-2"><span class="text-neon-gold font-bold">✓</span> Soporte preferencial y actualizaciones prioritarias</li>
                     </ul>
                     <a href="https://wa.me/593958740062?text=Hola%2C%20estoy%20interesado%20en%20contratar%20el%20Plan%20Empresarial%20de%20AcopioCacao.%20Quiero%20recibir%20informaci%C3%B3n%20sobre%20la%20instalaci%C3%B3n%20y%20los%20costos."
                        target="_blank"
-                       class="block text-center bg-cacao-green hover:bg-cacao-mid text-white font-extrabold py-3.5 px-4 rounded-2xl transition">
+                       class="block text-center bg-neon-bg border border-neon-border hover:border-neon-gold text-white font-extrabold py-3.5 px-4 rounded-2xl transition">
                         Contratar Plan Empresarial
                     </a>
                 </div>
             </div>
 
             <!-- Tabla comparativa -->
-            <div class="mt-12 overflow-x-auto rounded-3xl border border-cacao-green/10 bg-white">
+            <div class="mt-12 overflow-x-auto rounded-3xl border border-neon-border bg-neon-panel">
                 <table class="w-full text-sm text-left">
-                    <thead class="bg-cacao-green text-white">
+                    <thead class="bg-neon-bg/60 text-white">
                         <tr>
-                            <th class="px-5 py-4 font-bold uppercase tracking-wider text-xs">Plan</th>
-                            <th class="px-5 py-4 font-bold uppercase tracking-wider text-xs">Pago inicial del kit</th>
-                            <th class="px-5 py-4 font-bold uppercase tracking-wider text-xs">Pago mensual</th>
+                            <th class="px-5 py-4 font-extrabold uppercase tracking-wider text-xs">Plan</th>
+                            <th class="px-5 py-4 font-extrabold uppercase tracking-wider text-xs">Pago inicial del kit</th>
+                            <th class="px-5 py-4 font-extrabold uppercase tracking-wider text-xs">Pago mensual</th>
                         </tr>
                     </thead>
-                    <tbody class="text-cacao-brown/80">
-                        <tr class="border-t border-cacao-green/10">
-                            <td class="px-5 py-4 font-bold text-cacao-dark">Básico</td>
+                    <tbody class="text-white/70">
+                        <tr class="border-t border-neon-border">
+                            <td class="px-5 py-4 font-bold text-white">Básico</td>
                             <td class="px-5 py-4">$710</td>
                             <td class="px-5 py-4 font-bold">$75</td>
                         </tr>
-                        <tr class="border-t border-cacao-green/10 bg-cacao-lime/5">
-                            <td class="px-5 py-4 font-bold text-cacao-dark">Profesional <span class="text-cacao-lime text-xs">★</span></td>
+                        <tr class="border-t border-neon-border bg-neon-green/5">
+                            <td class="px-5 py-4 font-bold text-white">Profesional <span class="text-neon-green text-xs">★</span></td>
                             <td class="px-5 py-4">$710</td>
-                            <td class="px-5 py-4 font-extrabold text-cacao-green">$100</td>
+                            <td class="px-5 py-4 font-extrabold text-neon-green">$100</td>
                         </tr>
-                        <tr class="border-t border-cacao-green/10">
-                            <td class="px-5 py-4 font-bold text-cacao-dark">Empresarial</td>
+                        <tr class="border-t border-neon-border">
+                            <td class="px-5 py-4 font-bold text-white">Empresarial</td>
                             <td class="px-5 py-4">$710</td>
-                            <td class="px-5 py-4 font-bold">$150</td>
+                            <td class="px-5 py-4 font-bold text-neon-gold">$150</td>
                         </tr>
                     </tbody>
                 </table>
-                <p class="text-xs text-cacao-brown/60 px-5 py-3">Los <strong class="text-cacao-dark">$710</strong> corresponden a un pago único por el kit completo. La mensualidad corresponde al uso del sistema.</p>
+                <p class="text-xs text-white/40 px-5 py-3">Los <strong class="text-white">$710</strong> corresponden a un pago único por el kit completo. La mensualidad corresponde al uso del sistema.</p>
             </div>
         </div>
     </section>
 
     <!-- CÓMO CONTRATAR -->
-    <section id="contratar" class="py-20 px-4 bg-white">
+    <section id="contratar" class="py-20 px-4 bg-gradient-to-b from-neon-bg to-neon-panel">
         <div class="max-w-5xl mx-auto">
             <div class="text-center mb-14">
-                <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-cacao-lime mb-3">
-                    <span class="w-8 h-[2px] bg-cacao-lime"></span> Cómo contratar
+                <div class="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.25em] text-neon-green mb-3">
+                    <span class="w-8 h-[2px] bg-neon-green"></span> Cómo contratar
                 </div>
-                <h2 class="font-display text-4xl md:text-5xl font-extrabold text-cacao-dark mb-4">
-                    Cuatro pasos <span class="text-cacao-lime">sencillos</span>.
+                <h2 class="font-display text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
+                    Cuatro pasos <span class="text-neon-green">sencillos</span>.
                 </h2>
-                <p class="text-cacao-brown/60">Comienza a digitalizar tu centro de acopio hoy mismo.</p>
+                <p class="text-white/60">Comienza a digitalizar tu centro de acopio hoy mismo.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
-                <div class="relative bg-cacao-cream rounded-3xl p-6 border border-cacao-green/10">
-                    <div class="w-10 h-10 rounded-full bg-cacao-lime text-cacao-dark font-extrabold flex items-center justify-center mb-4">1</div>
-                    <p class="text-sm text-cacao-brown/80 font-medium">Selecciona el plan que necesita tu centro de acopio.</p>
+                <div class="bg-neon-bg border border-neon-border rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-full bg-neon-green text-neon-bg font-extrabold flex items-center justify-center mb-4">1</div>
+                    <p class="text-sm text-white/70 font-medium">Selecciona el plan que necesita tu centro de acopio.</p>
                 </div>
-                <div class="relative bg-cacao-cream rounded-3xl p-6 border border-cacao-green/10">
-                    <div class="w-10 h-10 rounded-full bg-cacao-lime text-cacao-dark font-extrabold flex items-center justify-center mb-4">2</div>
-                    <p class="text-sm text-cacao-brown/80 font-medium">Solicita información por WhatsApp.</p>
+                <div class="bg-neon-bg border border-neon-border rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-full bg-neon-green text-neon-bg font-extrabold flex items-center justify-center mb-4">2</div>
+                    <p class="text-sm text-white/70 font-medium">Solicita información por WhatsApp.</p>
                 </div>
-                <div class="relative bg-cacao-cream rounded-3xl p-6 border border-cacao-green/10">
-                    <div class="w-10 h-10 rounded-full bg-cacao-lime text-cacao-dark font-extrabold flex items-center justify-center mb-4">3</div>
-                    <p class="text-sm text-cacao-brown/80 font-medium">Configuramos tu cuenta y los equipos.</p>
+                <div class="bg-neon-bg border border-neon-border rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-full bg-neon-green text-neon-bg font-extrabold flex items-center justify-center mb-4">3</div>
+                    <p class="text-sm text-white/70 font-medium">Configuramos tu cuenta y los equipos.</p>
                 </div>
-                <div class="relative bg-cacao-cream rounded-3xl p-6 border border-cacao-green/10">
-                    <div class="w-10 h-10 rounded-full bg-cacao-lime text-cacao-dark font-extrabold flex items-center justify-center mb-4">4</div>
-                    <p class="text-sm text-cacao-brown/80 font-medium">Comienza a registrar tus compras y administrar tu negocio.</p>
+                <div class="bg-neon-bg border border-neon-border rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-full bg-neon-gold text-neon-bg font-extrabold flex items-center justify-center mb-4">4</div>
+                    <p class="text-sm text-white/70 font-medium">Comienza a registrar tus compras y administrar tu negocio.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- MENSAJE FINAL -->
-    <section class="py-20 px-4 bg-gradient-to-br from-cacao-green via-cacao-mid to-cacao-green relative overflow-hidden">
-        <div class="absolute inset-0 grid-bg opacity-20"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-cacao-lime/20 rounded-full blur-3xl"></div>
+    <section class="py-20 px-4 bg-gradient-to-br from-neon-panel via-neon-bg to-neon-panel relative overflow-hidden border-t border-neon-border">
+        <div class="absolute inset-0 grid-lines opacity-20"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-neon-green/10 rounded-full blur-3xl"></div>
         <div class="max-w-3xl mx-auto text-center relative">
-            <h2 class="font-display text-3xl md:text-5xl font-extrabold mb-4 text-white leading-tight">
-                Tu centro de acopio merece trabajar <span class="text-cacao-lime2">con tecnología</span>.
+            <h2 class="font-display text-3xl md:text-5xl font-extrabold mb-4 text-white leading-tight tracking-tight">
+                Tu centro de acopio merece trabajar <span class="text-neon-green text-glow-green">con tecnología</span>.
             </h2>
-            <p class="text-white/80 mb-8 text-lg">Con AcopioCacao podrás organizar tus compras, controlar tus operaciones y administrar mejor tu negocio.</p>
-            <a href="#contacto" class="inline-block bg-cacao-lime hover:bg-cacao-lime2 text-cacao-dark font-extrabold py-4 px-10 rounded-2xl text-lg transition glow-lime">
-                🚀 Quiero empezar
+            <p class="text-white/70 mb-8 text-lg">Con AcopioCacao podrás organizar tus compras, controlar tus operaciones y administrar mejor tu negocio.</p>
+            <a href="#contacto" class="inline-block bg-neon-green hover:bg-neon-lime text-neon-bg font-extrabold py-4 px-10 rounded-2xl text-lg transition glow-green">
+                ⚡ Quiero empezar
             </a>
-            <p class="text-xs uppercase tracking-[0.3em] text-cacao-lime2 mt-10 font-bold">AcopioCacao — Tecnología para transformar la comercialización del cacao</p>
+            <p class="text-[10px] uppercase tracking-[0.3em] text-neon-lime mt-10 font-bold">AcopioCacao — Tecnología para transformar la comercialización del cacao</p>
         </div>
     </section>
 
     <!-- FORMULARIO -->
-    <section id="contacto" class="py-20 px-4 bg-cacao-cream">
-        <div class="max-w-lg mx-auto bg-white rounded-3xl p-8 border border-cacao-green/10 shadow-2xl shadow-cacao-green/5">
+    <section id="contacto" class="py-20 px-4 bg-neon-bg">
+        <div class="max-w-lg mx-auto bg-neon-panel rounded-3xl p-8 border border-neon-border shadow-2xl">
             <div class="text-center mb-6">
-                <img src="./logo.png" alt="AcopioCacao" class="w-14 h-14 rounded-2xl object-cover mx-auto mb-3 shadow-md">
-                <h2 class="font-display text-3xl font-extrabold text-cacao-dark mb-1">Solicita una demostración</h2>
-                <p class="text-cacao-brown/60 text-sm">Déjanos tus datos y te contactamos en menos de 24 horas.</p>
+                <div class="w-16 h-16 rounded-2xl bg-neon-bg border border-neon-border flex items-center justify-center overflow-hidden mx-auto mb-3 shadow-lg">
+                    <img src="./logo.png" alt="AcopioCacao" class="w-full h-full object-cover">
+                </div>
+                <h2 class="font-display text-3xl font-extrabold text-white mb-1">Solicita una demostración</h2>
+                <p class="text-white/60 text-sm">Déjanos tus datos y te contactamos en menos de 24 horas.</p>
             </div>
 
             <form id="formContacto" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-cacao-green mb-1.5 uppercase tracking-wider">Nombre completo</label>
-                    <input type="text" id="nombreContacto" required placeholder="Tu nombre" class="w-full px-4 py-3 bg-cacao-cream border border-cacao-green/20 rounded-xl focus:outline-none focus:border-cacao-lime focus:ring-2 focus:ring-cacao-lime/20 text-cacao-dark font-medium">
+                    <label class="block text-[10px] font-extrabold text-neon-green mb-1.5 uppercase tracking-wider">Nombre completo</label>
+                    <input type="text" id="nombreContacto" required placeholder="Tu nombre" class="w-full px-4 py-3 bg-neon-bg border border-neon-border rounded-xl focus:outline-none focus:border-neon-green text-white font-medium placeholder-white/30">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-cacao-green mb-1.5 uppercase tracking-wider">Nombre del centro de acopio</label>
-                    <input type="text" id="centroContacto" required placeholder="Ej: Acopio El Progreso" class="w-full px-4 py-3 bg-cacao-cream border border-cacao-green/20 rounded-xl focus:outline-none focus:border-cacao-lime focus:ring-2 focus:ring-cacao-lime/20 text-cacao-dark font-medium">
+                    <label class="block text-[10px] font-extrabold text-neon-green mb-1.5 uppercase tracking-wider">Nombre del centro de acopio</label>
+                    <input type="text" id="centroContacto" required placeholder="Ej: Acopio El Progreso" class="w-full px-4 py-3 bg-neon-bg border border-neon-border rounded-xl focus:outline-none focus:border-neon-green text-white font-medium placeholder-white/30">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-cacao-green mb-1.5 uppercase tracking-wider">Correo electrónico</label>
-                    <input type="email" id="emailContacto" required placeholder="tu@correo.com" class="w-full px-4 py-3 bg-cacao-cream border border-cacao-green/20 rounded-xl focus:outline-none focus:border-cacao-lime focus:ring-2 focus:ring-cacao-lime/20 text-cacao-dark font-medium">
+                    <label class="block text-[10px] font-extrabold text-neon-green mb-1.5 uppercase tracking-wider">Correo electrónico</label>
+                    <input type="email" id="emailContacto" required placeholder="tu@correo.com" class="w-full px-4 py-3 bg-neon-bg border border-neon-border rounded-xl focus:outline-none focus:border-neon-green text-white font-medium placeholder-white/30">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-cacao-green mb-1.5 uppercase tracking-wider">Teléfono / WhatsApp</label>
-                    <input type="tel" id="telefonoContacto" required placeholder="+593 99 999 9999" class="w-full px-4 py-3 bg-cacao-cream border border-cacao-green/20 rounded-xl focus:outline-none focus:border-cacao-lime focus:ring-2 focus:ring-cacao-lime/20 text-cacao-dark font-medium">
+                    <label class="block text-[10px] font-extrabold text-neon-green mb-1.5 uppercase tracking-wider">Teléfono / WhatsApp</label>
+                    <input type="tel" id="telefonoContacto" required placeholder="+593 99 999 9999" class="w-full px-4 py-3 bg-neon-bg border border-neon-border rounded-xl focus:outline-none focus:border-neon-green text-white font-medium placeholder-white/30">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-cacao-green mb-1.5 uppercase tracking-wider">Mensaje (opcional)</label>
-                    <textarea id="mensajeContacto" rows="3" placeholder="Cuéntanos sobre tu centro..." class="w-full px-4 py-3 bg-cacao-cream border border-cacao-green/20 rounded-xl focus:outline-none focus:border-cacao-lime focus:ring-2 focus:ring-cacao-lime/20 text-cacao-dark font-medium"></textarea>
+                    <label class="block text-[10px] font-extrabold text-neon-green mb-1.5 uppercase tracking-wider">Mensaje (opcional)</label>
+                    <textarea id="mensajeContacto" rows="3" placeholder="Cuéntanos sobre tu centro..." class="w-full px-4 py-3 bg-neon-bg border border-neon-border rounded-xl focus:outline-none focus:border-neon-green text-white font-medium placeholder-white/30"></textarea>
                 </div>
-                <button type="submit" id="btnEnviarContacto" class="w-full bg-cacao-green hover:bg-cacao-mid text-white font-extrabold py-4 px-4 rounded-2xl transition glow-green text-base">
+                <button type="submit" id="btnEnviarContacto" class="w-full bg-neon-green hover:bg-neon-lime text-neon-bg font-extrabold py-4 px-4 rounded-2xl transition glow-green text-base">
                     Enviar solicitud →
                 </button>
             </form>
@@ -522,10 +598,12 @@
     </section>
 
     <!-- FOOTER -->
-    <footer class="bg-cacao-dark text-white/60 py-10 px-4 text-center text-sm">
+    <footer class="bg-neon-bg border-t border-neon-border py-10 px-4 text-center text-white/40 text-sm">
         <div class="flex items-center justify-center gap-2 mb-3">
-            <img src="./logo.png" alt="AcopioCacao" class="w-9 h-9 rounded-lg object-cover">
-            <span class="font-extrabold text-white text-lg">Acopio<span class="text-cacao-lime2">Cacao</span></span>
+            <div class="w-9 h-9 rounded-lg bg-neon-panel border border-neon-border flex items-center justify-center overflow-hidden">
+                <img src="./logo.png" alt="AcopioCacao" class="w-full h-full object-cover">
+            </div>
+            <span class="font-display font-extrabold text-white text-lg">Acopio<span class="text-neon-green">Cacao</span></span>
         </div>
         <p>© 2026 AcopioCacao. Todos los derechos reservados.</p>
         <p class="mt-1">Desarrollado para modernizar el acopio de cacao en Ecuador. 🇪🇨</p>
@@ -534,14 +612,14 @@
     <!-- WHATSAPP FLOTANTE -->
     <a href="https://wa.me/593958740062?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20AcopioCacao."
        target="_blank"
-       class="fixed bottom-24 right-4 z-50 w-16 h-16 bg-green-500 hover:bg-green-600 rounded-full flex items-center justify-center shadow-2xl shadow-green-900/40 transition transform hover:scale-110"
+       class="fixed bottom-24 right-4 z-50 w-16 h-16 bg-green-500 hover:bg-green-400 rounded-full flex items-center justify-center shadow-2xl shadow-green-900/50 transition transform hover:scale-110 pulse-dot"
        aria-label="WhatsApp">
         <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.347-.347.52-.52.174-.174.232-.298.348-.497.115-.198.057-.371-.058-.52-.115-.148-.635-1.532-.87-2.099-.23-.55-.464-.477-.636-.485-.164-.007-.352-.009-.54-.009-.188 0-.492.07-.75.37-.258.298-.986.964-.986 2.35 0 1.385 1.01 2.724 1.15 2.912.14.188 1.99 3.04 4.82 4.26.674.29 1.2.464 1.61.594.677.215 1.29.185 1.777.112.544-.081 1.677-.685 1.913-1.348.237-.663.237-1.231.166-1.348-.07-.117-.258-.187-.555-.336zM12.05 21.785h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884zm8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
     </a>
 
-    <!-- STICKY BOTTOM CTA -->
-    <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-cacao-green/10 p-3 sm:hidden">
-        <a href="#contacto" class="block text-center bg-cacao-lime hover:bg-cacao-lime2 text-cacao-dark font-extrabold py-3.5 rounded-2xl text-base transition glow-lime">
+    <!-- STICKY BOTTOM CTA (móvil) -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 bg-neon-panel/95 backdrop-blur-md border-t border-neon-border p-3 sm:hidden">
+        <a href="#contacto" class="block text-center bg-neon-green hover:bg-neon-lime text-neon-bg font-extrabold py-3.5 rounded-2xl text-base transition glow-green">
             Agenda una demo
         </a>
     </div>
@@ -582,10 +660,10 @@
 
             if (error) {
                 resp.textContent = 'Hubo un problema al enviar. Intenta de nuevo.';
-                resp.className = 'text-center mt-4 text-sm text-red-500 font-semibold';
+                resp.className = 'text-center mt-4 text-sm text-red-400 font-semibold';
             } else {
                 resp.textContent = '¡Gracias! Te contactaremos muy pronto.';
-                resp.className = 'text-center mt-4 text-sm text-cacao-green font-semibold';
+                resp.className = 'text-center mt-4 text-sm text-neon-green font-semibold';
                 document.getElementById('formContacto').reset();
             }
 
