@@ -1146,19 +1146,30 @@ async function cargarConfigGlobal() {
         }
 
         function filtrarAgricultores() {
-            const q = document.getElementById('buscarAgricultor').value.toLowerCase();
-            const lista = document.getElementById('listaAgricultores');
-            if (!q) { lista.classList.add('hidden'); return; }
-            const filtrados = agricultoresCache.filter(a =>
-                (a.nombre || '').toLowerCase().includes(q) ||
-                (a.cedula || '').toLowerCase().includes(q) ||
-                (a.codigo || '').toLowerCase().includes(q) ||
-                (a.codigo_finca || '').toLowerCase().includes(q)
-            ).slice(0, 8);
-            if (!filtrados.length) { lista.classList.add('hidden'); return; }
-            lista.innerHTML = filtrados.map(a => `<div class="p-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0" onclick="seleccionarAgricultor('${a.id}')">${a.nombre} - ${a.cedula}</div>`).join('');
-            lista.classList.remove('hidden');
-        }
+  const q = document.getElementById('buscarAgricultor').value.toLowerCase();
+  const lista = document.getElementById('listaAgricultores');
+  if (!q) { lista.classList.add('hidden'); return; }
+
+  // 3B.8: fallback offline → si agricultoresCache está vacío, leer de localStorage
+  let agr = agricultoresCache;
+  if (!agr || !agr.length) {
+    try {
+      agr = JSON.parse(localStorage.getItem('cache_agricultores') || '[]');
+      if (agr && agr.length) agricultoresCache = agr; // poblar memoria
+    } catch (e) { agr = []; }
+  }
+
+  const filtrados = agr.filter(a =>
+    (a.nombre || '').toLowerCase().includes(q) ||
+    (a.cedula || '').toLowerCase().includes(q) ||
+    (a.codigo || '').toLowerCase().includes(q) ||
+    (a.codigo_finca || '').toLowerCase().includes(q)
+  ).slice(0, 8);
+
+  if (!filtrados.length) { lista.classList.add('hidden'); return; }
+  lista.innerHTML = filtrados.map(a => `<div class="p-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0" onclick="seleccionarAgricultor('${a.id}')">${a.nombre} - ${a.cedula}</div>`).join('');
+  lista.classList.remove('hidden');
+}
 
         window.seleccionarAgricultor = (id) => {
             agricultorSeleccionado = agricultoresCache.find(a => a.id === id);
