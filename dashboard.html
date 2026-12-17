@@ -1697,12 +1697,16 @@ try {
     p_reemplaza_id: t.reemplazaId || null,
     p_centro_id: centroId
   });
-    if (!rpcErr && rpcData && rpcData.ok) {
-      guardadoOk = true;
+        if (!rpcErr && rpcData) {
+      if (rpcData.ok === false || rpcData.error) {
+        errorMsg = rpcData.error || 'Error en la RPC';
+      } else {
+        guardadoOk = true;
+      }
     } else if (rpcErr) {
       errorMsg = rpcErr.message;
-    } else if (rpcData && !rpcData.ok) {
-      errorMsg = rpcData.error || 'Error RPC desconocido';
+    } else {
+      errorMsg = 'Respuesta vacía de la RPC';
     }
   } catch (e) {
     errorMsg = e.message;
