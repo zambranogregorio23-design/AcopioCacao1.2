@@ -2151,7 +2151,7 @@ try {
   if (navigator.onLine !== false) {
     try {
       const { data, error } = await supabaseClient.from('facturas')
-        .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, codigo_finca, bono_acumulado, agricultor_id, agricultores(nombre), f_con_factura')
+        .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, codigo_finca, bono_acumulado, agricultor_id, agricultores(nombre)')
         .eq('centro_id', centroIdActual)
         .order('fecha', { ascending: false });
       if (!error && data) remotas = data;
