@@ -1752,38 +1752,6 @@ try {
       await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId).eq('centro_id', centroId);
     }
 
-    const { error: errFac } = await supabaseClient.from('facturas').insert([{
-      ...facturaPayload,
-      anulada: false
-    }]);
-
-    if (errFac) {
-      msg.textContent = 'Error en factura: ' + errFac.message;
-      msg.className = 'text-center mt-3 text-sm text-red-500';
-      msg.classList.remove('hidden');
-      btn.textContent = 'Guardar factura'; btn.disabled = false;
-      return;
-    }
-
-    let errorItem = null;
-    for (const it of itemsPayload) {
-      const { error: errItem } = await supabaseClient.from('compra_items').insert([{
-        ...it,
-        factura_id: t.id,
-        centro_id: centroId
-      }]);
-      if (errItem) { errorItem = errItem; break; }
-    }
-
-    if (errorItem) {
-      await supabaseClient.from('facturas').delete().eq('id', t.id).eq('centro_id', centroId);
-      msg.textContent = 'Error al guardar item: ' + errorItem.message;
-      msg.className = 'text-center mt-3 text-sm text-red-500';
-      msg.classList.remove('hidden');
-      btn.textContent = 'Guardar factura'; btn.disabled = false;
-      return;
-    }
-
     await generarNotificacionesFactura(t);
 
     msg.textContent = t.reemplazaId ? '¡Factura corregida con éxito!' : '¡Factura guardada con éxito!';
