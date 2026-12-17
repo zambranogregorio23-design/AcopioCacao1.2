@@ -2179,87 +2179,93 @@ async function cargarConfigGlobal() {
   renderizarFacturasHTML();
 }
 
-        function renderizarFacturasHTML() {
-            const cont = document.getElementById('contenedorFacturas');
-            let html = '';
-            facturasCache.forEach(f => {
-                const items = itemsPorFacturaCache[f.id] || [];
-                const agri = f.agricultores ? f.agricultores.nombre : 'Desconocido';
-                const fechaObj = new Date(f.fecha);
-                const fechaTxt = fechaObj.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ', ' + fechaObj.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                const docTxt = f.con_factura === false ? 'Sin factura' : 'Con factura';
-                const anulada = f.anulada === true;
-                const transf = parseFloat(f.transferencia || 0);
-                const expandida = transferenciaExpandidaId === f.id;
-                const estadoTransf = f.estado_transferencia || 'sin_realizar';
-                const emojiEstado = estadoTransf === 'realizada' ? '🟢' : (estadoTransf === 'pendiente' ? '🟡' : '🔴');
-                const voucherTxt = f.voucher ? `voucher ${f.voucher}` : 'sin voucher';
+       function renderizarFacturasHTML() {
+  const cont = document.getElementById('contenedorFacturas');
+  let html = '';
+  facturasCache.forEach(f => {
+    const esPendiente = f._offline === true;
+    const items = itemsPorFacturaCache[f.id] || [];
+    const agri = f.agricultores ? f.agricultores.nombre : 'Desconocido';
+    const fechaObj = new Date(f.fecha);
+    const fechaTxt = fechaObj.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' · ' + fechaObj.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const docTxt = f.con_factura === false ? 'Sin factura' : 'Con factura';
+    const anulada = f.anulada === true;
+    const transf = parseFloat(f.transferencia || 0);
+    const expandida = transferenciaExpandidaId === f.id;
+    const estadoTransf = f.estado_transferencia || 'sin_realizar';
+    const emojiEstado = estadoTransf === 'realizada' ? '🟢' : (estadoTransf === 'pendiente' ? '🟡' : '🔴');
+    const voucherTxt = f.voucher ? `voucher ${f.voucher}` : 'sin voucher';
 
-                let itemsHtml = '';
-                items.forEach(it => {
-                    const peso = parseFloat(it.peso_neto || 0);
-                    const unidad = it.unidad || 'lb';
-                    const tot = parseFloat(it.total || 0);
-                    itemsHtml += `
-                    <div class="flex justify-between items-center py-1">
-                        <div>
-                            <p class="font-semibold text-sm">${it.producto || 'Cacao'}</p>
-                            <p class="text-xs text-gray-500">${peso.toFixed(2).replace(/\.00$/, '')} ${unidad}</p>
-                        </div>
-                        <span class="text-sm text-gray-700">$${tot.toFixed(2).replace('.', ',')}</span>
-                    </div>`;
-                });
+    let itemsHtml = '';
+    items.forEach(it => {
+      const peso = parseFloat(it.peso_neto || 0);
+      const unidad = it.unidad || 'lb';
+      const tot = parseFloat(it.total || 0);
+      itemsHtml += `
+        <div class="flex justify-between items-center py-1">
+          <div>
+            <p class="font-semibold text-sm">${it.producto || 'Cacao'}</p>
+            <p class="text-xs text-gray-500">${peso.toFixed(2).replace('.', ',')} ${unidad}</p>
+          </div>
+          <span class="text-sm text-gray-700">$${tot.toFixed(2).replace('.', ',')}</span>
+        </div>`;
+    });
 
-                html += `
-                <div class="card space-y-2 ${anulada ? 'opacity-60' : ''}">
-                    <div class="flex justify-between items-start">
-                        <div class="flex-1">
-                            <p class="text-sm"><span class="font-bold">${agri}</span> <span class="text-gray-500">${fechaTxt} · ${items.length} ítem(s) · ${docTxt}</span></p>
-                        </div>
-                        ${anulada ? '<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800">Anulada</span>' : ''}
-                    </div>
+    html += `
+      <div class="card space-y-2 ${anulada ? 'opacity-60' : ''}">
+        <div class="flex justify-between items-start">
+          <div class="flex-1">
+            <p class="text-sm"><span class="font-bold">${agri}</span> <span class="text-gray-500">${fechaTxt} · ${items.length} item(s) · ${docTxt}</span></p>
+          </div>
+          <div class="flex gap-1 flex-wrap justify-end">
+            ${anulada ? '<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800">Anulada</span>' : ''}
+            ${esPendiente ? '<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-300">⏳ Pendiente de subir</span>' : ''}
+          </div>
+        </div>
 
-                    <div class="border-t border-gray-200 pt-2">
-                        ${itemsHtml || '<p class="text-xs text-gray-400">Sin ítems registrados</p>'}
-                    </div>
+        <div class="border-t border-gray-200 pt-2">
+          ${itemsHtml || '<p class="text-xs text-gray-400">Sin items registrados</p>'}
+        </div>
 
-                    <div class="border-t border-gray-200 pt-2 flex justify-between items-center">
-                        <span class="text-sm font-semibold text-gray-700">Neto</span>
-                        <span class="text-base font-bold text-gray-800">$${parseFloat(f.neto || 0).toFixed(2).replace('.', ',')}</span>
-                    </div>
+        <div class="border-t border-gray-200 pt-2 flex justify-between items-center">
+          <span class="text-sm font-semibold text-gray-700">Neto</span>
+          <span class="text-base font-bold text-gray-800">$${parseFloat(f.neto || 0).toFixed(2).replace('.', ',')}</span>
+        </div>
 
-                    ${transf > 0 ? `
-                    <div class="border border-gray-200 rounded-lg overflow-hidden">
-                        <button type="button" class="w-full flex items-center justify-between px-3 py-2 text-sm bg-white hover:bg-gray-50" onclick="toggleTransferenciaFactura('${f.id}')">
-                            <span>${emojiEstado} Transferencia $${transf.toFixed(2).replace('.', ',')} · ${voucherTxt}</span>
-                            <span class="text-gray-400">${expandida ? '▴' : '▾'}</span>
-                        </button>
-                        ${expandida ? `
-                        <div class="p-3 border-t border-gray-200 bg-gray-50 space-y-3">
-                            <div>
-                                <label>Número de voucher</label>
-                                <input type="text" id="voucherInput_${f.id}" placeholder="Ej: 0012345" value="${f.voucher || ''}" oninput="alEscribirVoucherFactura('${f.id}')">
-                            </div>
-                            <div>
-                                <label>Estado</label>
-                                <select id="estadoTransf_${f.id}">
-                                    <option value="sin_realizar" ${estadoTransf === 'sin_realizar' ? 'selected' : ''}>🔴 Sin realizar</option>
-                                    <option value="pendiente" ${estadoTransf === 'pendiente' ? 'selected' : ''}>🟡 Pendiente</option>
-                                    <option value="realizada" ${estadoTransf === 'realizada' ? 'selected' : ''}>🟢 Realizada</option>
-                                </select>
-                            </div>
-                            <button type="button" class="btn-primary w-full py-2.5 text-sm" onclick="guardarVoucherFactura('${f.id}')">Guardar voucher</button>
-                        </div>` : ''}
-                    </div>` : ''}
+        ${transf > 0 ? `
+          <div class="border border-gray-200 rounded-lg overflow-hidden">
+            <button type="button" class="w-full flex items-center justify-between px-3 py-2 text-sm bg-white hover:bg-gray-50" onclick="toggleTransferenciaFactura('${f.id}')">
+              <span>${emojiEstado} Transferencia $${transf.toFixed(2).replace('.', ',')} · ${voucherTxt}</span>
+              <span class="text-gray-400">${expandida ? '▲' : '▼'}</span>
+            </button>
+            ${expandida ? `
+              <div class="p-3 border-t border-gray-200 bg-gray-50 space-y-3">
+                <div>
+                  <label>Número de voucher</label>
+                  <input type="text" id="voucherInput_${f.id}" placeholder="Ej: 0012345" value="${f.voucher || ''}" oninput="alEscribirVoucherFactura('${f.id}')">
+                </div>
+                <div>
+                  <label>Estado</label>
+                  <select id="estadoTransf_${f.id}">
+                    <option value="sin_realizar" ${estadoTransf === 'sin_realizar' ? 'selected' : ''}>🔴 Sin realizar</option>
+                    <option value="pendiente" ${estadoTransf === 'pendiente' ? 'selected' : ''}>🟡 Pendiente</option>
+                    <option value="realizada" ${estadoTransf === 'realizada' ? 'selected' : ''}>🟢 Realizada</option>
+                  </select>
+                </div>
+                <button type="button" class="btn-primary w-full py-2.5 text-sm" onclick="guardarVoucherFactura('${f.id}')">Guardar voucher</button>
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
 
-                    <div class="grid grid-cols-2 gap-2 pt-1">
-                        <button type="button" class="btn-outline py-2.5 text-sm font-semibold ${anulada ? 'opacity-50 pointer-events-none' : ''}" onclick="corregirFactura('${f.id}')">Corregir</button>
-                        <button type="button" class="btn-danger py-2.5 text-sm font-semibold ${anulada ? 'opacity-50 pointer-events-none' : ''}" onclick="anularFactura('${f.id}')">${anulada ? 'Anulada' : 'Anular'}</button>
-                    </div>
-                </div>`;
-            });
-            cont.innerHTML = html;
-        }
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" class="btn-outline py-2.5 text-sm font-semibold ${anulada || esPendiente ? 'opacity-50 pointer-events-none' : ''}" onclick="corregirFactura('${f.id}')">Corregir</button>
+          <button type="button" class="btn-danger py-2.5 text-sm font-semibold ${anulada || esPendiente ? 'opacity-50 pointer-events-none' : ''}" onclick="anularFactura('${f.id}')">${anulada ? 'Anulada' : 'Anular'}</button>
+        </div>
+      </div>`;
+  });
+  cont.innerHTML = html;
+}
 
         window.toggleTransferenciaFactura = (id) => {
             transferenciaExpandidaId = (transferenciaExpandidaId === id) ? null : id;
