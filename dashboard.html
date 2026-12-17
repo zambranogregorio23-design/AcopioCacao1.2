@@ -1678,7 +1678,7 @@ try {
     errorMsg = e.message;
   }
                       // 3B.6 defensivo: si onLine dijo true pero la red falló, encolar offline
-  const esErrorRed = /failed to fetch|network|timeout|abort|load failed/i.test(errorMsg || '');
+     const esErrorRed = /failed to fetch|network|timeout|abort|load failed|503|service unavailable|502|504|supabase/i.test(errorMsg || '');
   if (!guardadoOk && esErrorRed) {
     try {
       await window.offline.encolar('factura', {
