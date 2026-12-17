@@ -1552,7 +1552,22 @@ async function cargarConfigGlobal() {
   const msg = document.getElementById('mensajeCompra');
   btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
 
-  const { data: { user } } = await supabaseClient.auth.getUser();
+ let user = null;
+try {
+  if (navigator.onLine !== false) {
+    const { data: { user: u } } = await supabaseClient.auth.getUser();
+    user = u;
+  }
+  if (!user) {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    user = session ? session.user : null;
+  }
+} catch (e) {
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    user = session ? session.user : null;
+  } catch (_) {}
+}
   const centroId = centroIdActual;
 
   if (!centroId) {
@@ -2593,7 +2608,22 @@ async function cargarConfigGlobal() {
             if (monto <= 0) { alert('Ingresa un monto válido'); return; }
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
 
-            const { data: { user } } = await supabaseClient.auth.getUser();
+           let user = null;
+try {
+  if (navigator.onLine !== false) {
+    const { data: { user: u } } = await supabaseClient.auth.getUser();
+    user = u;
+  }
+  if (!user) {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    user = session ? session.user : null;
+  }
+} catch (e) {
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    user = session ? session.user : null;
+  } catch (_) {}
+}
             const gastoId = 'GST-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
 
             const gastoPayload = {
@@ -2702,6 +2732,7 @@ async function cargarConfigGlobal() {
             const inicial = parseFloat(document.getElementById('efectivoInicial').value);
             const contado = parseFloat(document.getElementById('efectivoContado').value);
             if (isNaN(inicial) || isNaN(contado)) { alert('Ingresa valores válidos'); return; }
+              if (navigator.onLine === false) { alert('Sin conexión: el cierre de caja requiere Internet.'); return; }
             const { data: { user } } = await supabaseClient.auth.getUser();
             const { error } = await supabaseClient.from('cierres_caja').insert([{
                 fecha: fechaLocalEcuador(new Date()),
