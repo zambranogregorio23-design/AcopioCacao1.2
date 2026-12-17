@@ -556,6 +556,23 @@
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
         const { createClient } = supabase;
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+// 3B.6: detector de offline real (navigator.onLine puede mentir en DevTools)
+window.__forceOffline = (navigator.onLine === false);
+window.addEventListener('offline', () => { window.__forceOffline = true; });
+window.addEventListener('online', () => { window.__forceOffline = false; });
+(function () {
+  const origFetch = window.fetch;
+  window.fetch = function (...args) {
+    return origFetch.apply(this, args).catch(err => {
+      const s = String(err);
+      if (s.includes('ERR_INTERNET_DISCONNECTED') || s.includes('Failed to fetch') || s.includes('503')) {
+        window.__forceOffline = true;
+      }
+      throw err;
+    });
+  };
+})();
 
         let periodoCaja = 'diario';
         let kgPorQuintal = 45.36;
@@ -1619,8 +1636,9 @@ try {
     total: it.subtotal
   }));
 
-  // ===== SOPORTE OFFLINE (3B.6) =====
-  if (!navigator.onLine) {
+    // ===== SOPORTE OFFLINE (3B.6) =====
+  const _esOffline = (navigator.onLine === false) || (window.__forceOffline === true);
+  if (_esOffline) {
     try {
       await window.offline.encolar('factura', {
         factura: facturaPayload,
@@ -1679,7 +1697,8 @@ try {
   }
                       // 3B.6 defensivo: si onLine dijo true pero la red falló, encolar offline
      const esErrorRed = /failed to fetch|network|timeout|abort|load failed|503|service unavailable|502|504|supabase/i.test(errorMsg || '');
-  if (!guardadoOk && esErrorRed) {
+                      const sinRespuesta = !guardadoOk && !errorMsg;
+    if (!guardadoOk && (esErrorRed || sinRespuesta)) {
     try {
       await window.offline.encolar('factura', {
         factura: facturaPayload,
