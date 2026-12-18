@@ -2,8 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "io.github.zambranogregorio23_design.twa",
-        "sha256_cert_fingerprints": ["2D:9F:38:5C:7C:10:73:75:E3:CA:58:51:54:88:47:17:06:17:25:96:96:AF:26:E6:C4:6F:80:BB:E1:9D:CD:3C"]
+        "package_name": "com.acopiocacao.app",
+        "sha256_cert_fingerprints": ["0E:C2:9A:3E:1C:5E:5C:3B:9C:B3:6B:85:96:1C:D2:63:02:EB:DF:E6:F4:90:51:88:E5:96:1B:1D:72:E1:52:D5"]
       }
     }]
-
