@@ -91,11 +91,13 @@
         <label>
           Cultivo
           <select id="filtro-cultivo">
-            <option value="">Todos</option>
-            <option value="cacao">Cacao</option>
-            <option value="pimienta">Pimienta</option>
-            <option value="maracuya">Maracuyá</option>
-          </select>
+  <option value="">Todos</option>
+  <option value="cacao">Cacao</option>
+  <option value="pimienta">Pimienta</option>
+  <option value="cafe">Café</option>
+  <option value="maracuya">Maracuyá</option>
+</select>
+
         </label>
         <button id="btn-cargar" type="button">Cargar lotes</button>
         <button id="btn-limpiar-cache" class="secondary" type="button">Guardar centro</button>
@@ -140,11 +142,11 @@
             <select name="cultivo">
               <option value="cacao">cacao</option>
               <option value="pimienta">pimienta</option>
+              <option value="cafe">cafe</option>
               <option value="maracuya">maracuya</option>
             </select>
           </label>
-          <label>Variedad <input name="variedad" placeholder="CCN-51" /></label>
-          <label>Unidad <input name="unidad" value="kg" /></label>
+         <label>Unidad <input name="unidad" value="lb" readonly /></label>
           <label>Cantidad <input name="cantidad" type="number" step="0.001" min="0.001" required /></label>
           <label>Costo unitario <input name="costo_unitario" type="number" step="0.0001" min="0" value="0" /></label>
           <label>Humedad % <input name="humedad_pct" type="number" step="0.01" /></label>
@@ -158,10 +160,26 @@
   </div>
 
   <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
   const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_MsRMtEWCDGpa8qoCla54dw_OLQP26HM';
+  const SUPABASE_ANON_KEY = 'sb_publishable_MsRMtEWCDGpa8qoCla54dw_OLQP26HM';
+
+  const formEntrada = document.getElementById('form-entrada');
+  const UNIDAD_POR_CULTIVO = {
+    cacao: 'lb',
+    pimienta: 'lb',
+    cafe: 'lb',
+    maracuya: 'kg'
+  };
+
+  function aplicarUnidadPorCultivo() {
+    const cultivo = formEntrada.elements.cultivo.value;
+    formEntrada.elements.unidad.value = UNIDAD_POR_CULTIVO[cultivo] || 'lb';
+  }
+
+  formEntrada.elements.cultivo.addEventListener('change', aplicarUnidadPorCultivo);
+  aplicarUnidadPorCultivo();
 
     const estadoSesionEl = document.getElementById('estado-sesion');
     const mensajeEl = document.getElementById('mensaje-estado');
