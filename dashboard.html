@@ -3138,9 +3138,36 @@ try {
         });
 
         function alertaSoloApp(nombre) {
-            alert(`"${nombre}" solo está disponible en la aplicación móvil (APK). Desde la web puedes operar con la balanza en modo manual.`);
-        }
+    const enApp = Boolean(
+        window.Android ||
+        window.AndroidInterface ||
+        window.Capacitor ||
+        window.cordova ||
+        /AcopioCacaoApp|AndroidWebView/i.test(navigator.userAgent)
+    );
 
+    if (enApp) {
+        if (nombre === 'Impresora Bluetooth') {
+            if (window.Android && typeof window.Android.conectarImpresora === 'function') {
+                window.Android.conectarImpresora();
+                return;
+            }
+            if (window.AndroidInterface && typeof window.AndroidInterface.conectarImpresora === 'function') {
+                window.AndroidInterface.conectarImpresora();
+                return;
+            }
+            if (typeof window.conectarImpresoraBluetooth === 'function') {
+                window.conectarImpresoraBluetooth();
+                return;
+            }
+            alert('La app está detectada, pero falta conectar el método de Impresora Bluetooth en el APK.');
+            return;
+        }
+    }
+
+    alert(`"${nombre}" solo está disponible en la aplicación móvil (APK). Desde la web puedes operar con la balanza en modo manual.`);
+}
+        
         // --- EXPORTACIONES ---
         function descargarCSV(nombreArchivo, contenido) {
             const blob = new Blob(["\uFEFF" + contenido], { type: 'text/csv;charset=utf-8;' });
