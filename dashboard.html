@@ -30,6 +30,12 @@
         .prod-btn.active { background-color: #4d7c2a; color: white; border-color: #4d7c2a; }
         .ticket { font-family: 'Courier New', monospace; font-size: 13px; white-space: pre; background: white; padding: 16px; border-radius: 12px; border: 1px solid #e5e7eb; overflow-x: auto; }
         .btn-danger { background-color: #b91c1c; color: white; border-radius: 10px; font-weight: 600; }
+    #licenciaOverlay{display:none;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.95);align-items:center;justify-content:center;padding:24px;text-align:center;font-family:'Segoe UI',sans-serif}
+#licenciaOverlay .lic-card{max-width:460px;background:#1e293b;border-radius:20px;padding:32px;border:1px solid #334155;box-shadow:0 20px 60px rgba(0,0,0,.5);color:#fff}
+#licenciaOverlay h2{margin:0 0 8px;color:#f87171;font-size:22px}
+#licenciaOverlay p{color:#cbd5e1;font-size:15px;line-height:1.5;margin:12px 0}
+#licenciaEmpresa{color:#94a3b8!important;font-size:13px!important}
+.banner-licencia{background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:8px 16px;font-size:13px;font-weight:600;text-align:center}
     </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -707,7 +713,72 @@ function _aplicarConfig(cfg) {
   cupoAnualHa         = parseFloat(cfg.cupo_anual_ha ?? 1300);
   precioBaseCacao     = parseFloat(cfg.precio_base || 100);
   precioBaseCafe      = parseFloat(cfg.precio_base_cafe || 0);
-  precioBasePimienta  = parseFloat(cfg.precio_base_pimienta || 0);
+  /* ===== FASE 4: Validación de licencia ===== */
+const LIC_CACHE_PREFIX = 'licencia_cache_';
+const WA_SOPORTE = '593958740062';
+
+async function verificarLicenciaDashboard(perfil) {
+  if (perfil?.rol === 'superadmin') return true;
+  const empresaId = perfil?.empresa_id;
+  if (!empresaId) {
+    mostrarOverlayLicencia('Tu usuario no está vinculado a una empresa. Contacta al administrador.', '');
+    return false;
+  }
+  const cacheKey = LIC_CACHE_PREFIX + empresaId;
+  let resultado = null;
+  if (navigator.onLine !== false) {
+    try {
+      const { data, error } = await supabaseClient.rpc('validar_licencia_empresa', { p_empresa_id: empresaId });
+      if (!error && data) {
+        resultado = data;
+        localStorage.setItem(cacheKey, JSON.stringify({ data, ts: Date.now() }));
+      }
+    } catch (e) { console.warn('[Fase4] RPC licencia falló:', e); }
+  }
+  if (!resultado) {
+    const raw = localStorage.getItem(cacheKey);
+    if (raw) { try { resultado = JSON.parse(raw).data; } catch (_) {} }
+  }
+  if (!resultado) { console.warn('[Fase4] Sin red ni caché de licencia. Se permite operar.'); return true; }
+  if (resultado.valida === false) {
+    if (navigator.onLine !== false) {
+      mostrarOverlayLicencia(resultado.mensaje || 'Licencia inválida.', resultado.empresa || '');
+      return false;
+    } else {
+      mostrarBannerLicencia('⚠️ Sin conexión: el último estado de licencia era inválido. Operando en modo offline.');
+      return true;
+    }
+  }
+  if (resultado.aviso_proximo_vencimiento) {
+    mostrarBannerLicencia(`⏰ Tu suscripción vence en ${resultado.dias_restantes} días. Renueva para evitar bloqueos.`);
+  }
+  return true;
+}
+
+function mostrarOverlayLicencia(mensaje, empresa) {
+  let overlay = document.getElementById('licenciaOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'licenciaOverlay';
+    overlay.innerHTML = `<div class="lic-card"><div style="font-size:52px;margin-bottom:10px;">🔒</div><h2>Acceso bloqueado</h2><p id="licenciaMensaje"></p><p id="licenciaEmpresa"></p><a id="licenciaWa" target="_blank" style="display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:12px 24px;border-radius:12px;font-weight:700;font-size:15px;">💬 Contactar soporte</a><button onclick="location.reload()" style="display:block;margin:14px auto 0;background:transparent;color:#94a3b8;border:1px solid #475569;padding:8px 18px;border-radius:10px;cursor:pointer;font-size:13px;">Reintentar</button></div>`;
+    document.body.appendChild(overlay);
+  }
+  document.getElementById('licenciaMensaje').textContent = mensaje;
+  document.getElementById('licenciaEmpresa').textContent = empresa ? 'Empresa: ' + empresa : '';
+  document.getElementById('licenciaWa').href = `https://wa.me/${WA_SOPORTE}?text=${encodeURIComponent('Hola, mi licencia de AcopioCacao está bloqueada.')}`;
+  overlay.style.display = 'flex';
+}
+
+function mostrarBannerLicencia(texto) {
+  if (document.getElementById('bannerLicencia')) return;
+  const div = document.createElement('div');
+  div.id = 'bannerLicencia';
+  div.className = 'banner-licencia';
+  div.textContent = texto;
+  document.body.insertBefore(div, document.body.firstChild);
+}
+/* ===== Fin Fase 4 ===== */
+    precioBasePimienta  = parseFloat(cfg.precio_base_pimienta || 0);
   precioMaracuyakg    = parseFloat(cfg.precio_maracuya_kg || 0);
   descuentoHumedadModo = cfg.descuento_humedad || 'peso';
   nombreTicket        = cfg.nombre_ticket || 'Centro de acopio';
@@ -739,9 +810,18 @@ async function cargarConfigGlobal() {
           centroIdActual = perfilCache.centro_id;
           rolUsuario     = perfilCache.rol || 'operador';
           aplicarPermisosUI();
-          const configCache = JSON.parse(localStorage.getItem(LS_CONFIG_KEY) || 'null');
-          if (configCache) _aplicarConfig(configCache);
-          return true;
+         const configCache = JSON.parse(localStorage.getItem(LS_CONFIG_KEY) || 'null');
+if (configCache) _aplicarConfig(configCache);
+
+// ===== FASE 4: Validación de licencia (fallback perfil) =====
+try {
+  await verificarLicenciaDashboard(perfilCache);
+} catch (eLic) {
+  console.warn('[Fase4] Error validación offline:', eLic);
+}
+// ===== Fin Fase 4 =====
+
+return true;
         }
         alert('No se encontró tu perfil y no hay caché offline disponible.');
         return false;
@@ -754,7 +834,14 @@ async function cargarConfigGlobal() {
       localStorage.setItem(LS_PERFIL_KEY, JSON.stringify(perfil));
 
       aplicarPermisosUI();
-
+  // ===== FASE 4: Validación de licencia =====
+  try {
+    const licenciaOk = await verificarLicenciaDashboard(perfil);
+    if (!licenciaOk) return false;
+  } catch (eLic) {
+    console.warn('[Fase4] Error validando licencia:', eLic);
+  }
+  // ===== Fin Fase 4 =====
       if (!centroIdActual) {
         alert('Tu perfil no tiene centro_id asignado. Ejecuta el SQL de Fase 3A para asignarlo.');
         return false;
@@ -813,9 +900,19 @@ async function cargarConfigGlobal() {
       mostrarAlertaOffline('Usando configuración en caché (puede estar desactualizada)');
              }
     }
-
     console.info('[cargarConfigGlobal] Modo offline usando caché:', perfilCache.centro_id);
+
+    // ===== FASE 4: Validación de licencia (offline) =====
+    try {
+      const licenciaOk = await verificarLicenciaDashboard(perfilCache);
+      if (!licenciaOk) return false;
+    } catch (eLic) {
+      console.warn('[Fase4] Error validación offline:', eLic);
+    }
+    // ===== Fin Fase 4 =====
+
     return true;
+  }
   }
         function centroValido() {
             if (!centroIdActual) {
