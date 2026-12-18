@@ -3,27 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CacaoApp · Panel del propietario</title>
+    <title>AcopioCacao · Panel del propietario</title>
     <meta name="theme-color" content="#07140c">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        neon: {
-                            bg: '#07140c', panel: '#0d1f14', border: '#1a3a26',
-                            green: '#2ee66b', lime: '#a3e635', gold: '#f5b942',
-                            emerald: '#10b981', red: '#ef4444'
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['"Space Grotesk"', 'sans-serif']
+            theme: { extend: {
+                colors: {
+                    neon: {
+                        bg: '#07140c', panel: '#0d1f14', border: '#1a3a26',
+                        green: '#2ee66b', lime: '#a3e635', gold: '#f5b942',
+                        emerald: '#10b981', red: '#ef4444'
                     }
+                },
+                fontFamily: {
+                    sans: ['Inter', 'sans-serif'],
+                    display: ['"Space Grotesk"', 'sans-serif']
                 }
-            }
+            }}
         }
     </script>
     <style>
@@ -60,6 +58,19 @@
         .badge-red { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
         .badge-gold { background: rgba(245,185,66,0.15); color: #f5b942; border: 1px solid rgba(245,185,66,0.3); }
         .badge-gray { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.15); }
+
+        /* KPI Cards con gradiente */
+        .kpi-card { position: relative; border-radius: 16px; padding: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); }
+        .kpi-card::before { content: ''; position: absolute; inset: 0; opacity: 0.15; background: radial-gradient(circle at 80% 20%, white, transparent 60%); pointer-events: none; }
+        .kpi-blue   { background: linear-gradient(135deg, rgba(29,78,216,0.45), rgba(15,23,42,0.85)); border-color: rgba(59,130,246,0.4); }
+        .kpi-green  { background: linear-gradient(135deg, rgba(22,101,52,0.55), rgba(15,23,42,0.85)); border-color: rgba(46,230,107,0.4); }
+        .kpi-gold   { background: linear-gradient(135deg, rgba(146,64,14,0.55), rgba(15,23,42,0.85)); border-color: rgba(245,185,66,0.45); }
+        .kpi-purple { background: linear-gradient(135deg, rgba(76,29,149,0.55), rgba(15,23,42,0.85)); border-color: rgba(147,51,234,0.45); }
+        .kpi-icon-box { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .kpi-blue .kpi-icon-box   { background: rgba(59,130,246,0.25); box-shadow: 0 0 20px rgba(59,130,246,0.35); }
+        .kpi-green .kpi-icon-box  { background: rgba(46,230,107,0.25); box-shadow: 0 0 20px rgba(46,230,107,0.35); }
+        .kpi-gold .kpi-icon-box   { background: rgba(245,185,66,0.25); box-shadow: 0 0 20px rgba(245,185,66,0.35); }
+        .kpi-purple .kpi-icon-box { background: rgba(147,51,234,0.3); box-shadow: 0 0 20px rgba(147,51,234,0.35); }
     </style>
 </head>
 <body>
@@ -89,28 +100,68 @@
         <aside class="w-64 bg-neon-panel border-r border-neon-border flex flex-col fixed h-full z-30">
             <div class="p-5 border-b border-neon-border">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-neon-bg border border-neon-border flex items-center justify-center overflow-hidden text-xl">🍫</div>
+                    <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center overflow-hidden shadow-lg shadow-neon-green/20">
+                        <img src="./logo.png" alt="AcopioCacao" class="w-full h-full object-contain" onerror="this.style.display='none'">
+                    </div>
                     <div class="leading-tight">
-                        <div class="font-display text-sm font-bold text-white">Cacao<span class="text-neon-green">App</span></div>
-                        <div class="text-[9px] uppercase tracking-widest text-white/40">Panel del propietario</div>
+                        <div class="font-display text-base font-extrabold text-white">Acopio<span class="text-neon-green">Cacao</span></div>
+                        <div class="text-[9px] uppercase tracking-widest text-white/40 font-bold">Panel del propietario</div>
                     </div>
                 </div>
             </div>
 
             <nav class="flex-1 overflow-y-auto py-4">
-                <div class="px-3 mb-2 text-[9px] uppercase tracking-widest text-white/30 font-bold">Gestión</div>
-                <a href="#" onclick="showSection('dashboard')" data-section="dashboard" class="nav-item active flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>📊</span> Dashboard</a>
-                <a href="#" onclick="showSection('clientes')" data-section="clientes" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🏢</span> Clientes</a>
-                <a href="#" onclick="showSection('suscripciones')" data-section="suscripciones" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>📋</span> Suscripciones</a>
-                <a href="#" onclick="showSection('licencias')" data-section="licencias" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🔑</span> Licencias</a>
-                <a href="#" onclick="showSection('pagos')" data-section="pagos" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>💰</span> Pagos</a>
-                <a href="#" onclick="showSection('modulos')" data-section="modulos" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🧩</span> Módulos</a>
-                <a href="#" onclick="showSection('solicitudes')" data-section="solicitudes" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>📨</span> Solicitudes</a>
-                <a href="#" onclick="showSection('tickets')" data-section="tickets" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🎫</span> Tickets</a>
+                <div class="px-4 mb-2 text-[9px] uppercase tracking-widest text-white/30 font-bold">Gestión</div>
 
-                <div class="px-3 mt-6 mb-2 text-[9px] uppercase tracking-widest text-white/30 font-bold">Accesos</div>
-                <a href="portal.html" target="_blank" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🌐</span> Portal web</a>
-                <a href="dashboard.html" target="_blank" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>📱</span> App cliente</a>
+                <a href="#" onclick="showSection('dashboard')" data-section="dashboard" class="nav-item active flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Dashboard
+                </a>
+
+                <a href="#" onclick="showSection('clientes')" data-section="clientes" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                    Clientes
+                </a>
+
+                <a href="#" onclick="showSection('suscripciones')" data-section="suscripciones" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Suscripciones
+                </a>
+
+                <a href="#" onclick="showSection('licencias')" data-section="licencias" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    Licencias
+                </a>
+
+                <a href="#" onclick="showSection('pagos')" data-section="pagos" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                    Pagos
+                </a>
+
+                <a href="#" onclick="showSection('modulos')" data-section="modulos" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>
+                    Módulos
+                </a>
+
+                <a href="#" onclick="showSection('solicitudes')" data-section="solicitudes" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    Solicitudes
+                </a>
+
+                <a href="#" onclick="showSection('tickets')" data-section="tickets" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                    Tickets
+                </a>
+
+                <div class="px-4 mt-6 mb-2 text-[9px] uppercase tracking-widest text-white/30 font-bold">Accesos</div>
+                <a href="portal.html" target="_blank" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+                    Portal web
+                </a>
+                <a href="dashboard.html" target="_blank" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    App cliente
+                </a>
             </nav>
 
             <div class="p-4 border-t border-neon-border">
@@ -124,7 +175,7 @@
             <header class="mb-6 flex justify-between items-center flex-wrap gap-3">
                 <div>
                     <h1 id="pageTitle" class="font-display text-2xl font-bold text-white">Dashboard</h1>
-                    <p id="pageSubtitle" class="text-sm text-white/50">Resumen general de CacaoApp</p>
+                    <p id="pageSubtitle" class="text-sm text-white/50">Resumen general de AcopioCacao</p>
                 </div>
                 <div id="headerActions" class="flex gap-2"></div>
             </header>
@@ -176,10 +227,10 @@
         // ============ AUTH ============
         async function checkAuth() {
             const { data: { session } } = await sb.auth.getSession();
-            if (!session) { return showAuthError('Debes iniciar sesión como superadmin.'); }
+            if (!session) return showAuthError('Debes iniciar sesión como superadmin.');
             me = session.user;
             const { data: perf } = await sb.from('perfiles').select('*').eq('id', me.id).single();
-            if (!perf || perf.rol !== 'superadmin') { return showAuthError('Tu cuenta no tiene permisos de superadmin.'); }
+            if (!perf || perf.rol !== 'superadmin') return showAuthError('Tu cuenta no tiene permisos de superadmin.');
             profile = perf;
             document.getElementById('userEmail').textContent = me.email;
             return true;
@@ -207,7 +258,7 @@
 
         // ============ NAV ============
         const sectionTitles = {
-            dashboard: ['Dashboard', 'Resumen general de CacaoApp'],
+            dashboard: ['Dashboard', 'Resumen general de AcopioCacao'],
             clientes: ['Clientes', 'Empresas suscritas al servicio'],
             suscripciones: ['Suscripciones', 'Planes activos y próximos a vencer'],
             licencias: ['Licencias', 'Códigos de activación por empresa'],
@@ -248,54 +299,93 @@
             const licActivas = licencias.filter(l => l.activa === true).length;
             const ticketsAbiertos = tickets.filter(t => t.estado !== 'cerrado').length;
             const porVencer = activas.filter(s => { const dias = Math.ceil((new Date(s.vence_en) - new Date()) / 86400000); return dias <= 7; });
+            const vencidas = suscripciones.filter(s => s.vence_en < hoy);
             const porPlan = {};
             activas.forEach(s => { const k = s.plan_id || 'sin-plan'; porPlan[k] = (porPlan[k] || 0) + 1; });
 
+            const iconEmpresa = `<svg class="w-7 h-7 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>`;
+            const iconSuscrip = `<svg class="w-7 h-7 text-neon-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>`;
+            const iconMrr = `<svg class="w-7 h-7 text-neon-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+            const iconLic = `<svg class="w-7 h-7 text-purple-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>`;
+
             document.getElementById('content').innerHTML = `
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    <div class="card">
-                        <div class="text-[10px] uppercase tracking-wider text-white/50 mb-1">Empresas</div>
-                        <div class="font-display text-3xl font-extrabold text-white">${empresas.length}</div>
-                        <div class="text-xs text-white/40 mt-1">${empresas.filter(e => e.estado === 'activa').length} activas</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="kpi-card kpi-blue">
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="kpi-icon-box">${iconEmpresa}</div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-blue-200/70 font-bold">Empresas</div>
+                                <div class="text-xs text-blue-300/70 flex items-center gap-1 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>${empresas.filter(e => e.estado === 'activa').length} activas</div>
+                            </div>
+                        </div>
+                        <div class="font-display text-4xl font-extrabold text-white">${empresas.length}</div>
                     </div>
-                    <div class="card">
-                        <div class="text-[10px] uppercase tracking-wider text-white/50 mb-1">Suscripciones activas</div>
-                        <div class="font-display text-3xl font-extrabold text-neon-green">${activas.length}</div>
-                        <div class="text-xs text-neon-gold mt-1">${porVencer.length} por vencer</div>
+
+                    <div class="kpi-card kpi-green">
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="kpi-icon-box">${iconSuscrip}</div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-green-200/70 font-bold">Suscripciones activas</div>
+                                <div class="text-xs text-neon-gold flex items-center gap-1 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-neon-gold"></span>${porVencer.length} por vencer</div>
+                            </div>
+                        </div>
+                        <div class="font-display text-4xl font-extrabold text-white">${activas.length}</div>
                     </div>
-                    <div class="card">
-                        <div class="text-[10px] uppercase tracking-wider text-white/50 mb-1">MRR estimado</div>
-                        <div class="font-display text-3xl font-extrabold text-neon-gold">${fmtMoney(mrr)}</div>
-                        <div class="text-xs text-white/40 mt-1">Ingreso mensual recurrente</div>
+
+                    <div class="kpi-card kpi-gold">
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="kpi-icon-box">${iconMrr}</div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-yellow-200/70 font-bold">MRR estimado</div>
+                                <div class="text-xs text-yellow-100/60 mt-0.5">Ingreso mensual recurrente</div>
+                            </div>
+                        </div>
+                        <div class="font-display text-4xl font-extrabold text-white">${fmtMoney(mrr)}</div>
                     </div>
-                    <div class="card">
-                        <div class="text-[10px] uppercase tracking-wider text-white/50 mb-1">Licencias activas</div>
-                        <div class="font-display text-3xl font-extrabold text-white">${licActivas}</div>
-                        <div class="text-xs text-white/40 mt-1">de ${licencias.length} totales</div>
+
+                    <div class="kpi-card kpi-purple">
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="kpi-icon-box">${iconLic}</div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-purple-200/70 font-bold">Licencias activas</div>
+                                <div class="text-xs text-purple-300/70 flex items-center gap-1 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>de ${licencias.length} totales</div>
+                            </div>
+                        </div>
+                        <div class="font-display text-4xl font-extrabold text-white">${licActivas}</div>
                     </div>
                 </div>
 
                 <div class="grid md:grid-cols-2 gap-4 mb-6">
                     <div class="card">
-                        <h3 class="font-display text-base font-bold text-white mb-4">Estado de la operación</h3>
+                        <h3 class="font-display text-base font-bold text-white mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            Estado de la operación
+                        </h3>
                         <div class="space-y-3 text-sm">
-                            <div class="flex justify-between items-center"><span class="text-white/60">Solicitudes demo pendientes</span><span class="badge badge-gold">${solicitudes.length}</span></div>
-                            <div class="flex justify-between items-center"><span class="text-white/60">Tickets abiertos</span><span class="badge ${ticketsAbiertos > 0 ? 'badge-red' : 'badge-green'}">${ticketsAbiertos}</span></div>
-                            <div class="flex justify-between items-center"><span class="text-white/60">Suscripciones vencidas</span><span class="badge ${suscripciones.filter(s => s.vence_en < hoy).length > 0 ? 'badge-red' : 'badge-gray'}">${suscripciones.filter(s => s.vence_en < hoy).length}</span></div>
-                            <div class="flex justify-between items-center"><span class="text-white/60">Planes disponibles</span><span class="badge badge-green">${planes.length}</span></div>
+                            <div class="flex justify-between items-center py-2 px-3 rounded-lg bg-white/5"><span class="text-white/70">Solicitudes demo pendientes</span><span class="badge badge-gold">${solicitudes.length}</span></div>
+                            <div class="flex justify-between items-center py-2 px-3 rounded-lg bg-white/5"><span class="text-white/70">Tickets abiertos</span><span class="badge ${ticketsAbiertos > 0 ? 'badge-red' : 'badge-green'}">${ticketsAbiertos}</span></div>
+                            <div class="flex justify-between items-center py-2 px-3 rounded-lg bg-white/5"><span class="text-white/70">Suscripciones vencidas</span><span class="badge ${vencidas.length > 0 ? 'badge-red' : 'badge-gray'}">${vencidas.length}</span></div>
+                            <div class="flex justify-between items-center py-2 px-3 rounded-lg bg-white/5"><span class="text-white/70">Planes disponibles</span><span class="badge badge-green">${planes.length}</span></div>
                         </div>
                     </div>
+
                     <div class="card">
-                        <h3 class="font-display text-base font-bold text-white mb-4">Distribución por plan</h3>
+                        <h3 class="font-display text-base font-bold text-white mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+                            Distribución por plan
+                        </h3>
                         ${Object.keys(porPlan).length === 0 ? '<p class="text-white/40 text-sm">Sin suscripciones activas.</p>' : Object.entries(porPlan).map(([pid, count]) => `
-                            <div class="flex justify-between items-center py-2 border-b border-neon-border/30 last:border-0">
-                                <span class="text-sm text-white/80">${planName(pid)}</span><span class="badge badge-green">${count}</span>
+                            <div class="flex justify-between items-center py-2.5 border-b border-neon-border/30 last:border-0">
+                                <span class="text-sm text-white/80">${esc(planName(pid))}</span><span class="badge badge-green">${count}</span>
                             </div>`).join('')}
                     </div>
                 </div>
 
                 <div class="card">
-                    <h3 class="font-display text-base font-bold text-white mb-4">Últimas empresas registradas</h3>
+                    <h3 class="font-display text-base font-bold text-white mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        Últimas empresas registradas
+                    </h3>
                     ${empresas.length === 0 ? '<p class="text-white/40 text-sm">Sin empresas.</p>' : `
                         <table>
                             <thead><tr><th>Nombre</th><th>Email</th><th>Estado</th><th>Alta</th></tr></thead>
@@ -359,11 +449,8 @@
                 estado: 'activa'
             };
             let error;
-            if (id) {
-                ({ error } = await sb.from('empresas').update(payload).eq('id', id));
-            } else {
-                ({ error } = await sb.from('empresas').insert([payload]));
-            }
+            if (id) ({ error } = await sb.from('empresas').update(payload).eq('id', id));
+            else ({ error } = await sb.from('empresas').insert([payload]));
             if (error) return toast('Error: ' + error.message, 'error');
             closeModal();
             toast('Empresa guardada', 'success');
@@ -617,7 +704,6 @@
             if (!s) return;
             if (!confirm(`¿Convertir "${s.nombre}" en empresa cliente? Se creará empresa, licencia y suscripción al Plan Básico.`)) return;
 
-            // 1) Crear empresa
             const { data: emp, error: errEmp } = await sb.from('empresas').insert([{
                 nombre: s.centro_nombre || s.nombre,
                 contacto: s.nombre,
@@ -627,7 +713,6 @@
             }]).select().single();
             if (errEmp) return toast('Error empresa: ' + errEmp.message, 'error');
 
-            // 2) Crear licencia
             const { error: errLic } = await sb.from('licencias').insert([{
                 empresa_id: emp.id,
                 codigo: genCode(),
@@ -636,7 +721,6 @@
             }]);
             if (errLic) return toast('Error licencia: ' + errLic.message, 'error');
 
-            // 3) Crear suscripción al Plan Básico (si existe)
             const planBasico = planes.find(p => p.nombre.toLowerCase().includes('básico') || p.nombre.toLowerCase().includes('basico'));
             if (planBasico) {
                 const hoy = new Date();
@@ -652,7 +736,6 @@
                 }]);
             }
 
-            // 4) Eliminar solicitud
             await sb.from('solicitudes_demo').delete().eq('id', id);
 
             toast('Cliente creado con éxito', 'success');
