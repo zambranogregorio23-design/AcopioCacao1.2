@@ -3,270 +3,749 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AcopioCacao - Panel del Propietario</title>
+    <title>CacaoApp · Panel del propietario</title>
+    <meta name="theme-color" content="#07140c">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neon: {
+                            bg: '#07140c', panel: '#0d1f14', border: '#1a3a26',
+                            green: '#2ee66b', lime: '#a3e635', gold: '#f5b942',
+                            emerald: '#10b981', red: '#ef4444'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background: #07140c; color: #e8f5ee; font-family: 'Inter', sans-serif; }
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+        .grid-lines {
+            background-image: linear-gradient(rgba(46,230,107,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(46,230,107,0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        .nav-item { transition: all 0.2s; border-left: 3px solid transparent; }
+        .nav-item.active { background: rgba(46,230,107,0.08); border-left-color: #2ee66b; color: #2ee66b; }
+        .nav-item:hover:not(.active) { background: rgba(255,255,255,0.03); }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #07140c; }
+        ::-webkit-scrollbar-thumb { background: #1a3a26; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2ee66b; }
+        input, select, textarea { background: #07140c; border: 1px solid #1a3a26; border-radius: 8px; padding: 8px 12px; color: #e8f5ee; width: 100%; font-size: 14px; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #2ee66b; }
+        label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #2ee66b; margin-bottom: 4px; display: block; margin-top: 12px; }
+        label:first-child { margin-top: 0; }
+        .btn-primary { background: #2ee66b; color: #07140c; font-weight: 700; padding: 8px 16px; border-radius: 8px; transition: all 0.2s; cursor: pointer; }
+        .btn-primary:hover { background: #a3e635; }
+        .btn-outline { background: transparent; border: 1px solid #1a3a26; color: #e8f5ee; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 12px; transition: all 0.2s; cursor: pointer; }
+        .btn-outline:hover { border-color: #2ee66b; color: #2ee66b; }
+        .btn-danger { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; }
+        .btn-danger:hover { background: rgba(239,68,68,0.25); }
+        .card { background: #0d1f14; border: 1px solid #1a3a26; border-radius: 12px; padding: 16px; }
+        table { width: 100%; border-collapse: collapse; }
+        table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.5); padding: 8px 12px; border-bottom: 1px solid #1a3a26; font-weight: 700; }
+        table td { padding: 10px 12px; border-bottom: 1px solid rgba(26,58,38,0.5); font-size: 13px; vertical-align: middle; }
+        table tr:hover { background: rgba(46,230,107,0.03); }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+        .badge-green { background: rgba(46,230,107,0.15); color: #2ee66b; border: 1px solid rgba(46,230,107,0.3); }
+        .badge-red { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+        .badge-gold { background: rgba(245,185,66,0.15); color: #f5b942; border: 1px solid rgba(245,185,66,0.3); }
+        .badge-gray { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.15); }
+    </style>
 </head>
-<body class="bg-gray-900 text-white font-sans min-h-screen">
+<body>
 
-    <nav class="bg-gray-800 p-4 flex justify-between items-center shadow-md border-b border-gray-700 sticky top-0 z-40">
-        <h1 class="text-xl font-bold text-yellow-400">👑 Panel del Propietario</h1>
-        <button id="btnLogout" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm font-semibold transition">Cerrar Sesión</button>
-    </nav>
-
-    <div class="p-4 md:p-6 max-w-6xl mx-auto mt-4 pb-20">
-        
-        <div id="accesoDenegado" class="hidden bg-red-900 border border-red-700 text-red-200 p-6 rounded-xl text-center">
-            <h2 class="text-xl font-bold mb-2">Acceso Restringido</h2>
-            <p>Esta zona es solo para el propietario del sistema.</p>
-        </div>
-
-        <div id="panelContenido" class="hidden">
-            <h2 class="text-2xl font-bold mb-6 text-white">Resumen del Negocio</h2>
-            
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg">
-                    <p class="text-gray-400 text-sm mb-2">Centros de Acopio</p>
-                    <p class="text-3xl font-bold text-green-400" id="totalCentros">0</p>
-                </div>
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg">
-                    <p class="text-gray-400 text-sm mb-2">Usuarios Totales</p>
-                    <p class="text-3xl font-bold text-blue-400" id="totalUsuarios">0</p>
-                </div>
-                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg">
-                    <p class="text-gray-400 text-sm mb-2">Solicitudes de Demo</p>
-                    <p class="text-3xl font-bold text-yellow-400" id="totalSolicitudes">0</p>
-                </div>
-            </div>
-
-            <!-- Formulario de Asignación de Administrador (oculto) -->
-            <div id="formAsignarAdmin" class="bg-gray-800 rounded-xl shadow-lg p-6 mb-8 border-2 border-yellow-500 hidden">
-                <h3 class="text-xl font-bold mb-4 text-yellow-400">👤 Asignar Administrador al Nuevo Centro</h3>
-                <p class="text-sm text-gray-400 mb-4" id="infoCentroCreado"></p>
-                <form id="asignarAdminForm" class="space-y-4">
-                    <input type="hidden" id="centroIdAsignar">
-                    <div>
-                        <label class="block text-sm text-gray-400 mb-1">Correo del cliente (debe estar registrado en la app)</label>
-                        <input type="email" id="emailAdmin" required placeholder="cliente@ejemplo.com" class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-yellow-400 text-white">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-gray-400 mb-1">Nombre del administrador</label>
-                        <input type="text" id="nombreAdmin" required placeholder="Nombre completo" class="w-full px-4 py-2 bg-gray-900 border border-gray-600 rounded-lg focus:outline-none focus:border-yellow-400 text-white">
-                    </div>
-                    <div class="flex space-x-3">
-                        <button type="submit" id="btnAsignar" class="flex-1 bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg transition">Asignar Administrador</button>
-                        <button type="button" id="btnCancelarAsignar" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
-                    </div>
-                </form>
-                <p id="mensajeAsignar" class="text-center mt-4 text-sm hidden"></p>
-            </div>
-
-            <div class="bg-gray-800 rounded-xl shadow-lg p-6 mb-8 border border-gray-700">
-                <h3 class="text-xl font-bold mb-4 text-white">📩 Solicitudes de Demostración</h3>
-                <div id="contenedorSolicitudes" class="overflow-x-auto">
-                    <p class="text-center text-gray-400">Cargando solicitudes...</p>
-                </div>
-            </div>
-
-            <div class="bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-700">
-                <h3 class="text-xl font-bold mb-4 text-white">🏢 Centros Registrados</h3>
-                <div id="contenedorCentros" class="overflow-x-auto">
-                    <p class="text-center text-gray-400">Cargando centros...</p>
-                </div>
-            </div>
+    <!-- Loading -->
+    <div id="loading" class="fixed inset-0 flex items-center justify-center bg-neon-bg z-50">
+        <div class="text-center">
+            <div class="w-12 h-12 border-4 border-neon-green/30 border-t-neon-green rounded-full animate-spin mx-auto mb-4"></div>
+            <p class="text-white/60 text-sm">Cargando panel...</p>
         </div>
     </div>
+
+    <!-- Auth Error -->
+    <div id="authError" class="fixed inset-0 hidden items-center justify-center bg-neon-bg z-50 p-4">
+        <div class="max-w-md bg-neon-panel border border-neon-border rounded-2xl p-8 text-center">
+            <div class="text-5xl mb-4">🔒</div>
+            <h1 class="font-display text-xl font-bold text-white mb-2">Acceso restringido</h1>
+            <p id="authErrorMsg" class="text-white/60 text-sm mb-6"></p>
+            <a href="index.html" class="btn-primary inline-block">Ir al inicio de sesión</a>
+        </div>
+    </div>
+
+    <!-- App -->
+    <div id="app" class="hidden min-h-screen flex">
+
+        <!-- Sidebar -->
+        <aside class="w-64 bg-neon-panel border-r border-neon-border flex flex-col fixed h-full z-30">
+            <div class="p-5 border-b border-neon-border">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-neon-bg border border-neon-border flex items-center justify-center overflow-hidden text-xl">🍫</div>
+                    <div class="leading-tight">
+                        <div class="font-display text-sm font-bold text-white">Cacao<span class="text-neon-green">App</span></div>
+                        <div class="text-[9px] uppercase tracking-widest text-white/40">Panel del propietario</div>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4">
+                <div class="px-3 mb-2 text-[9px] uppercase tracking-widest text-white/30 font-bold">Gestión</div>
+                <a href="#" onclick="showSection('dashboard')" data-section="dashboard" class="nav-item active flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>📊</span> Dashboard</a>
+                <a href="#" onclick="showSection('clientes')" data-section="clientes" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🏢</span> Clientes</a>
+                <a href="#" onclick="showSection('suscripciones')" data-section="suscripciones" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>📋</span> Suscripciones</a>
+                <a href="#" onclick="showSection('licencias')" data-section="licencias" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🔑</span> Licencias</a>
+                <a href="#" onclick="showSection('pagos')" data-section="pagos" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>💰</span> Pagos</a>
+                <a href="#" onclick="showSection('modulos')" data-section="modulos" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🧩</span> Módulos</a>
+                <a href="#" onclick="showSection('solicitudes')" data-section="solicitudes" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>📨</span> Solicitudes</a>
+                <a href="#" onclick="showSection('tickets')" data-section="tickets" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🎫</span> Tickets</a>
+
+                <div class="px-3 mt-6 mb-2 text-[9px] uppercase tracking-widest text-white/30 font-bold">Accesos</div>
+                <a href="portal.html" target="_blank" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>🌐</span> Portal web</a>
+                <a href="dashboard.html" target="_blank" class="nav-item flex items-center gap-3 px-5 py-2.5 text-sm text-white/70"><span>📱</span> App cliente</a>
+            </nav>
+
+            <div class="p-4 border-t border-neon-border">
+                <div class="text-xs text-white/40 mb-2 truncate" id="userEmail">—</div>
+                <button onclick="logout()" class="btn-outline w-full py-2 text-xs">Cerrar sesión</button>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="flex-1 ml-64 p-6 grid-lines min-h-screen">
+            <header class="mb-6 flex justify-between items-center flex-wrap gap-3">
+                <div>
+                    <h1 id="pageTitle" class="font-display text-2xl font-bold text-white">Dashboard</h1>
+                    <p id="pageSubtitle" class="text-sm text-white/50">Resumen general de CacaoApp</p>
+                </div>
+                <div id="headerActions" class="flex gap-2"></div>
+            </header>
+            <div id="content"></div>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="fixed inset-0 hidden z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur">
+        <div class="bg-neon-panel border border-neon-border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-neon-border flex justify-between items-center">
+                <h2 id="modalTitle" class="font-display text-lg font-bold text-white">Título</h2>
+                <button onclick="closeModal()" class="text-white/50 hover:text-white text-xl font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="modalBody" class="p-5 overflow-y-auto"></div>
+            <div id="modalFooter" class="p-4 border-t border-neon-border flex justify-end gap-2"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 hidden"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const { createClient } = supabase;
-        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        let me = null, profile = null;
+        let empresas = [], planes = [], suscripciones = [], licencias = [], pagos = [], modulos = [], solicitudes = [], tickets = [];
+        let currentSection = 'dashboard';
 
-        async function verificarPropietario() {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) { window.location.href = 'index.html'; return; }
+        // ============ HELPERS ============
+        function toast(msg, type = 'info') {
+            const t = document.getElementById('toast');
+            const colors = { info: 'bg-neon-panel border-neon-border text-white', success: 'bg-neon-green/20 border-neon-green text-neon-green', error: 'bg-red-500/20 border-red-500 text-red-400' };
+            t.className = `fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl border text-sm font-medium ${colors[type]}`;
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+        function empresaName(id) { const e = empresas.find(x => x.id === id); return e ? e.nombre : '(eliminada)'; }
+        function planName(id) { const p = planes.find(x => String(x.id) === String(id)); return p ? p.nombre : '(desconocido)'; }
+        function fmtDate(d) { if (!d) return '—'; try { return new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }); } catch { return d; } }
+        function fmtMoney(n) { return '$' + parseFloat(n || 0).toFixed(2).replace('.', ','); }
+        function genCode() { const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = 'ACOPIO-'; for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)]; return s; }
+        function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-            const { data: perfil, error } = await supabaseClient
-                .from('perfiles')
-                .select('rol')
-                .eq('id', session.user.id)
-                .single();
+        // ============ AUTH ============
+        async function checkAuth() {
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session) { return showAuthError('Debes iniciar sesión como superadmin.'); }
+            me = session.user;
+            const { data: perf } = await sb.from('perfiles').select('*').eq('id', me.id).single();
+            if (!perf || perf.rol !== 'superadmin') { return showAuthError('Tu cuenta no tiene permisos de superadmin.'); }
+            profile = perf;
+            document.getElementById('userEmail').textContent = me.email;
+            return true;
+        }
+        function showAuthError(msg) {
+            document.getElementById('authErrorMsg').textContent = msg;
+            document.getElementById('authError').classList.remove('hidden');
+            document.getElementById('authError').classList.add('flex');
+            document.getElementById('loading').classList.add('hidden');
+            return false;
+        }
+        async function logout() { await sb.auth.signOut(); window.location.href = 'index.html'; }
 
-            if (error || !perfil || perfil.rol !== 'administrador') {
-                document.getElementById('accesoDenegado').classList.remove('hidden');
-                return;
+        // ============ LOAD ============
+        async function loadAll() {
+            try { empresas = (await sb.from('empresas').select('*').order('creado_en', { ascending: false })).data || []; } catch { empresas = []; }
+            try { planes = (await sb.from('planes').select('*').order('precio_mensual')).data || []; } catch { planes = []; }
+            try { suscripciones = (await sb.from('suscripciones').select('*').order('creado_en', { ascending: false })).data || []; } catch { suscripciones = []; }
+            try { licencias = (await sb.from('licencias').select('*').order('creado_en', { ascending: false })).data || []; } catch { licencias = []; }
+            try { pagos = (await sb.from('pagos').select('*').order('fecha', { ascending: false })).data || []; } catch { pagos = []; }
+            try { modulos = (await sb.from('modulos_empresa').select('*')).data || []; } catch { modulos = []; }
+            try { solicitudes = (await sb.from('solicitudes_demo').select('*').order('creado_en', { ascending: false }).limit(100)).data || []; } catch { solicitudes = []; }
+            try { tickets = (await sb.from('tickets').select('*').order('creado_en', { ascending: false })).data || []; } catch { tickets = []; }
+        }
+
+        // ============ NAV ============
+        const sectionTitles = {
+            dashboard: ['Dashboard', 'Resumen general de CacaoApp'],
+            clientes: ['Clientes', 'Empresas suscritas al servicio'],
+            suscripciones: ['Suscripciones', 'Planes activos y próximos a vencer'],
+            licencias: ['Licencias', 'Códigos de activación por empresa'],
+            pagos: ['Pagos', 'Historial de cobros y conciliación'],
+            modulos: ['Módulos', 'Activa o desactiva funcionalidades por empresa'],
+            solicitudes: ['Solicitudes demo', 'Peticiones recibidas desde el portal web'],
+            tickets: ['Tickets', 'Soporte y requerimientos de los clientes']
+        };
+        function showSection(name) {
+            currentSection = name;
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const active = document.querySelector(`.nav-item[data-section="${name}"]`);
+            if (active) active.classList.add('active');
+            const [title, sub] = sectionTitles[name] || ['Panel', ''];
+            document.getElementById('pageTitle').textContent = title;
+            document.getElementById('pageSubtitle').textContent = sub;
+            document.getElementById('headerActions').innerHTML = '';
+            renderSection();
+        }
+        function renderSection() {
+            switch (currentSection) {
+                case 'dashboard': renderDashboard(); break;
+                case 'clientes': renderClientes(); break;
+                case 'suscripciones': renderSuscripciones(); break;
+                case 'licencias': renderLicencias(); break;
+                case 'pagos': renderPagos(); break;
+                case 'modulos': renderModulos(); break;
+                case 'solicitudes': renderSolicitudes(); break;
+                case 'tickets': renderTickets(); break;
             }
-
-            document.getElementById('panelContenido').classList.remove('hidden');
-            cargarMetricasPropietario();
-            cargarSolicitudes();
-            cargarCentros();
         }
 
-        async function cargarMetricasPropietario() {
-            const { count: countCentros } = await supabaseClient.from('centros').select('*', { count: 'exact', head: true });
-            document.getElementById('totalCentros').textContent = countCentros || 0;
+        // ============ DASHBOARD ============
+        function renderDashboard() {
+            const hoy = new Date().toISOString().split('T')[0];
+            const activas = suscripciones.filter(s => s.estado === 'activa' && s.vence_en >= hoy);
+            const mrr = activas.reduce((sum, s) => sum + parseFloat(s.monto || 0), 0);
+            const licActivas = licencias.filter(l => l.activa === true).length;
+            const ticketsAbiertos = tickets.filter(t => t.estado !== 'cerrado').length;
+            const porVencer = activas.filter(s => { const dias = Math.ceil((new Date(s.vence_en) - new Date()) / 86400000); return dias <= 7; });
+            const porPlan = {};
+            activas.forEach(s => { const k = s.plan_id || 'sin-plan'; porPlan[k] = (porPlan[k] || 0) + 1; });
 
-            const { count: countUsuarios } = await supabaseClient.from('perfiles').select('*', { count: 'exact', head: true });
-            document.getElementById('totalUsuarios').textContent = countUsuarios || 0;
-
-            const { count: countSolicitudes } = await supabaseClient.from('solicitudes_demo').select('*', { count: 'exact', head: true });
-            document.getElementById('totalSolicitudes').textContent = countSolicitudes || 0;
-        }
-
-        async function cargarSolicitudes() {
-            const contenedor = document.getElementById('contenedorSolicitudes');
-            const { data: solicitudes, error } = await supabaseClient
-                .from('solicitudes_demo')
-                .select('*')
-                .order('creado_en', { ascending: false });
-
-            if (error) { contenedor.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
-            if (solicitudes.length === 0) { contenedor.innerHTML = `<p class="text-gray-400 text-center">No hay solicitudes de demostración aún.</p>`; return; }
-
-            let html = `<div class="space-y-3">`;
-            solicitudes.forEach(sol => {
-                const estado = sol.estado || 'pendiente';
-                const estadoColor = estado === 'aprobada' ? 'bg-green-900 text-green-400 border-green-700' 
-                                  : estado === 'rechazada' ? 'bg-red-900 text-red-400 border-red-700'
-                                  : 'bg-yellow-900 text-yellow-400 border-yellow-700';
-                
-                html += `
-                    <div class="bg-gray-700 rounded-lg p-4 border border-gray-600">
-                        <div class="flex justify-between items-start mb-2">
-                            <div>
-                                <p class="font-bold text-white">${sol.nombre}</p>
-                                <p class="text-sm text-gray-400">${sol.centro_nombre}</p>
-                            </div>
-                            <span class="text-xs font-bold px-2 py-1 rounded-full border ${estadoColor} capitalize">${estado}</span>
-                        </div>
-                        <div class="text-sm text-gray-300 mb-3">
-                            <p>📧 ${sol.email}</p>
-                            <p>📱 ${sol.telefono}</p>
-                            ${sol.mensaje ? `<p class="mt-2 text-gray-400 italic">"${sol.mensaje}"</p>` : ''}
-                        </div>
-                        ${estado === 'pendiente' ? `
-                            <div class="flex space-x-2">
-                                <button onclick="aprobarSolicitud('${sol.id}', '${sol.centro_nombre}', '${sol.nombre}', '${sol.email}')" class="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-2 rounded-lg transition">✓ Aprobar y Crear Centro</button>
-                                <button onclick="rechazarSolicitud('${sol.id}')" class="bg-red-600 hover:bg-red-700 text-white text-sm font-bold py-2 px-4 rounded-lg transition">✗ Rechazar</button>
-                            </div>
-                        ` : ''}
+            document.getElementById('content').innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="card">
+                        <div class="text-[10px] uppercase tracking-wider text-white/50 mb-1">Empresas</div>
+                        <div class="font-display text-3xl font-extrabold text-white">${empresas.length}</div>
+                        <div class="text-xs text-white/40 mt-1">${empresas.filter(e => e.estado === 'activa').length} activas</div>
                     </div>
-                `;
-            });
-            html += `</div>`;
-            contenedor.innerHTML = html;
+                    <div class="card">
+                        <div class="text-[10px] uppercase tracking-wider text-white/50 mb-1">Suscripciones activas</div>
+                        <div class="font-display text-3xl font-extrabold text-neon-green">${activas.length}</div>
+                        <div class="text-xs text-neon-gold mt-1">${porVencer.length} por vencer</div>
+                    </div>
+                    <div class="card">
+                        <div class="text-[10px] uppercase tracking-wider text-white/50 mb-1">MRR estimado</div>
+                        <div class="font-display text-3xl font-extrabold text-neon-gold">${fmtMoney(mrr)}</div>
+                        <div class="text-xs text-white/40 mt-1">Ingreso mensual recurrente</div>
+                    </div>
+                    <div class="card">
+                        <div class="text-[10px] uppercase tracking-wider text-white/50 mb-1">Licencias activas</div>
+                        <div class="font-display text-3xl font-extrabold text-white">${licActivas}</div>
+                        <div class="text-xs text-white/40 mt-1">de ${licencias.length} totales</div>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-4 mb-6">
+                    <div class="card">
+                        <h3 class="font-display text-base font-bold text-white mb-4">Estado de la operación</h3>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between items-center"><span class="text-white/60">Solicitudes demo pendientes</span><span class="badge badge-gold">${solicitudes.length}</span></div>
+                            <div class="flex justify-between items-center"><span class="text-white/60">Tickets abiertos</span><span class="badge ${ticketsAbiertos > 0 ? 'badge-red' : 'badge-green'}">${ticketsAbiertos}</span></div>
+                            <div class="flex justify-between items-center"><span class="text-white/60">Suscripciones vencidas</span><span class="badge ${suscripciones.filter(s => s.vence_en < hoy).length > 0 ? 'badge-red' : 'badge-gray'}">${suscripciones.filter(s => s.vence_en < hoy).length}</span></div>
+                            <div class="flex justify-between items-center"><span class="text-white/60">Planes disponibles</span><span class="badge badge-green">${planes.length}</span></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 class="font-display text-base font-bold text-white mb-4">Distribución por plan</h3>
+                        ${Object.keys(porPlan).length === 0 ? '<p class="text-white/40 text-sm">Sin suscripciones activas.</p>' : Object.entries(porPlan).map(([pid, count]) => `
+                            <div class="flex justify-between items-center py-2 border-b border-neon-border/30 last:border-0">
+                                <span class="text-sm text-white/80">${planName(pid)}</span><span class="badge badge-green">${count}</span>
+                            </div>`).join('')}
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="font-display text-base font-bold text-white mb-4">Últimas empresas registradas</h3>
+                    ${empresas.length === 0 ? '<p class="text-white/40 text-sm">Sin empresas.</p>' : `
+                        <table>
+                            <thead><tr><th>Nombre</th><th>Email</th><th>Estado</th><th>Alta</th></tr></thead>
+                            <tbody>${empresas.slice(0, 5).map(e => `
+                                <tr>
+                                    <td class="font-semibold text-white">${esc(e.nombre)}</td>
+                                    <td class="text-white/60">${esc(e.email || '—')}</td>
+                                    <td><span class="badge ${e.estado === 'activa' ? 'badge-green' : 'badge-gray'}">${esc(e.estado || 'activa')}</span></td>
+                                    <td class="text-white/50">${fmtDate(e.creado_en || e.fecha_alta)}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>`}
+                </div>
+            `;
         }
 
-        window.aprobarSolicitud = async (id, nombreCentro, nombreCliente, emailCliente) => {
-            if (!confirm(`¿Aprobar solicitud y crear el centro "${nombreCentro}"?`)) return;
-
-            const { data: centroId, error: errCentro } = await supabaseClient.rpc('crear_centro_cliente', { nombre_centro: nombreCentro });
-            if (errCentro) { alert('Error al crear centro: ' + errCentro.message); return; }
-
-            const { error: errSolicitud } = await supabaseClient
-                .from('solicitudes_demo')
-                .update({ estado: 'aprobada' })
-                .eq('id', id);
-
-            if (errSolicitud) { alert('Error al actualizar solicitud: ' + errSolicitud.message); return; }
-
-            // Mostramos el formulario de asignación de administrador
-            document.getElementById('formAsignarAdmin').classList.remove('hidden');
-            document.getElementById('centroIdAsignar').value = centroId;
-            document.getElementById('infoCentroCreado').textContent = `Centro "${nombreCentro}" creado (ID: ${centroId}). Asigna el administrador:`;
-            document.getElementById('emailAdmin').value = emailCliente;
-            document.getElementById('nombreAdmin').value = nombreCliente;
-            document.getElementById('formAsignarAdmin').scrollIntoView({ behavior: 'smooth' });
-
-            cargarSolicitudes();
-            cargarCentros();
-            cargarMetricasPropietario();
-        };
-
-        window.rechazarSolicitud = async (id) => {
-            if (!confirm('¿Rechazar esta solicitud?')) return;
-            const { error } = await supabaseClient
-                .from('solicitudes_demo')
-                .update({ estado: 'rechazada' })
-                .eq('id', id);
-            if (error) { alert('Error: ' + error.message); return; }
-            cargarSolicitudes();
-        };
-
-        // --- ASIGNAR ADMINISTRADOR ---
-        document.getElementById('btnCancelarAsignar').addEventListener('click', () => {
-            document.getElementById('formAsignarAdmin').classList.add('hidden');
-            document.getElementById('mensajeAsignar').classList.add('hidden');
-        });
-
-        document.getElementById('asignarAdminForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btnAsignar');
-            const msg = document.getElementById('mensajeAsignar');
-            const email = document.getElementById('emailAdmin').value;
-            const nombre = document.getElementById('nombreAdmin').value;
-            const centroId = document.getElementById('centroIdAsignar').value;
-
-            btn.textContent = 'Asignando...'; btn.disabled = true; msg.classList.add('hidden');
-
-            const { data: resultado, error } = await supabaseClient.rpc('asignar_admin_centro', {
-                p_email: email,
-                p_nombre: nombre,
-                p_centro_id: centroId
-            });
-
-            if (error) {
-                msg.textContent = 'Error: ' + error.message;
-                msg.className = 'text-center mt-4 text-sm text-red-500';
-            } else if (resultado && resultado.startsWith('OK')) {
-                msg.textContent = '¡Administrador asignado! El cliente ya puede entrar con su correo y contraseña.';
-                msg.className = 'text-center mt-4 text-sm text-green-400';
-                setTimeout(() => {
-                    document.getElementById('formAsignarAdmin').classList.add('hidden');
-                    msg.classList.add('hidden');
-                }, 3000);
+        // ============ CLIENTES ============
+        function renderClientes() {
+            document.getElementById('headerActions').innerHTML = `<button onclick="formEmpresa()" class="btn-primary">+ Nueva empresa</button>`;
+            document.getElementById('content').innerHTML = `
+                <div class="card">
+                    ${empresas.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay empresas registradas.</p>' : `
+                        <table>
+                            <thead><tr><th>Nombre</th><th>RUC</th><th>Contacto</th><th>Estado</th><th>Alta</th><th></th></tr></thead>
+                            <tbody>${empresas.map(e => `
+                                <tr>
+                                    <td class="font-semibold text-white">${esc(e.nombre)}</td>
+                                    <td class="text-white/60">${esc(e.ruc || '—')}</td>
+                                    <td class="text-white/60">${esc(e.email || e.contacto || '—')}</td>
+                                    <td><span class="badge ${e.estado === 'activa' ? 'badge-green' : 'badge-red'}">${esc(e.estado || 'activa')}</span></td>
+                                    <td class="text-white/50">${fmtDate(e.creado_en || e.fecha_alta)}</td>
+                                    <td class="text-right">
+                                        <button onclick="formEmpresa('${e.id}')" class="btn-outline">Editar</button>
+                                        <button onclick="toggleEmpresa('${e.id}','${e.estado}')" class="btn-outline">${e.estado === 'activa' ? 'Suspender' : 'Activar'}</button>
+                                    </td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>`}
+                </div>
+            `;
+        }
+        function formEmpresa(id = null) {
+            const e = id ? empresas.find(x => x.id === id) : null;
+            openModal(e ? 'Editar empresa' : 'Nueva empresa', `
+                <label>Nombre*</label><input id="f_nombre" value="${esc(e?.nombre || '')}">
+                <label>RUC</label><input id="f_ruc" value="${esc(e?.ruc || '')}">
+                <label>Contacto</label><input id="f_contacto" value="${esc(e?.contacto || '')}">
+                <label>Email</label><input id="f_email" type="email" value="${esc(e?.email || '')}">
+                <label>Teléfono</label><input id="f_telefono" value="${esc(e?.telefono || '')}">
+            `, `<button onclick="closeModal()" class="btn-outline">Cancelar</button><button onclick="saveEmpresa('${id || ''}')" class="btn-primary">Guardar</button>`);
+        }
+        async function saveEmpresa(id) {
+            const nombre = document.getElementById('f_nombre').value.trim();
+            if (!nombre) return toast('Nombre obligatorio', 'error');
+            const payload = {
+                nombre,
+                ruc: document.getElementById('f_ruc').value.trim() || null,
+                contacto: document.getElementById('f_contacto').value.trim() || null,
+                email: document.getElementById('f_email').value.trim() || null,
+                telefono: document.getElementById('f_telefono').value.trim() || null,
+                estado: 'activa'
+            };
+            let error;
+            if (id) {
+                ({ error } = await sb.from('empresas').update(payload).eq('id', id));
             } else {
-                msg.textContent = resultado || 'Error desconocido';
-                msg.className = 'text-center mt-4 text-sm text-yellow-400';
+                ({ error } = await sb.from('empresas').insert([payload]));
+            }
+            if (error) return toast('Error: ' + error.message, 'error');
+            closeModal();
+            toast('Empresa guardada', 'success');
+            await loadAll();
+            renderSection();
+        }
+        async function toggleEmpresa(id, estado) {
+            const nuevo = estado === 'activa' ? 'suspendida' : 'activa';
+            const { error } = await sb.from('empresas').update({ estado: nuevo }).eq('id', id);
+            if (error) return toast('Error: ' + error.message, 'error');
+            toast('Empresa ' + nuevo, 'success');
+            await loadAll();
+            renderSection();
+        }
+
+        // ============ SUSCRIPCIONES ============
+        function renderSuscripciones() {
+            document.getElementById('headerActions').innerHTML = `<button onclick="formSuscripcion()" class="btn-primary">+ Nueva suscripción</button>`;
+            document.getElementById('content').innerHTML = `
+                <div class="card">
+                    ${suscripciones.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay suscripciones.</p>' : `
+                        <table>
+                            <thead><tr><th>Empresa</th><th>Plan</th><th>Inicio</th><th>Vence</th><th>Monto</th><th>Estado</th><th></th></tr></thead>
+                            <tbody>${suscripciones.map(s => `
+                                <tr>
+                                    <td class="font-semibold text-white">${esc(empresaName(s.empresa_id))}</td>
+                                    <td>${esc(planName(s.plan_id))}</td>
+                                    <td class="text-white/60">${fmtDate(s.inicia_en)}</td>
+                                    <td class="text-white/60">${fmtDate(s.vence_en)}</td>
+                                    <td class="text-neon-gold font-bold">${fmtMoney(s.monto)}</td>
+                                    <td><span class="badge ${s.estado === 'activa' ? 'badge-green' : 'badge-red'}">${esc(s.estado || 'activa')}</span></td>
+                                    <td class="text-right">
+                                        <button onclick="renovarSuscripcion('${s.id}')" class="btn-outline">+1 mes</button>
+                                        <button onclick="cancelarSuscripcion('${s.id}')" class="btn-danger">Cancelar</button>
+                                    </td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>`}
+                </div>
+            `;
+        }
+        function formSuscripcion() {
+            const opts = empresas.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
+            const planOpts = planes.map(p => `<option value="${esc(p.id)}" data-monto="${p.precio_mensual || 0}">${esc(p.nombre)} - ${fmtMoney(p.precio_mensual)}</option>`).join('');
+            openModal('Nueva suscripción', `
+                <label>Empresa*</label><select id="s_empresa">${opts}</select>
+                <label>Plan*</label><select id="s_plan" onchange="document.getElementById('s_monto').value = this.selectedOptions[0].dataset.monto">${planOpts}</select>
+                <label>Monto mensual ($)</label><input id="s_monto" type="number" step="0.01" value="0">
+                <label>Fecha inicio</label><input id="s_inicio" type="date" value="${new Date().toISOString().split('T')[0]}">
+            `, `<button onclick="closeModal()" class="btn-outline">Cancelar</button><button onclick="saveSuscripcion()" class="btn-primary">Crear</button>`);
+        }
+        async function saveSuscripcion() {
+            const empresa_id = document.getElementById('s_empresa').value;
+            const plan_id = document.getElementById('s_plan').value;
+            const monto = parseFloat(document.getElementById('s_monto').value || 0);
+            const inicia_en = document.getElementById('s_inicio').value;
+            const vence_en = new Date(new Date(inicia_en).getTime() + 30 * 86400000).toISOString().split('T')[0];
+            const { error } = await sb.from('suscripciones').insert([{ empresa_id, plan_id, inicia_en, vence_en, estado: 'activa', monto, moneda: 'USD' }]);
+            if (error) return toast('Error: ' + error.message, 'error');
+            closeModal();
+            toast('Suscripción creada', 'success');
+            await loadAll();
+            renderSection();
+        }
+        async function renovarSuscripcion(id) {
+            const s = suscripciones.find(x => x.id === id);
+            if (!s) return;
+            const nuevaFecha = new Date(new Date(s.vence_en).getTime() + 30 * 86400000).toISOString().split('T')[0];
+            const { error } = await sb.from('suscripciones').update({ vence_en: nuevaFecha, estado: 'activa' }).eq('id', id);
+            if (error) return toast('Error: ' + error.message, 'error');
+            toast('Suscripción renovada hasta ' + fmtDate(nuevaFecha), 'success');
+            await loadAll();
+            renderSection();
+        }
+        async function cancelarSuscripcion(id) {
+            if (!confirm('¿Cancelar esta suscripción?')) return;
+            const { error } = await sb.from('suscripciones').update({ estado: 'cancelada' }).eq('id', id);
+            if (error) return toast('Error: ' + error.message, 'error');
+            toast('Suscripción cancelada', 'success');
+            await loadAll();
+            renderSection();
+        }
+
+        // ============ LICENCIAS ============
+        function renderLicencias() {
+            document.getElementById('headerActions').innerHTML = `<button onclick="formLicencia()" class="btn-primary">+ Generar licencia</button>`;
+            document.getElementById('content').innerHTML = `
+                <div class="card">
+                    ${licencias.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay licencias.</p>' : `
+                        <table>
+                            <thead><tr><th>Código</th><th>Empresa</th><th>Centros</th><th>Estado</th><th>Creada</th><th></th></tr></thead>
+                            <tbody>${licencias.map(l => `
+                                <tr>
+                                    <td class="font-mono font-bold text-neon-green">${esc(l.codigo)}</td>
+                                    <td>${esc(empresaName(l.empresa_id))}</td>
+                                    <td>${l.centros_permitidos || 1}</td>
+                                    <td><span class="badge ${l.activa ? 'badge-green' : 'badge-gray'}">${l.activa ? 'Activa' : 'Inactiva'}</span></td>
+                                    <td class="text-white/50">${fmtDate(l.creado_en)}</td>
+                                    <td class="text-right">
+                                        <button onclick="copiar('${esc(l.codigo)}')" class="btn-outline">Copiar</button>
+                                        <button onclick="toggleLicencia('${l.id}', ${l.activa})" class="btn-outline">${l.activa ? 'Desactivar' : 'Activar'}</button>
+                                    </td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>`}
+                </div>
+            `;
+        }
+        function formLicencia() {
+            const opts = empresas.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
+            openModal('Nueva licencia', `
+                <label>Empresa*</label><select id="l_empresa">${opts}</select>
+                <label>Centros permitidos</label><input id="l_centros" type="number" value="1" min="1">
+                <label>Expira en (opcional)</label><input id="l_expira" type="date">
+            `, `<button onclick="closeModal()" class="btn-outline">Cancelar</button><button onclick="saveLicencia()" class="btn-primary">Generar</button>`);
+        }
+        async function saveLicencia() {
+            const empresa_id = document.getElementById('l_empresa').value;
+            const centros = parseInt(document.getElementById('l_centros').value || 1);
+            const expira = document.getElementById('l_expira').value || null;
+            const payload = { empresa_id, codigo: genCode(), centros_permitidos: centros, activa: true };
+            if (expira) payload.expira_en = expira;
+            const { error } = await sb.from('licencias').insert([payload]);
+            if (error) return toast('Error: ' + error.message, 'error');
+            closeModal();
+            toast('Licencia generada', 'success');
+            await loadAll();
+            renderSection();
+        }
+        async function toggleLicencia(id, activa) {
+            const { error } = await sb.from('licencias').update({ activa: !activa }).eq('id', id);
+            if (error) return toast('Error: ' + error.message, 'error');
+            await loadAll();
+            renderSection();
+        }
+        function copiar(texto) { navigator.clipboard.writeText(texto).then(() => toast('Copiado: ' + texto, 'success')); }
+
+        // ============ PAGOS ============
+        function renderPagos() {
+            document.getElementById('headerActions').innerHTML = `<button onclick="formPago()" class="btn-primary">+ Registrar pago</button>`;
+            document.getElementById('content').innerHTML = `
+                <div class="card">
+                    ${pagos.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay pagos registrados.</p>' : `
+                        <table>
+                            <thead><tr><th>Fecha</th><th>Empresa</th><th>Monto</th><th>Método</th><th>Estado</th><th>Referencia</th></tr></thead>
+                            <tbody>${pagos.map(p => {
+                                const sus = suscripciones.find(s => s.id === p.suscripcion_id);
+                                return `<tr>
+                                    <td class="text-white/50">${fmtDate(p.fecha)}</td>
+                                    <td>${esc(sus ? empresaName(sus.empresa_id) : '—')}</td>
+                                    <td class="text-neon-gold font-bold">${fmtMoney(p.monto)}</td>
+                                    <td class="text-white/60">${esc(p.metodo || '—')}</td>
+                                    <td><span class="badge ${p.estado === 'pagado' ? 'badge-green' : p.estado === 'rechazado' ? 'badge-red' : 'badge-gold'}">${esc(p.estado)}</span></td>
+                                    <td class="text-white/50">${esc(p.referencia || '—')}</td>
+                                </tr>`;
+                            }).join('')}
+                            </tbody>
+                        </table>`}
+                </div>
+            `;
+        }
+        function formPago() {
+            const opts = suscripciones.map(s => `<option value="${s.id}">${esc(empresaName(s.empresa_id))} - ${fmtMoney(s.monto)}</option>`).join('');
+            openModal('Registrar pago', `
+                <label>Suscripción*</label><select id="p_sus">${opts || '<option value="">(sin suscripciones)</option>'}</select>
+                <label>Monto ($)</label><input id="p_monto" type="number" step="0.01" value="0">
+                <label>Método</label>
+                <select id="p_metodo"><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option><option value="paypal">PayPal</option><option value="stripe">Stripe</option></select>
+                <label>Referencia</label><input id="p_ref" placeholder="Ej: TXN-12345">
+                <label>Estado</label>
+                <select id="p_estado"><option value="pendiente">Pendiente</option><option value="pagado">Pagado</option><option value="rechazado">Rechazado</option></select>
+            `, `<button onclick="closeModal()" class="btn-outline">Cancelar</button><button onclick="savePago()" class="btn-primary">Registrar</button>`);
+        }
+        async function savePago() {
+            const suscripcion_id = document.getElementById('p_sus').value;
+            if (!suscripcion_id) return toast('No hay suscripción', 'error');
+            const payload = {
+                suscripcion_id,
+                monto: parseFloat(document.getElementById('p_monto').value || 0),
+                moneda: 'USD',
+                metodo: document.getElementById('p_metodo').value,
+                estado: document.getElementById('p_estado').value,
+                referencia: document.getElementById('p_ref').value.trim() || null
+            };
+            const { error } = await sb.from('pagos').insert([payload]);
+            if (error) return toast('Error: ' + error.message, 'error');
+            closeModal();
+            toast('Pago registrado', 'success');
+            await loadAll();
+            renderSection();
+        }
+
+        // ============ MÓDULOS ============
+        const MODULOS_ALL = ['compras','caja','precios','respaldo','agricultores','cupos','retenciones','liquidaciones','reportes','alertas','sucursales','trazabilidad','balanza','soporte_preferencial'];
+        function renderModulos() {
+            if (empresas.length === 0) { document.getElementById('content').innerHTML = '<div class="card"><p class="text-white/40 text-sm text-center py-8">No hay empresas.</p></div>'; return; }
+            document.getElementById('content').innerHTML = `
+                <div class="card overflow-x-auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="sticky left-0 bg-neon-panel">Empresa</th>
+                                ${MODULOS_ALL.map(m => `<th class="text-center text-[9px]">${m}</th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody>${empresas.map(e => `
+                            <tr>
+                                <td class="font-semibold text-white sticky left-0 bg-neon-panel">${esc(e.nombre)}</td>
+                                ${MODULOS_ALL.map(m => {
+                                    const activo = modulos.find(x => x.empresa_id === e.id && x.modulo === m)?.activo === true;
+                                    return `<td class="text-center"><input type="checkbox" ${activo ? 'checked' : ''} onchange="toggleModulo('${e.id}','${m}',this.checked)" class="w-4 h-4 cursor-pointer"></td>`;
+                                }).join('')}
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+        async function toggleModulo(empresa_id, modulo, activo) {
+            const { error } = await sb.from('modulos_empresa').upsert([{ empresa_id, modulo, activo }], { onConflict: 'empresa_id,modulo' });
+            if (error) return toast('Error: ' + error.message, 'error');
+            await loadAll();
+        }
+
+        // ============ SOLICITUDES ============
+        function renderSolicitudes() {
+            document.getElementById('content').innerHTML = `
+                <div class="card">
+                    ${solicitudes.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay solicitudes.</p>' : `
+                        <table>
+                            <thead><tr><th>Nombre</th><th>Centro</th><th>Email</th><th>Teléfono</th><th>Fecha</th><th></th></tr></thead>
+                            <tbody>${solicitudes.map(s => `
+                                <tr>
+                                    <td class="font-semibold text-white">${esc(s.nombre)}</td>
+                                    <td>${esc(s.centro_nombre)}</td>
+                                    <td class="text-white/60">${esc(s.email)}</td>
+                                    <td class="text-white/60">${esc(s.telefono || '—')}</td>
+                                    <td class="text-white/50">${fmtDate(s.creado_en)}</td>
+                                    <td class="text-right">
+                                        <button onclick="convertirSolicitud('${s.id}')" class="btn-primary text-xs">Convertir en cliente</button>
+                                        <button onclick="eliminarSolicitud('${s.id}')" class="btn-danger">Eliminar</button>
+                                    </td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>`}
+                </div>
+            `;
+        }
+        async function convertirSolicitud(id) {
+            const s = solicitudes.find(x => x.id === id);
+            if (!s) return;
+            if (!confirm(`¿Convertir "${s.nombre}" en empresa cliente? Se creará empresa, licencia y suscripción al Plan Básico.`)) return;
+
+            // 1) Crear empresa
+            const { data: emp, error: errEmp } = await sb.from('empresas').insert([{
+                nombre: s.centro_nombre || s.nombre,
+                contacto: s.nombre,
+                email: s.email,
+                telefono: s.telefono,
+                estado: 'activa'
+            }]).select().single();
+            if (errEmp) return toast('Error empresa: ' + errEmp.message, 'error');
+
+            // 2) Crear licencia
+            const { error: errLic } = await sb.from('licencias').insert([{
+                empresa_id: emp.id,
+                codigo: genCode(),
+                centros_permitidos: 1,
+                activa: true
+            }]);
+            if (errLic) return toast('Error licencia: ' + errLic.message, 'error');
+
+            // 3) Crear suscripción al Plan Básico (si existe)
+            const planBasico = planes.find(p => p.nombre.toLowerCase().includes('básico') || p.nombre.toLowerCase().includes('basico'));
+            if (planBasico) {
+                const hoy = new Date();
+                const vence = new Date(hoy.getTime() + 30 * 86400000);
+                await sb.from('suscripciones').insert([{
+                    empresa_id: emp.id,
+                    plan_id: String(planBasico.id),
+                    inicia_en: hoy.toISOString().split('T')[0],
+                    vence_en: vence.toISOString().split('T')[0],
+                    estado: 'activa',
+                    monto: planBasico.precio_mensual || 0,
+                    moneda: 'USD'
+                }]);
             }
 
-            btn.textContent = 'Asignar Administrador'; btn.disabled = false;
-        });
+            // 4) Eliminar solicitud
+            await sb.from('solicitudes_demo').delete().eq('id', id);
 
-        async function cargarCentros() {
-            const contenedor = document.getElementById('contenedorCentros');
-            const { data: centros, error } = await supabaseClient
-                .from('centros')
-                .select('*')
-                .order('creado_en', { ascending: false });
-
-            if (error) { contenedor.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`; return; }
-            if (centros.length === 0) { contenedor.innerHTML = `<p class="text-gray-400 text-center">No hay centros registrados.</p>`; return; }
-
-            let html = `<table class="min-w-full divide-y divide-gray-700"><thead><tr>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Nombre del Centro</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">ID</th>
-            </tr></thead><tbody class="divide-y divide-gray-700">`;
-
-            centros.forEach(c => {
-                html += `<tr class="hover:bg-gray-750 transition">
-                    <td class="px-4 py-3 whitespace-nowrap text-sm">${c.nombre}</td>
-                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${c.id}</td>
-                </tr>`;
-            });
-            html += `</tbody></table>`;
-            contenedor.innerHTML = html;
+            toast('Cliente creado con éxito', 'success');
+            await loadAll();
+            renderSection();
+        }
+        async function eliminarSolicitud(id) {
+            if (!confirm('¿Eliminar solicitud?')) return;
+            await sb.from('solicitudes_demo').delete().eq('id', id);
+            toast('Solicitud eliminada', 'success');
+            await loadAll();
+            renderSection();
         }
 
-        document.getElementById('btnLogout').addEventListener('click', async () => {
-            await supabaseClient.auth.signOut();
-            window.location.href = 'index.html';
-        });
+        // ============ TICKETS ============
+        function renderTickets() {
+            document.getElementById('headerActions').innerHTML = `<button onclick="formTicket()" class="btn-primary">+ Nuevo ticket</button>`;
+            document.getElementById('content').innerHTML = `
+                <div class="card">
+                    ${tickets.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay tickets.</p>' : `
+                        <table>
+                            <thead><tr><th>Empresa</th><th>Asunto</th><th>Prioridad</th><th>Estado</th><th>Fecha</th><th></th></tr></thead>
+                            <tbody>${tickets.map(t => `
+                                <tr>
+                                    <td class="font-semibold text-white">${esc(empresaName(t.empresa_id))}</td>
+                                    <td>${esc(t.asunto)}</td>
+                                    <td><span class="badge ${t.prioridad === 'alta' ? 'badge-red' : t.prioridad === 'media' ? 'badge-gold' : 'badge-gray'}">${esc(t.prioridad || 'media')}</span></td>
+                                    <td><span class="badge ${t.estado === 'cerrado' ? 'badge-gray' : t.estado === 'en_progreso' ? 'badge-gold' : 'badge-red'}">${esc(t.estado || 'abierto')}</span></td>
+                                    <td class="text-white/50">${fmtDate(t.creado_en)}</td>
+                                    <td class="text-right">
+                                        <select onchange="cambiarEstadoTicket('${t.id}', this.value)" class="w-auto inline-block text-xs">
+                                            <option value="abierto" ${t.estado === 'abierto' ? 'selected' : ''}>Abierto</option>
+                                            <option value="en_progreso" ${t.estado === 'en_progreso' ? 'selected' : ''}>En progreso</option>
+                                            <option value="cerrado" ${t.estado === 'cerrado' ? 'selected' : ''}>Cerrado</option>
+                                        </select>
+                                    </td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>`}
+                </div>
+            `;
+        }
+        function formTicket() {
+            const opts = empresas.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
+            openModal('Nuevo ticket', `
+                <label>Empresa*</label><select id="t_empresa">${opts}</select>
+                <label>Asunto</label><input id="t_asunto">
+                <label>Descripción</label><textarea id="t_desc" rows="3"></textarea>
+                <label>Prioridad</label>
+                <select id="t_prio"><option value="baja">Baja</option><option value="media" selected>Media</option><option value="alta">Alta</option></select>
+            `, `<button onclick="closeModal()" class="btn-outline">Cancelar</button><button onclick="saveTicket()" class="btn-primary">Crear</button>`);
+        }
+        async function saveTicket() {
+            const payload = {
+                empresa_id: document.getElementById('t_empresa').value,
+                asunto: document.getElementById('t_asunto').value.trim(),
+                descripcion: document.getElementById('t_desc').value.trim(),
+                prioridad: document.getElementById('t_prio').value,
+                estado: 'abierto'
+            };
+            const { error } = await sb.from('tickets').insert([payload]);
+            if (error) return toast('Error: ' + error.message, 'error');
+            closeModal();
+            toast('Ticket creado', 'success');
+            await loadAll();
+            renderSection();
+        }
+        async function cambiarEstadoTicket(id, estado) {
+            const { error } = await sb.from('tickets').update({ estado }).eq('id', id);
+            if (error) return toast('Error: ' + error.message, 'error');
+            toast('Estado actualizado', 'success');
+            await loadAll();
+        }
 
-        verificarPropietario();
+        // ============ MODAL ============
+        function openModal(title, bodyHtml, footerHtml) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = bodyHtml;
+            document.getElementById('modalFooter').innerHTML = footerHtml || '';
+            document.getElementById('modal').classList.remove('hidden');
+        }
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        // ============ INIT ============
+        async function init() {
+            const ok = await checkAuth();
+            if (!ok) return;
+            await loadAll();
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('app').classList.remove('hidden');
+            showSection('dashboard');
+        }
+        init();
     </script>
 </body>
 </html>
