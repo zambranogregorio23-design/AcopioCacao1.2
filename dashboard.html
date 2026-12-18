@@ -727,7 +727,7 @@ async function cargarConfigGlobal() {
 
       const { data: perfil, error: errPerfil } = await supabaseClient
         .from('perfiles')
-        .select('centro_id, rol')
+       .select('centro_id, rol, empresa_id')
         .eq('id', user.id)
         .single();
 
