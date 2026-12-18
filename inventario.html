@@ -1,1 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inventario y Kardex — AcopioCacao</title>
+  <style>
+    :root {
+      --bg: #f4f6f3;
+      --card: #ffffff;
+      --ink: #17211b;
+      --muted: #5a695f;
+      --accent: #2d6a4f;
+      --warn-bg: #fff3cd;
+      --warn-border: #e0b84c;
+      --line: #dce3de;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 16px;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+      background: var(--card); padding: 14px 18px; border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .nav-links a {
+      margin-left: 10px; color: var(--accent); text-decoration: none; font-weight: 600;
+    }
+    .card {
+      background: var(--card); padding: 16px; border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+    input, select, button {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 0.95rem;
+    }
+    button {
+      background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600;
+    }
+    button.secondary { background: #e8efea; color: var(--ink); }
+    .alerta {
+      padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+      background: var(--warn-bg); border: 1px solid var(--warn-border);
+    }
+    .ok {
+      padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+      background: #e9f7ef; color: #1b5e3a;
+    }
+    .err {
+      padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+      background: #fdecea; color: #8a1c13;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    tr.fila-alerta { background: var(--warn-bg); }
+    tr.seleccionada { outline: 2px solid var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Inventario, Alertas y Kardex</h1>
+        <small id="estado-sesion" style="color: var(--muted);">Verificando sesión...</small>
+      </div>
+      <nav class="nav-links">
+        <a href="./dashboard.html">Panel</a>
+        <a href="./index.html">Inicio</a>
+      </nav>
+    </header>
 
+    <section class="card" id="modulo-inventario">
+      <div class="toolbar">
+        <label>
+          Centro de acopio (UUID)
+          <input id="centro-id" type="text" placeholder="Pega el UUID del centro" style="min-width: 280px;" />
+        </label>
+        <label>
+          Cultivo
+          <select id="filtro-cultivo">
+            <option value="">Todos</option>
+            <option value="cacao">Cacao</option>
+            <option value="pimienta">Pimienta</option>
+            <option value="maracuya">Maracuyá</option>
+          </select>
+        </label>
+        <button id="btn-cargar" type="button">Cargar lotes</button>
+        <button id="btn-limpiar-cache" class="secondary" type="button">Guardar centro</button>
+      </div>
+
+      <div id="mensaje-estado"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Lote</th>
+              <th>Cultivo</th>
+              <th>Variedad</th>
+              <th>Stock</th>
+              <th>Mínimo</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-lotes">
+            <tr><td colspan="6">Sin datos cargados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2 style="margin-top:0; font-size:1.05rem;">Kardex del lote: <span id="lote-activo">-</span></h2>
+        <ul id="lista-kardex">
+          <li>Selecciona un lote en la tabla para ver sus movimientos.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-top:0; font-size:1.05rem;">Registrar entrada de lote (RPC)</h2>
+        <form id="form-entrada" class="grid-2" style="gap:10px;">
+          <label>Empresa ID (UUID) <input name="empresa_id" required /></label>
+          <label>Agricultor ID (UUID, opcional) <input name="agricultor_id" /></label>
+          <label>Código lote <input name="codigo_lote" required placeholder="CAC-2026-001" /></label>
+          <label>Cultivo
+            <select name="cultivo">
+              <option value="cacao">cacao</option>
+              <option value="pimienta">pimienta</option>
+              <option value="maracuya">maracuya</option>
+            </select>
+          </label>
+          <label>Variedad <input name="variedad" placeholder="CCN-51" /></label>
+          <label>Unidad <input name="unidad" value="kg" /></label>
+          <label>Cantidad <input name="cantidad" type="number" step="0.001" min="0.001" required /></label>
+          <label>Costo unitario <input name="costo_unitario" type="number" step="0.0001" min="0" value="0" /></label>
+          <label>Humedad % <input name="humedad_pct" type="number" step="0.01" /></label>
+          <label>Stock mínimo <input name="stock_minimo" type="number" step="0.001" min="0" value="0" /></label>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit">Guardar entrada</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'TU_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'TU_SUPABASE_ANON_KEY';
+
+    const estadoSesionEl = document.getElementById('estado-sesion');
+    const mensajeEl = document.getElementById('mensaje-estado');
+    const centroInput = document.getElementById('centro-id');
+    const cultivoSelect = document.getElementById('filtro-cultivo');
+    const tablaLotesEl = document.getElementById('tabla-lotes');
+    const listaKardexEl = document.getElementById('lista-kardex');
+    const loteActivoEl = document.getElementById('lote-activo');
+
+    function mostrarMensaje(tipo, texto) {
+      mensajeEl.innerHTML = `<div class="${tipo}">${texto}</div>`;
+    }
+
+    if (SUPABASE_URL.startsWith('TU_') || SUPABASE_ANON_KEY.startsWith('TU_')) {
+      mostrarMensaje('err', 'Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY dentro de inventario.html.');
+      estadoSesionEl.textContent = 'Sin configurar';
+    } else {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const savedCentro = localStorage.getItem('acopiocacao_centro_id') || '';
+      if (savedCentro) centroInput.value = savedCentro;
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        estadoSesionEl.textContent = `Sesión activa: ${session.user.email || session.user.id}`;
+        const formEntrada = document.getElementById('form-entrada');
+        if (!formEntrada.elements.empresa_id.value && session.user.user_metadata?.empresa_id) {
+          formEntrada.elements.empresa_id.value = session.user.user_metadata.empresa_id;
+        }
+      } else {
+        estadoSesionEl.textContent = 'Sin sesión activa (RLS puede bloquear lecturas)';
+      }
+
+      async function cargarLotes() {
+        const centroId = centroInput.value.trim();
+        if (!centroId) {
+          mostrarMensaje('err', 'Ingresa el UUID del centro de acopio para cargar los lotes.');
+          return;
+        }
+
+        let query = supabase
+          .from('v_lotes_alertas')
+          .select('*')
+          .eq('centro_id', centroId)
+          .order('alerta_stock_bajo', { ascending: false });
+
+        if (cultivoSelect.value) {
+          query = query.eq('cultivo', cultivoSelect.value);
+        }
+
+        const { data, error } = await query;
+        if (error) {
+          mostrarMensaje('err', `Error al cargar lotes: ${error.message}`);
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          mostrarMensaje('ok', 'Conexión correcta: no hay lotes registrados en este centro todavía.');
+          tablaLotesEl.innerHTML = '<tr><td colspan="6">Sin lotes registrados.</td></tr>';
+          return;
+        }
+
+        const alertas = data.filter(l => l.alerta_stock_bajo);
+        if (alertas.length > 0) {
+          mostrarMensaje('alerta', `⚠️ ${alertas.length} lote(s) en o bajo stock mínimo: ${alertas.map(a => a.codigo_lote).join(', ')}`);
+        } else {
+          mostrarMensaje('ok', `✅ ${data.length} lote(s) cargados sin alertas de stock mínimo.`);
+        }
+
+        tablaLotesEl.innerHTML = data.map(l => `
+          <tr data-lote="${l.id}" data-codigo="${l.codigo_lote}" class="${l.alerta_stock_bajo ? 'fila-alerta' : ''}" style="cursor:pointer;">
+            <td>${l.codigo_lote}</td>
+            <td>${l.cultivo}</td>
+            <td>${l.variedad || '-'}</td>
+            <td>${l.stock_actual} ${l.unidad}</td>
+            <td>${l.stock_minimo} ${l.unidad}</td>
+            <td>${l.estado}</td>
+          </tr>
+        `).join('');
+
+        tablaLotesEl.querySelectorAll('tr[data-lote]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            tablaLotesEl.querySelectorAll('tr').forEach(r => r.classList.remove('seleccionada'));
+            tr.classList.add('seleccionada');
+            cargarKardex(tr.dataset.lote, tr.dataset.codigo);
+          });
+        });
+      }
+
+      async function cargarKardex(loteId, codigoLote) {
+        loteActivoEl.textContent = codigoLote || loteId;
+        const { data, error } = await supabase
+          .from('movimientos_inventario')
+          .select('created_at, tipo_movimiento, cantidad, stock_anterior, stock_posterior, motivo')
+          .eq('lote_id', loteId)
+          .order('created_at', { ascending: false })
+          .limit(30);
+
+        if (error) {
+          listaKardexEl.innerHTML = `<li class="err">Error al leer Kardex: ${error.message}</li>`;
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          listaKardexEl.innerHTML = '<li>Sin movimientos registrados para este lote.</li>';
+          return;
+        }
+
+        listaKardexEl.innerHTML = data.map(m =>
+          `<li>${new Date(m.created_at).toLocaleString()} — <strong>${m.tipo_movimiento}</strong>: ${m.cantidad} (${m.stock_anterior} → ${m.stock_posterior})${m.motivo ? ` — ${m.motivo}` : ''}</li>`
+        ).join('');
+      }
+
+      document.getElementById('btn-guardar-cache')?.addEventListener('click', () => {
+        localStorage.setItem('acopiocacao_centro_id', centroInput.value.trim());
+        mostrarMensaje('ok', 'Centro guardado en este navegador.');
+      });
+      document.getElementById('btn-limpiar-cache').addEventListener('click', () => {
+        localStorage.setItem('acopiocacao_centro_id', centroInput.value.trim());
+        mostrarMensaje('ok', 'Centro guardado en este navegador.');
+      });
+      document.getElementById('btn-cargar').addEventListener('click', cargarLotes);
+      cultivoSelect.addEventListener('change', cargarLotes);
+
+      document.getElementById('form-entrada').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.target.elements;
+        const centroId = centroInput.value.trim();
+        if (!centroId) {
+          mostrarMensaje('err', 'Primero indica el UUID del centro de acopio arriba.');
+          return;
+        }
+
+        const { data: userData } = await supabase.auth.getUser();
+        const { error } = await supabase.rpc('registrar_entrada_lote', {
+          p_empresa_id: f.empresa_id.value.trim(),
+          p_centro_id: centroId,
+          p_agricultor_id: f.agricultor_id.value.trim() || null,
+          p_codigo_lote: f.codigo_lote.value.trim(),
+          p_cultivo: f.cultivo.value,
+          p_variedad: f.variedad.value.trim() || null,
+          p_unidad: f.unidad.value.trim() || 'kg',
+          p_cantidad: Number(f.cantidad.value),
+          p_costo_unitario: Number(f.costo_unitario.value || 0),
+          p_humedad_pct: f.humedad_pct.value ? Number(f.humedad_pct.value) : null,
+          p_stock_minimo: Number(f.stock_minimo.value || 0),
+          p_creado_por: userData?.user?.id || null
+        });
+
+        if (error) {
+          mostrarMensaje('err', `Error al registrar entrada: ${error.message}`);
+          return;
+        }
+
+        mostrarMensaje('ok', 'Entrada de lote registrada correctamente.');
+        f.codigo_lote.value = '';
+        f.cantidad.value = '';
+        await cargarLotes();
+      });
+
+      if (centroInput.value.trim()) {
+        await cargarLotes();
+      }
+    }
+  </script>
+</body>
+</html>
