@@ -713,7 +713,12 @@ function _aplicarConfig(cfg) {
   cupoAnualHa         = parseFloat(cfg.cupo_anual_ha ?? 1300);
   precioBaseCacao     = parseFloat(cfg.precio_base || 100);
   precioBaseCafe      = parseFloat(cfg.precio_base_cafe || 0); 
-} 
+  precioBasePimienta   = parseFloat(cfg.precio_base_pimienta || 0);   
+  precioMaracuyaKg     = parseFloat(cfg.precio_maracuya_kg || 0);     
+  descuentoHumedadModo = cfg.descuento_humedad || 'peso';             
+  nombreTicket         = cfg.nombre_ticket || 'Centro de acopio';                                                                        
+
+}
   /* ===== FASE 4: Validación de licencia ===== */
 const LIC_CACHE_PREFIX = 'licencia_cache_';
 const WA_SOPORTE = '593958740062';
@@ -779,11 +784,6 @@ function mostrarBannerLicencia(texto) {
   document.body.insertBefore(div, document.body.firstChild);
 }
 /* ===== Fin Fase 4 ===== */
-    precioBasePimienta  = parseFloat(cfg.precio_base_pimienta || 0);
-  precioMaracuyakg    = parseFloat(cfg.precio_maracuya_kg || 0);
-  descuentoHumedadModo = cfg.descuento_humedad || 'peso';
-  nombreTicket        = cfg.nombre_ticket || 'Centro de acopio';
-}
 
 async function cargarConfigGlobal() {
   const online = navigator.onLine !== false;
