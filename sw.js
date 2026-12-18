@@ -55,10 +55,10 @@ self.addEventListener('install', (event) => {
     await Promise.all(
       CDN_ASSETS.map(async (url) => {
         try {
-          const res = await fetch(url, { mode: 'cors' });
-          if (res && res.ok) {
-            await cdnCache.put(url, res);
-          }
+          const res = await fetch(url, { mode: 'no-cors' });
+if (res) {
+  await cdnCache.put(url, res);
+}
         } catch (e) {
           console.warn('[SW] no se pudo precachear CDN:', url);
         }
