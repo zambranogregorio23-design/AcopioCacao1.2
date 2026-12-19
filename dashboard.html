@@ -37,37 +37,56 @@
 #licenciaEmpresa{color:#94a3b8!important;font-size:13px!important}
 .banner-licencia{background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:8px 16px;font-size:13px;font-weight:600;text-align:center}
     </style>
-    @media print {
-  /* Oculta absolutamente todo */
-  body * {
-    visibility: hidden;
+@media print {
+  /* Quita márgenes por defecto de la hoja de impresión */
+  @page {
+    margin: 6mm;
   }
 
-  /* Muestra solo el contenedor del ticket (cambia #ticketBox por el id real de tu ticket) */
-  #cardTicket,
-  #cardTicket * {
-    visibility: visible;
+  /* Oculta todo sin dejar huecos ni páginas extra */
+  body > *:not(#cardTicket) {
+    display: none !important;
   }
 
-  /* Lo coloca arriba a la izquierda, ocupando solo el ancho de impresión */
+  /* Asegura que los contenedores padres no bloqueen ni corten la impresión */
+  html, body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  /* Muestra solo #cardTicket en flujo normal (no fixed) para que no se parta */
   #cardTicket {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 8px;
-    border: none;
-    box-shadow: none;
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
-  /* Oculta botones dentro del ticket (Imprimir, Guardar, Cerrar) */
+  /* Evita que el texto monospace haga scroll horizontal o se corte */
+  #cardTicket .ticket {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow: visible !important;
+    border: none !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+  }
+
+  /* Oculta botones y mensajes de estado dentro del ticket */
   #cardTicket button,
-  .no-print {
+  #cardTicket .no-print,
+  #mensajeCompra {
     display: none !important;
   }
 }
-
+    
 </head>
 <body class="min-h-screen pb-10">
 
