@@ -38,52 +38,60 @@
 .banner-licencia{background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:8px 16px;font-size:13px;font-weight:600;text-align:center}
     
 @media print {
-  /* Quita márgenes por defecto de la hoja de impresión */
   @page {
-    margin: 6mm;
+    margin: 5mm;
   }
 
-  /* Oculta todo sin dejar huecos ni páginas extra */
-  body > *:not(#cardTicket) {
-    display: none !important;
-  }
-
-  /* Asegura que los contenedores padres no bloqueen ni corten la impresión */
   html, body {
     height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
     background: #ffffff !important;
   }
 
-  /* Muestra solo #cardTicket en flujo normal (no fixed) para que no se parta */
+  /* Oculta todo visualmente sin colapsar el árbol que contiene a #cardTicket */
+  body * {
+    visibility: hidden !important;
+  }
+
+  /* Muestra solo el ticket y su contenido */
+  #cardTicket,
+  #cardTicket * {
+    visibility: visible !important;
+  }
+
+  /* Evita que se parta en varias páginas y lo acomoda limpio */
   #cardTicket {
     display: block !important;
     position: static !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 4px !important;
     border: none !important;
     box-shadow: none !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
-  /* Evita que el texto monospace haga scroll horizontal o se corte */
   #cardTicket .ticket {
     white-space: pre-wrap !important;
     word-break: break-word !important;
     overflow: visible !important;
     border: none !important;
     padding: 0 !important;
+    margin: 0 !important;
     font-size: 11px !important;
+    line-height: 1.35 !important;
   }
 
-  /* Oculta botones y mensajes de estado dentro del ticket */
+  /* Oculta botones y mensajes de estado al imprimir */
   #cardTicket button,
   #cardTicket .no-print,
-  #mensajeCompra {
+  #mensajeCompra,
+  #mensajeCompra * {
     display: none !important;
+    visibility: hidden !important;
   }
 }
    </style>  
