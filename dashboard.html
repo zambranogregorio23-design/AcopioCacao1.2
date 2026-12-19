@@ -56,14 +56,49 @@
   margin: 0 auto !important;
 }
 .ticket-logo {
-  display: block;
   max-height: 54px;
   max-width: 170px;
   width: auto;
   height: auto;
   margin: 0 auto 6px auto;
   object-fit: contain;
-}    
+}
+.ticket-logo:not(.hidden) {
+  display: block;
+}
+#qrWrapTicket {
+  display: block;
+  width: 35ch;
+  text-align: center;
+  margin: 10px auto 6px auto;
+}
+#qrContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+#qrContainer canvas {
+  display: none;
+}
+#qrContainer img {
+  display: block;
+  margin: 0 auto;
+}
+@media print {
+  @page { margin: 5mm; }
+  html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #ffffff !important; }
+  header, #syncBar, nav, #licenciaOverlay, #bannerLicencia, #modalAgricultor, #seccionControl, #seccionAgricultores, #seccionFacturas, #seccionCaja, #seccionAlertas, #seccionAsistente, #seccionAjustes, #seccionComprar > :not(#cardTicket), #cardTicket button, #cardTicket .no-print, #mensajeCompra { display: none !important; }
+  #seccionComprar, #seccionComprar > div, body > div { display: block !important; visibility: visible !important; overflow: visible !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
+  #cardTicket { display: block !important; visibility: visible !important; position: static !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 4px !important; border: none !important; box-shadow: none !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+  #cardTicket * { visibility: visible !important; }
+  #cardTicket .ticket-logo:not(.hidden) { display: block !important; }
+  #cardTicket #qrWrapTicket { display: block !important; margin: 10px 0 6px 0 !important; text-align: center !important; }
+  #cardTicket #qrContainer { display: block !important; text-align: center !important; }
+  #cardTicket #qrContainer canvas { display: none !important; }
+  #cardTicket #qrContainer img { display: block !important; margin: 0 auto !important; width: 150px !important; height: 150px !important; }
+  #cardTicket .ticket { white-space: pre-wrap !important; word-break: break-word !important; overflow: visible !important; border: none !important; padding: 0 !important; margin: 0 !important; font-size: 11px !important; line-height: 1.35 !important; }
+}   
 @media print {
   @page {
     margin: 5mm;
@@ -1818,15 +1853,23 @@ qrContainer.innerHTML = '';
 const textoQrFactura = ticketTexto.trim().slice(0, 1100);
 const qrContainer = document.getElementById('qrContainer');
 qrContainer.innerHTML = '';
-const textoQrFactura = ticketTexto.trim().slice(0, 1100);
-new QRCode(qrContainer, {
-  text: textoQrFactura,
-  width: 160,
-  height: 160,
-  correctLevel: QRCode.CorrectLevel.M
-});
-
-            document.getElementById('cardTicket').scrollIntoView({ behavior: 'smooth' });
+const textoQrCompacto = ticketTexto
+  .replace(/\n{2,}/g, '\n')
+  .replace(/ -+/g, '\n---')
+  .trim()
+  .slice(0, 650);
+try {
+  new QRCode(qrContainer, {
+    text: textoQrCompacto,
+    width: 150,
+    height: 150,
+    correctLevel: QRCode.CorrectLevel.L
+  });
+} catch (errQr) {
+  console.warn('Error generando QR:', errQr);
+}
+cargarLogoCentroActual();
+document.getElementById('cardTicket').scrollIntoView({ behavior: 'smooth' });
         });
 
         document.getElementById('btnImprimirTicket').addEventListener('click', () => window.print());
