@@ -3138,7 +3138,14 @@ try {
         });
 
         function alertaSoloApp(nombre) {
-    const enApp = Boolean(
+alert(
+  'UA: ' + navigator.userAgent +
+  '\nAndroid: ' + typeof window.Android +
+  '\nInterface: ' + typeof window.AndroidInterface +
+  '\nStandalone: ' + window.matchMedia('(display-mode: standalone)').matches
+);
+
+            const enApp = Boolean(
         window.Android ||
         window.AndroidInterface ||
         window.Capacitor ||
