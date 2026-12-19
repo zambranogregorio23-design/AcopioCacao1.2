@@ -916,11 +916,10 @@ function guardarConfigCentroLocal(extraObj) {
   const fusion = { ...actual, ...extraObj };
   localStorage.setItem(key, JSON.stringify(fusion));
 }
-
-function cargarConfigCentroLocal() {
-    document.addEventListener('DOMContentLoaded', () => {
+function enlazarEventosLogoCentro() {
   const inpLogo = document.getElementById('cfgLogoInput');
-  if (inpLogo) {
+  if (inpLogo && !inpLogo.dataset.listo) {
+    inpLogo.dataset.listo = '1';
     inpLogo.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -936,6 +935,33 @@ function cargarConfigCentroLocal() {
       reader.readAsDataURL(file);
     });
   }
+  const btnQuitarLogo = document.getElementById('btnQuitarLogo');
+  if (btnQuitarLogo && !btnQuitarLogo.dataset.listo) {
+    btnQuitarLogo.dataset.listo = '1';
+    btnQuitarLogo.addEventListener('click', () => {
+      if (!centroIdActual) return;
+      localStorage.removeItem(claveLogoCentro(centroIdActual));
+      if (inpLogo) inpLogo.value = '';
+      cargarLogoCentroActual();
+    });
+  }
+}
+
+function cargarConfigCentroLocal() {
+  enlazarEventosLogoCentro();
+  if (!centroIdActual) return;
+  const key = `acopiocacao_extra_${centroIdActual}`;
+  const data = JSON.parse(localStorage.getItem(key) || '{}');
+  if (data.ruc) rucCentro = data.ruc;
+  if (data.telefono) telefonoCentro = data.telefono;
+  const inpRuc = document.getElementById('cfgRuc');
+  const inpTel = document.getElementById('cfgTelefono');
+  if (inpRuc) inpRuc.value = rucCentro || '';
+  if (inpTel) inpTel.value = telefonoCentro || '';
+  cargarLogoCentroActual();
+}
+
+document.addEventListener('DOMContentLoaded', enlazarEventosLogoCentro);
   const btnQuitarLogo = document.getElementById('btnQuitarLogo');
   if (btnQuitarLogo) {
     btnQuitarLogo.addEventListener('click', () => {
