@@ -36,7 +36,27 @@
 #licenciaOverlay p{color:#cbd5e1;font-size:15px;line-height:1.5;margin:12px 0}
 #licenciaEmpresa{color:#94a3b8!important;font-size:13px!important}
 .banner-licencia{background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:8px 16px;font-size:13px;font-weight:600;text-align:center}
-    
+#qrContainer {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  margin: 10px auto !important;
+}
+#qrContainer img,
+#qrContainer canvas {
+  display: block !important;
+  margin: 0 auto !important;
+}
+.ticket-logo {
+  display: block;
+  max-height: 54px;
+  max-width: 170px;
+  width: auto;
+  height: auto;
+  margin: 0 auto 6px auto;
+  object-fit: contain;
+}    
 @media print {
   @page {
     margin: 5mm;
@@ -377,6 +397,7 @@
 
             <div class="card hidden" id="cardTicket">
                 <h3 class="text-base font-bold mb-3" id="ticketTitulo">Ticket</h3>
+                <img id="ticketLogo" class="ticket-logo hidden" alt="Logo del centro de acopio">
                 <div class="ticket" id="ticketContenido"></div>
                 <div id="qrContainer" class="flex justify-center my-3"></div>
                 <div class="flex space-x-2">
@@ -570,6 +591,16 @@
                 <h2 class="text-base font-bold mb-3">Configuración del Negocio</h2>
                 <div class="space-y-3">
                     <div><label>Nombre en el ticket</label><input type="text" id="cfgNombreTicket" placeholder="Centro de acopio"></div>
+                    <div><label>RUC del centro de acopio</label><input type="text" id="cfgRuc" placeholder="Ej: 1391940636001"></div>
+<div><label>Teléfono del centro de acopio</label><input type="text" id="cfgTelefono" placeholder="Ej: 0983637315"></div>
+<div>
+  <label>Logo del centro de acopio (solo este centro)</label>
+  <input type="file" id="cfgLogoInput" accept="image/png,image/jpeg,image/webp" class="mb-2">
+  <div class="flex items-center space-x-3">
+    <img id="cfgLogoPreview" alt="Vista previa logo" class="hidden h-12 w-auto object-contain border border-gray-200 rounded p-1 bg-white">
+    <button type="button" id="btnQuitarLogo" class="btn-outline px-3 py-1.5 text-xs">Quitar logo</button>
+  </div>
+</div>
                     <div><label>Retención por defecto, sin factura (%)</label><input type="number" step="0.01" id="cfgRetencion" value="10"></div>
                     <div><label>Cupo anual por hectárea (kg de cacao seco)</label><input type="number" step="0.01" id="cfgCupo" value="1300"></div>
                     <div><label>Bono por quintal de cacao seco (USD)</label><input type="number" step="0.01" id="cfgBono" value="3.17"></div>
@@ -679,6 +710,9 @@ window.addEventListener('online', () => { window.__forceOffline = false; });
         let itemsFactura = [];
         let ticketActual = null;
         let nombreTicket = 'Centro de acopio';
+        let rucCentro = '';
+let telefonoCentro = '';
+let logoCentroDataUrl = '';
         let conFacturaSeleccionado = true;
         let metodoPagoSeleccionado = 'efectivo';
         let estadoTransferencia = 'sin_realizar';
@@ -782,7 +816,9 @@ const LS_CONFIG_KEY = 'cache_config';
 const LS_CONFIG_TS  = 'cache_config_ts';
 const CACHE_TTL_MS  = 24 * 60 * 60 * 1000; // 24 horas
 
-function _aplicarConfig(cfg) {
+function _aplicarConfig(cfg) {}
+
+}
   if (!cfg) return;
   kgPorQuintal         = parseFloat(cfg.kg_quintal || 45.36);
   bonoPorQuintal      = parseFloat(cfg.bono_quintal || 3.17);
@@ -793,9 +829,68 @@ function _aplicarConfig(cfg) {
   precioBasePimienta   = parseFloat(cfg.precio_base_pimienta || 0);   
   precioMaracuyaKg     = parseFloat(cfg.precio_maracuya_kg || 0);     
   descuentoHumedadModo = cfg.descuento_humedad || 'peso';             
-  nombreTicket         = cfg.nombre_ticket || 'Centro de acopio';                                                                        
+  nombreTicket         = cfg.nombre_ticket || 'Centro de acopio';  
+     rucCentro = (cfg.ruc || '').trim();
+telefonoCentro = (cfg.telefono || '').trim();
+cargarLogoCentroActual();   
 
 }
+        function claveLogoCentro(idCentro) {
+  return `acopiocacao_logo_${idCentro || 'sin_centro'}`;
+}
+
+function cargarLogoCentroActual() {
+  logoCentroDataUrl = '';
+  const imgTicket = document.getElementById('ticketLogo');
+  const imgPreview = document.getElementById('cfgLogoPreview');
+  if (!centroIdActual) {
+    if (imgTicket) { imgTicket.src = ''; imgTicket.classList.add('hidden'); }
+    if (imgPreview) { imgPreview.src = ''; imgPreview.classList.add('hidden'); }
+    return;
+  }
+  const guardado = localStorage.getItem(claveLogoCentro(centroIdActual)) || '';
+  logoCentroDataUrl = guardado;
+  if (imgTicket) {
+    if (logoCentroDataUrl) {
+      imgTicket.src = logoCentroDataUrl;
+      imgTicket.classList.remove('hidden');
+    } else {
+      imgTicket.src = '';
+      imgTicket.classList.add('hidden');
+    }
+  }
+  if (imgPreview) {
+    if (logoCentroDataUrl) {
+      imgPreview.src = logoCentroDataUrl;
+      imgPreview.classList.remove('hidden');
+    } else {
+      imgPreview.src = '';
+      imgPreview.classList.add('hidden');
+    }
+  }
+}
+
+function guardarConfigCentroLocal(extraObj) {
+  if (!centroIdActual) return;
+  const key = `acopiocacao_extra_${centroIdActual}`;
+  const actual = JSON.parse(localStorage.getItem(key) || '{}');
+  const fusion = { ...actual, ...extraObj };
+  localStorage.setItem(key, JSON.stringify(fusion));
+}
+
+function cargarConfigCentroLocal() {
+  if (!centroIdActual) return;
+  const key = `acopiocacao_extra_${centroIdActual}`;
+  const data = JSON.parse(localStorage.getItem(key) || '{}');
+  if (data.ruc) rucCentro = data.ruc;
+  if (data.telefono) telefonoCentro = data.telefono;
+  const inpRuc = document.getElementById('cfgRuc');
+  const inpTel = document.getElementById('cfgTelefono');
+  if (inpRuc) inpRuc.value = rucCentro || '';
+  if (inpTel) inpTel.value = telefonoCentro || '';
+  cargarLogoCentroActual();
+}
+        
   /* ===== FASE 4: Validación de licencia ===== */
 const LIC_CACHE_PREFIX = 'licencia_cache_';
 const WA_SOPORTE = '593958740062';
