@@ -1850,9 +1850,6 @@ let ticketTexto = `${encabezadoCentro}TICKET DE COMPRA\n------------------------
 
           const qrContainer = document.getElementById('qrContainer');
 qrContainer.innerHTML = '';
-const textoQrFactura = ticketTexto.trim().slice(0, 1100);
-const qrContainer = document.getElementById('qrContainer');
-qrContainer.innerHTML = '';
 const textoQrCompacto = ticketTexto
   .replace(/\n{2,}/g, '\n')
   .replace(/ -+/g, '\n---')
