@@ -961,9 +961,28 @@ function cargarConfigCentroLocal() {
   cargarLogoCentroActual();
 }
 
-document.addEventListener('DOMContentLoaded', enlazarEventosLogoCentro);
+function enlazarEventosLogoCentro() {
+  const inpLogo = document.getElementById('cfgLogoInput');
+  if (inpLogo && !inpLogo.dataset.listo) {
+    inpLogo.dataset.listo = '1';
+    inpLogo.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!centroIdActual) {
+        alert('Espera a que cargue tu centro antes de subir el logo.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        localStorage.setItem(claveLogoCentro(centroIdActual), String(reader.result || ''));
+        cargarLogoCentroActual();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
   const btnQuitarLogo = document.getElementById('btnQuitarLogo');
-  if (btnQuitarLogo) {
+  if (btnQuitarLogo && !btnQuitarLogo.dataset.listo) {
+    btnQuitarLogo.dataset.listo = '1';
     btnQuitarLogo.addEventListener('click', () => {
       if (!centroIdActual) return;
       localStorage.removeItem(claveLogoCentro(centroIdActual));
@@ -971,7 +990,10 @@ document.addEventListener('DOMContentLoaded', enlazarEventosLogoCentro);
       cargarLogoCentroActual();
     });
   }
-});
+}
+
+function cargarConfigCentroLocal() {
+  enlazarEventosLogoCentro();
   if (!centroIdActual) return;
   const key = `acopiocacao_extra_${centroIdActual}`;
   const data = JSON.parse(localStorage.getItem(key) || '{}');
@@ -983,6 +1005,8 @@ document.addEventListener('DOMContentLoaded', enlazarEventosLogoCentro);
   if (inpTel) inpTel.value = telefonoCentro || '';
   cargarLogoCentroActual();
 }
+
+document.addEventListener('DOMContentLoaded', enlazarEventosLogoCentro);
         
   /* ===== FASE 4: Validación de licencia ===== */
 const LIC_CACHE_PREFIX = 'licencia_cache_';
