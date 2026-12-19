@@ -36,19 +36,22 @@
 #licenciaOverlay p{color:#cbd5e1;font-size:15px;line-height:1.5;margin:12px 0}
 #licenciaEmpresa{color:#94a3b8!important;font-size:13px!important}
 .banner-licencia{background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:8px 16px;font-size:13px;font-weight:600;text-align:center}
-#qrContainer {
-  display: block !important;
-  width: 35ch !important;
-  margin: 10px 0 !important;
-  text-align: center !important;
+#qrWrapTicket {
+  display: inline-block;
+  width: 35ch;
+  text-align: center;
+  margin: 10px 0 6px 0;
 }
-#qrContainer img {
-  display: block !important;
-  margin: 0 auto !important;
+#qrContainer {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
 }
 #qrContainer canvas {
   display: none !important;
 }
+#qrContainer img {
   display: block !important;
   margin: 0 auto !important;
 }
@@ -403,7 +406,7 @@
                 <h3 class="text-base font-bold mb-3" id="ticketTitulo">Ticket</h3>
                 <img id="ticketLogo" class="ticket-logo hidden" alt="Logo del centro de acopio">
                 <div class="ticket" id="ticketContenido"></div>
-                <div id="qrContainer" class="flex justify-center my-3"></div>
+                <div id="qrWrapTicket"><div id="qrContainer"></div></div>
                 <div class="flex space-x-2">
                     <button type="button" id="btnImprimirTicket" class="btn-primary flex-1 py-2.5">Imprimir ticket</button>
                     <button type="button" id="btnGuardarFactura" class="btn-outline flex-1 py-2.5">Guardar factura</button>
@@ -1813,10 +1816,13 @@ let ticketTexto = `${encabezadoCentro}TICKET DE COMPRA\n------------------------
           const qrContainer = document.getElementById('qrContainer');
 qrContainer.innerHTML = '';
 const textoQrFactura = ticketTexto.trim().slice(0, 1100);
+const qrContainer = document.getElementById('qrContainer');
+qrContainer.innerHTML = '';
+const textoQrFactura = ticketTexto.trim().slice(0, 1100);
 new QRCode(qrContainer, {
   text: textoQrFactura,
-  width: 170,
-  height: 170,
+  width: 160,
+  height: 160,
   correctLevel: QRCode.CorrectLevel.M
 });
 
