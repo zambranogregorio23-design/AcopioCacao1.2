@@ -816,24 +816,21 @@ const LS_CONFIG_KEY = 'cache_config';
 const LS_CONFIG_TS  = 'cache_config_ts';
 const CACHE_TTL_MS  = 24 * 60 * 60 * 1000; // 24 horas
 
-function _aplicarConfig(cfg) {}
-
-}
+function _aplicarConfig(cfg) {
   if (!cfg) return;
   kgPorQuintal         = parseFloat(cfg.kg_quintal || 45.36);
-  bonoPorQuintal      = parseFloat(cfg.bono_quintal || 3.17);
-  retencionDefecto    = parseFloat(cfg.retencion_pct ?? 10);
-  cupoAnualHa         = parseFloat(cfg.cupo_anual_ha ?? 1300);
-  precioBaseCacao     = parseFloat(cfg.precio_base || 100);
-  precioBaseCafe      = parseFloat(cfg.precio_base_cafe || 0); 
-  precioBasePimienta   = parseFloat(cfg.precio_base_pimienta || 0);   
-  precioMaracuyaKg     = parseFloat(cfg.precio_maracuya_kg || 0);     
-  descuentoHumedadModo = cfg.descuento_humedad || 'peso';             
-  nombreTicket         = cfg.nombre_ticket || 'Centro de acopio';  
-     rucCentro = (cfg.ruc || '').trim();
-telefonoCentro = (cfg.telefono || '').trim();
-cargarLogoCentroActual();   
-
+  bonoPorQuintal       = parseFloat(cfg.bono_quintal || 3.17);
+  retencionDefecto     = parseFloat(cfg.retencion_pct ?? 10);
+  cupoAnualHa          = parseFloat(cfg.cupo_anual_ha ?? 1300);
+  precioBaseCacao      = parseFloat(cfg.precio_base || 100);
+  precioBaseCafe       = parseFloat(cfg.precio_base_cafe || 0);
+  precioBasePimienta   = parseFloat(cfg.precio_base_pimienta || 0);
+  precioMaracuyaKg     = parseFloat(cfg.precio_maracuya_kg || 0);
+  descuentoHumedadModo = cfg.descuento_humedad || 'peso';
+  nombreTicket         = cfg.nombre_ticket || 'Centro de acopio';
+  rucCentro            = (cfg.ruc || '').trim();
+  telefonoCentro       = (cfg.telefono || '').trim();
+  cargarLogoCentroActual();
 }
         function claveLogoCentro(idCentro) {
   return `acopiocacao_logo_${idCentro || 'sin_centro'}`;
