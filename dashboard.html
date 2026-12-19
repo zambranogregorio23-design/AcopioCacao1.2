@@ -37,14 +37,18 @@
 #licenciaEmpresa{color:#94a3b8!important;font-size:13px!important}
 .banner-licencia{background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;padding:8px 16px;font-size:13px;font-weight:600;text-align:center}
 #qrContainer {
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  width: 100% !important;
-  margin: 10px auto !important;
+  display: block !important;
+  width: 35ch !important;
+  margin: 10px 0 !important;
+  text-align: center !important;
 }
-#qrContainer img,
+#qrContainer img {
+  display: block !important;
+  margin: 0 auto !important;
+}
 #qrContainer canvas {
+  display: none !important;
+}
   display: block !important;
   margin: 0 auto !important;
 }
@@ -1757,7 +1761,10 @@ return true;
             const fmt = (n) => n.toFixed(2).replace('.', ',');
             const l = lineaTicket;
 
-            let ticketTexto = `${nombreTicket}\nTICKET DE COMPRA\n-----------------------------------\n`;
+            let encabezadoCentro = `${nombreTicket}\n`;
+if (rucCentro) encabezadoCentro += `RUC: ${rucCentro}\n`;
+if (telefonoCentro) encabezadoCentro += `Tel: ${telefonoCentro}\n`;
+let ticketTexto = `${encabezadoCentro}TICKET DE COMPRA\n-----------------------------------\n`;
             ticketTexto += l('No.', ticketId) + '\n';
             ticketTexto += l('Fecha', `${ahora.toLocaleDateString('es-ES')}, ${ahora.toLocaleTimeString('es-ES')}`) + '\n';
             ticketTexto += `-----------------------------------\n`;
@@ -1803,13 +1810,15 @@ return true;
             document.getElementById('ticketContenido').textContent = ticketTexto;
             document.getElementById('cardTicket').classList.remove('hidden');
 
-            const qrContainer = document.getElementById('qrContainer');
-            qrContainer.innerHTML = '';
-            new QRCode(qrContainer, {
-                text: `AcopioCacao|${ticketId}|${agricultorSeleccionado.cedula}|${fmt(neto)}`,
-                width: 180,
-                height: 180
-            });
+          const qrContainer = document.getElementById('qrContainer');
+qrContainer.innerHTML = '';
+const textoQrFactura = ticketTexto.trim().slice(0, 1100);
+new QRCode(qrContainer, {
+  text: textoQrFactura,
+  width: 170,
+  height: 170,
+  correctLevel: QRCode.CorrectLevel.M
+});
 
             document.getElementById('cardTicket').scrollIntoView({ behavior: 'smooth' });
         });
