@@ -3392,6 +3392,12 @@ try {
                 actualizarUnidadPorProducto();
                 actualizarResumenFactura();
             }
+            const rucVal = (document.getElementById('cfgRuc')?.value || '').trim();
+const telVal = (document.getElementById('cfgTelefono')?.value || '').trim();
+rucCentro = rucVal;
+telefonoCentro = telVal;
+guardarConfigCentroLocal({ ruc: rucVal, telefono: telVal });
+cargarLogoCentroActual();
             btn.textContent = 'Guardar ajustes'; btn.disabled = false;
         });
 
