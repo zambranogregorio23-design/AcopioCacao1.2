@@ -49,20 +49,45 @@
     background: #ffffff !important;
   }
 
-  /* Oculta todo visualmente sin colapsar el árbol que contiene a #cardTicket */
-  body * {
-    visibility: hidden !important;
+  /* Oculta cabecera, barra de sincronización, navegación, otras secciones y tarjetas */
+  header,
+  #syncBar,
+  nav,
+  #licenciaOverlay,
+  #bannerLicencia,
+  #modalAgricultor,
+  #seccionControl,
+  #seccionAgricultores,
+  #seccionFacturas,
+  #seccionCaja,
+  #seccionAlertas,
+  #seccionAsistente,
+  #seccionAjustes,
+  #seccionComprar > :not(#cardTicket),
+  #cardTicket button,
+  #cardTicket .no-print,
+  #mensajeCompra {
+    display: none !important;
   }
 
-  /* Muestra solo el ticket y su contenido */
-  #cardTicket,
-  #cardTicket * {
+  /* Asegura que los contenedores que envuelven a #cardTicket no lo oculten */
+  #seccionComprar,
+  #seccionComprar > div,
+  body > div {
+    display: block !important;
     visibility: visible !important;
+    overflow: visible !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 
-  /* Evita que se parta en varias páginas y lo acomoda limpio */
+  /* Muestra el ticket completo en una sola pieza */
   #cardTicket {
     display: block !important;
+    visibility: visible !important;
     position: static !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -72,6 +97,10 @@
     box-shadow: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  #cardTicket * {
+    visibility: visible !important;
   }
 
   #cardTicket .ticket {
@@ -84,16 +113,6 @@
     font-size: 11px !important;
     line-height: 1.35 !important;
   }
-
-  /* Oculta botones y mensajes de estado al imprimir */
-  #cardTicket button,
-  #cardTicket .no-print,
-  #mensajeCompra,
-  #mensajeCompra * {
-    display: none !important;
-    visibility: hidden !important;
-  }
-}
    </style>  
 </head>
 <body class="min-h-screen pb-10">
