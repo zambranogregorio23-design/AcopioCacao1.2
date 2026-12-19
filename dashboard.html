@@ -918,6 +918,34 @@ function guardarConfigCentroLocal(extraObj) {
 }
 
 function cargarConfigCentroLocal() {
+    document.addEventListener('DOMContentLoaded', () => {
+  const inpLogo = document.getElementById('cfgLogoInput');
+  if (inpLogo) {
+    inpLogo.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!centroIdActual) {
+        alert('Espera a que cargue tu centro antes de subir el logo.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        localStorage.setItem(claveLogoCentro(centroIdActual), String(reader.result || ''));
+        cargarLogoCentroActual();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  const btnQuitarLogo = document.getElementById('btnQuitarLogo');
+  if (btnQuitarLogo) {
+    btnQuitarLogo.addEventListener('click', () => {
+      if (!centroIdActual) return;
+      localStorage.removeItem(claveLogoCentro(centroIdActual));
+      if (inpLogo) inpLogo.value = '';
+      cargarLogoCentroActual();
+    });
+  }
+});
   if (!centroIdActual) return;
   const key = `acopiocacao_extra_${centroIdActual}`;
   const data = JSON.parse(localStorage.getItem(key) || '{}');
