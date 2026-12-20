@@ -471,6 +471,31 @@
                     <input type="number" step="0.01" id="hectareasInput" placeholder="Hectáreas de cacao">
                     <input type="tel" id="telefonoInput" placeholder="Teléfono (ej: 0991234567)">
                     <input type="text" id="gpsInput" placeholder="Coordenadas GPS (lat, lng)">
+                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-2">
+  <label class="font-semibold text-gray-700">Estado de certificación de la finca</label>
+  <select id="estadoFincaInput">
+    <option value="sin_certificar">Sin certificar (cacao corriente)</option>
+    <option value="certificada">Finca certificada</option>
+  </select>
+
+  <div id="bloqueSiglasCertificacion" class="hidden pt-1 space-y-1.5">
+    <label class="text-xs text-gray-600">Siglas de certificación (puedes marcar varias)</label>
+    <div class="flex flex-wrap gap-3 text-xs">
+      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+        <input type="checkbox" class="chk-cert w-4 h-4" value="RFA">
+        <span><strong>RFA</strong> (Rainforest Alliance)</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+        <input type="checkbox" class="chk-cert w-4 h-4" value="ORG">
+        <span><strong>ORG</strong> (Orgánico UE / USDA / EC)</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+        <input type="checkbox" class="chk-cert w-4 h-4" value="FT">
+        <span><strong>FT</strong> (Fairtrade / Fair for Life)</span>
+      </label>
+    </div>
+  </div>
+</div>
                     <button type="button" id="btnUsarUbicacion" class="btn-outline w-full py-2.5">Usar mi ubicación</button>
                     <button type="button" id="btnBuscarMapa" class="btn-outline w-full py-2.5">Buscar en el mapa</button>
                     <button type="submit" id="btnGuardar" class="btn-primary w-full py-2.5">Agregar</button>
