@@ -1565,14 +1565,15 @@ return true;
   ).slice(0, 8);
 
   if (!filtrados.length) { lista.classList.add('hidden'); return; }
-  lista.innerHTML = filtrados.map(a => `<div class="p-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0" onclick="seleccionarAgricultor('${a.id}')">${a.nombre} - ${a.cedula}</div>`).join('');
+  lista.innerHTML = filtrados.map(a => `<div class="p-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0" onclick="seleccionarAgricultor('${a.id}')">${formatearNombreAgricultorEtiqueta(a)} - ${a.cedula}</div>`).join('');
   lista.classList.remove('hidden');
 }
 
         window.seleccionarAgricultor = (id) => {
             agricultorSeleccionado = agricultoresCache.find(a => a.id === id);
-            document.getElementById('buscarAgricultor').value = agricultorSeleccionado.nombre;
-            document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: ${agricultorSeleccionado.nombre} (${agricultorSeleccionado.cedula})`;
+            const etiquetaAg = formatearNombreAgricultorEtiqueta(agricultorSeleccionado);
+document.getElementById('buscarAgricultor').value = etiquetaAg;
+document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: ${etiquetaAg} (${agricultorSeleccionado.cedula})`;
             document.getElementById('listaAgricultores').classList.add('hidden');
             if (agricultorSeleccionado.codigo_finca) {
                 document.getElementById('compraFinca').value = agricultorSeleccionado.codigo_finca;
