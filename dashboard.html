@@ -3590,6 +3590,100 @@ alert(
                 .then(reg => console.log('[SW] registrado', reg.scope))
                 .catch(err => console.warn('[SW] error', err));
         });
+    let soloFacturasDelDia = true;
+
+function configurarFiltrosFacturasContabilidad() {
+  const btnHoy = document.getElementById('btnFiltroFacturasHoy');
+  const btnTodas = document.getElementById('btnFiltroFacturasTodas');
+  if (btnHoy && !btnHoy.dataset.listo) {
+    btnHoy.dataset.listo = '1';
+    btnHoy.addEventListener('click', () => {
+      soloFacturasDelDia = true;
+      btnHoy.className = 'btn-primary px-3 py-1.5 text-xs';
+      if (btnTodas) btnTodas.className = 'btn-outline px-3 py-1.5 text-xs';
+      if (typeof renderizarFacturas === 'function') renderizarFacturas();
+      else if (typeof cargarFacturas === 'function') cargarFacturas();
+    });
+  }
+  if (btnTodas && !btnTodas.dataset.listo) {
+    btnTodas.dataset.listo = '1';
+    btnTodas.addEventListener('click', () => {
+      soloFacturasDelDia = false;
+      btnTodas.className = 'btn-primary px-3 py-1.5 text-xs';
+      if (btnHoy) btnHoy.className = 'btn-outline px-3 py-1.5 text-xs';
+      if (typeof renderizarFacturas === 'function') renderizarFacturas();
+      else if (typeof cargarFacturas === 'function') cargarFacturas();
+    });
+  }
+}
+
+function filtrarFacturasPorDia(lista) {
+  const arr = Array.isArray(lista) ? lista : [];
+  const pendientes = arr.filter(f => !f.anulada && (f.estado_contable || 'pendiente_contabilidad') === 'pendiente_contabilidad').length;
+  const enCola = arr.filter(f => !f.anulada && ['en_cola', 'autorizado'].includes(f.estado_sri || '')).length;
+  const alertas = arr.filter(f => !f.anulada && Boolean(f.alerta_uafe)).length;
+
+  const elPend = document.getElementById('cntPendientesConta');
+  const elCola = document.getElementById('cntEnColaSri');
+  const elUafe = document.getElementById('cntAlertasUafe');
+  if (elPend) elPend.textContent = pendientes;
+  if (elCola) elCola.textContent = enCola;
+  if (elUafe) elUafe.textContent = alertas;
+
+  if (!soloFacturasDelDia) return arr;
+  const hoyStr = fechaLocalEcuador(new Date());
+  return arr.filter(f => f.fecha && fechaLocalEcuador(new Date(f.fecha)) === hoyStr);
+}
+
+function badgesEstadoContableSRI(f) {
+  const estConta = f.estado_contable || 'pendiente_contabilidad';
+  const estSri = f.estado_sri || 'no_enviado';
+  const uafe = Boolean(f.alerta_uafe);
+
+  const badgeConta = estConta === 'aprobada'
+    ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-semibold">Contabilidad: Aprobada</span>'
+    : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Contabilidad: Pendiente</span>';
+
+  let badgeSri = '<span class="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-semibold">SRI: No enviado</span>';
+  if (estSri === 'en_cola') badgeSri = '<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold">SRI: En cola</span>';
+  if (estSri === 'autorizado') badgeSri = '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">SRI: Autorizado</span>';
+  if (estSri === 'devuelto' || estSri === 'no_autorizado') badgeSri = '<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-semibold">SRI: Revisar</span>';
+
+  const badgeUafe = uafe
+    ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-semibold" title="${f.motivo_alerta_uafe || 'Alerta UAFE'}">Alerta UAFE</span>`
+    : '';
+
+  return `<div class="flex flex-wrap gap-1 mt-1">${badgeConta}${badgeSri}${badgeUafe}</div>`;
+}
+
+window.aceptarYEnviarFacturaSRI = async function(facturaId) {
+  if (!centroValido()) return;
+  if (!esAdmin() && rolUsuario !== 'contador') {
+    alert('Solo usuarios autorizados o administración pueden aprobar facturas para envío al SRI.');
+    return;
+  }
+  if (window.__forceOffline || navigator.onLine === false) {
+    alert('Necesitas conexión a internet para aprobar y encolar el envío al SRI.');
+    return;
+  }
+  if (!confirm('¿Confirmas que revisaste esta factura y deseas aprobarla para enviarla al SRI?')) return;
+
+  const { data: authData } = await supabaseClient.auth.getUser();
+  const uid = authData?.user?.id || null;
+
+  const { data, error } = await supabaseClient.rpc('aprobar_y_encolar_factura_sri', {
+    p_factura_id: facturaId,
+    p_usuario_id: uid
+  });
+
+  if (error || !data?.ok) {
+    alert('No se pudo aprobar para SRI: ' + (error?.message || data?.error || 'Error desconocido'));
+    return;
+  }
+
+  alert('Factura aprobada por contabilidad y enviada a la cola del SRI.');
+  if (typeof cargarFacturas === 'function') await cargarFacturas();
+};
     }
     </script>
     <script src="./offline.js" defer></script>
