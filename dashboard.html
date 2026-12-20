@@ -3607,6 +3607,68 @@ alert(
     console.warn('[refrescarPantallaActual]', e);
   }
 };
+    function obtenerSiglasAgricultor(ag) {
+  if (!ag) return [];
+  if (Array.isArray(ag.certificaciones) && ag.certificaciones.length) return ag.certificaciones;
+  const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
+  return Array.isArray(localMap[ag.id]?.siglas) ? localMap[ag.id].siglas : [];
+}
+
+function esFincaCertificada(ag) {
+  if (!ag) return false;
+  if (ag.estado_finca === 'certificada') return true;
+  const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
+  return localMap[ag.id]?.estado_finca === 'certificada';
+}
+
+function formatearNombreAgricultorEtiqueta(ag) {
+  if (!ag) return '';
+  const base = (ag.nombre || '').trim();
+  return esFincaCertificada(ag) ? `${base}-finc. cert` : base;
+}
+
+function etiquetaProductoParaAgricultor(productoBase, ag) {
+  const prod = productoBase || 'Cacao seco';
+  const siglas = obtenerSiglasAgricultor(ag);
+  const cert = esFincaCertificada(ag);
+
+  if (!cert) {
+    if (prod.toLowerCase().includes('cacao')) return 'Cacao corriente';
+    return prod;
+  }
+
+  return siglas.length ? `${prod} (${siglas.join(', ')})` : `${prod} (Finc. cert)`;
+}
+
+function enlazarCertificacionAgricultor() {
+  const selEstado = document.getElementById('estadoFincaInput');
+  const bloqueSiglas = document.getElementById('bloqueSiglasCertificacion');
+  if (selEstado && bloqueSiglas && !selEstado.dataset.listo) {
+    selEstado.dataset.listo = '1';
+    const toggle = () => {
+      bloqueSiglas.classList.toggle('hidden', selEstado.value !== 'certificada');
+    };
+    selEstado.addEventListener('change', toggle);
+    toggle();
+  }
+
+  const formAg = document.getElementById('formAgricultor');
+  if (formAg && !formAg.dataset.certHook) {
+    formAg.dataset.certHook = '1';
+    formAg.addEventListener('submit', () => {
+      const estado = document.getElementById('estadoFincaInput')?.value || 'sin_certificar';
+      const siglas = Array.from(document.querySelectorAll('.chk-cert:checked')).map(c => c.value);
+      const ced = (document.getElementById('cedula')?.value || '').trim();
+      const nom = (document.getElementById('nombre')?.value || '').trim();
+      const keyTemp = ced || nom || ('tmp_' + Date.now());
+      const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
+      localMap[keyTemp] = { estado_finca: estado, siglas };
+      localStorage.setItem('acopiocacao_cert_agricultores', JSON.stringify(localMap));
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', enlazarCertificacionAgricultor);    
     </script>
         <!-- ===== PWA SCRIPTS (3B.4 / 3B.5) ===== -->
     <script>
