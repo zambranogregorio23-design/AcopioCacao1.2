@@ -490,6 +490,32 @@
         <!-- ================= FACTURAS ================= -->
         <section id="seccionFacturas" class="hidden space-y-3">
             <p class="text-xs text-gray-500 px-1">Aquí corriges o anulas facturas mal hechas. Corregir carga la factura en Comprar y al guardar reemplaza la anterior. Anular la saca de caja, cupo y bonos, pero queda registrada en Excel.</p>
+           <div class="card space-y-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="text-base font-bold">Revisión contable y envío al SRI</h2>
+      <p class="text-xs text-gray-500">Verifica las facturas del día y aprueba para enviar a la cola del SRI.</p>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" id="btnFiltroFacturasHoy" class="btn-primary px-3 py-1.5 text-xs">Facturas del día</button>
+      <button type="button" id="btnFiltroFacturasTodas" class="btn-outline px-3 py-1.5 text-xs">Todas</button>
+    </div>
+  </div>
+  <div class="grid grid-cols-3 gap-2 pt-2 border-t border-gray-100 text-xs">
+    <div class="bg-amber-50 border border-amber-200 rounded-lg p-2">
+      <span class="text-amber-800 block">Pendientes contabilidad</span>
+      <strong id="cntPendientesConta" class="text-sm text-amber-900">0</strong>
+    </div>
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-2">
+      <span class="text-blue-800 block">En cola / Enviadas SRI</span>
+      <strong id="cntEnColaSri" class="text-sm text-blue-900">0</strong>
+    </div>
+    <div class="bg-red-50 border border-red-200 rounded-lg p-2">
+      <span class="text-red-800 block">Alertas UAFE</span>
+      <strong id="cntAlertasUafe" class="text-sm text-red-900">0</strong>
+    </div>
+  </div>
+</div>
             <div id="contenedorFacturas" class="space-y-3"><p class="text-gray-400 text-center">Cargando facturas...</p></div>
         </section>
 
