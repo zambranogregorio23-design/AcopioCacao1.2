@@ -816,8 +816,10 @@ let logoCentroDataUrl = '';
             if (nombre === 'Facturas') cargarFacturas();
             if (nombre === 'Caja') cargarCaja();
             if (nombre === 'Alertas') cargarAlertas();
-            if (nombre === 'Ajustes') cargarAjustes();
-        }
+            if (nombre === 'Ajustes') {
+  cargarAjustes();
+  cargarConfigCentroLocal();
+}
 
         tabs.forEach(t => {
             const tb = document.getElementById('tab' + t);
@@ -873,6 +875,8 @@ function _aplicarConfig(cfg) {
   rucCentro            = (cfg.ruc || '').trim();
   telefonoCentro       = (cfg.telefono || '').trim();
   cargarLogoCentroActual();
+    cargarLogoCentroActual();
+cargarConfigCentroLocal();
 }
         function claveLogoCentro(idCentro) {
   return `acopiocacao_logo_${idCentro || 'sin_centro'}`;
