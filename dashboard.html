@@ -261,6 +261,26 @@
     </nav>
 
     <div class="p-3 max-w-4xl mx-auto space-y-3">
+        <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const nav = document.querySelector('nav');
+    if (!nav) return;
+
+    nav.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+
+      const secNomina = document.getElementById('seccionNomina');
+      if (!secNomina) return;
+
+      if (btn.id === 'tabNomina') {
+        secNomina.classList.remove('hidden');
+      } else {
+        secNomina.classList.add('hidden');
+      }
+    });
+  });
+</script>
 
         <!-- ================= CONTROL ================= -->
         <section id="seccionControl" class="space-y-3">
