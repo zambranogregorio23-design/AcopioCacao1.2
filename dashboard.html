@@ -4062,9 +4062,23 @@ function configurarFiltrosFacturasContabilidad() {
 
 function filtrarFacturasPorDia(lista) {
   const arr = Array.isArray(lista) ? lista : [];
-  const pendientes = arr.filter(f => !f.anulada && (f.estado_contable || 'pendiente_contabilidad') === 'pendiente_contabilidad').length;
-  const enCola = arr.filter(f => !f.anulada && ['en_cola', 'autorizado'].includes(f.estado_sri || '')).length;
-  const alertas = arr.filter(f => !f.anulada && Boolean(f.alerta_uafe)).length;
+
+  const pendientes = arr.filter(f => {
+    if (f.anulada) return false;
+    const estConta = String(f.estado_contable || 'pendiente_contabilidad').trim().toLowerCase();
+    return estConta === 'pendiente_contabilidad' || estConta === 'pendiente';
+  }).length;
+
+  const enCola = arr.filter(f => {
+    if (f.anulada) return false;
+    const estSri = String(f.estado_sri || '').trim().toLowerCase();
+    return ['en_cola', 'autorizado'].includes(estSri);
+  }).length;
+
+  const alertas = arr.filter(f => {
+    if (f.anulada) return false;
+    return Boolean(f.alerta_uafe);
+  }).length;
 
   const elPend = document.getElementById('cntPendientesConta');
   const elCola = document.getElementById('cntEnColaSri');
