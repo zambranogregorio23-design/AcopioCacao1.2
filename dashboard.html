@@ -2959,6 +2959,10 @@ try {
             agricultor_id: f.agricultor_id || null,
             agricultores: { nombre: agrNombre },
             f_con_factura: f.con_factura !== false,
+              estado_contable: f.estado_contable || 'pendiente_contabilidad',
+            estado_sri: f.estado_sri || 'no_enviado',
+            alerta_uafe: Boolean(f.alerta_uafe),
+            motivo_alerta_uafe: f.motivo_alerta_uafe || null,
             _offline: true,
             _items_offline: items,
             _cola_id: r.id
