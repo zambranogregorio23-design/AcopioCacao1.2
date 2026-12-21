@@ -876,6 +876,144 @@
                 <button id="btnDescargarResumen" class="btn-primary w-full py-2.5 mt-2">Descargar resumen mensual</button>
             </div>
         </section>
+<!-- ===== SECCIÓN NÓMINA DE EMPLEADOS (SUPABASE) ===== -->
+<section id="seccionNomina" class="hidden mt-4 bg-white rounded-xl border border-gray-200 p-4 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+    <div>
+      <h3 class="text-base font-bold text-gray-800">Nómina de empleados por sector</h3>
+      <p class="text-xs text-gray-500">
+        Gestiona obreros, gerentes, subgerentes y demás áreas con contacto de emergencia, cargas familiares y datos médicos.
+      </p>
+    </div>
+    <button type="button" onclick="abrirFormularioEmpleado()"
+      class="px-3 py-1.5 rounded-lg bg-green-700 text-white text-xs font-semibold hover:bg-green-800">
+      + Nuevo empleado
+    </button>
+  </div>
+
+  <!-- Filtro por sector -->
+  <div id="filtrosSectorNomina" class="flex flex-wrap items-center gap-1.5 text-xs">
+    <button type="button" data-sector="Todos" onclick="filtrarSectorNomina('Todos')"
+      class="btn-sector-nomina px-3 py-1 rounded-full bg-green-700 text-white font-medium">Todos</button>
+    <button type="button" data-sector="Obreros" onclick="filtrarSectorNomina('Obreros')"
+      class="btn-sector-nomina px-3 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200">Obreros</button>
+    <button type="button" data-sector="Gerentes" onclick="filtrarSectorNomina('Gerentes')"
+      class="btn-sector-nomina px-3 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200">Gerentes</button>
+    <button type="button" data-sector="Subgerentes" onclick="filtrarSectorNomina('Subgerentes')"
+      class="btn-sector-nomina px-3 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200">Subgerentes</button>
+    <button type="button" data-sector="Logística" onclick="filtrarSectorNomina('Logística')"
+      class="btn-sector-nomina px-3 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200">Logística</button>
+    <button type="button" data-sector="Administración" onclick="filtrarSectorNomina('Administración')"
+      class="btn-sector-nomina px-3 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200">Administración</button>
+  </div>
+
+  <!-- Formulario crear / editar -->
+  <form id="formEmpleadoNomina" onsubmit="guardarEmpleadoSupabase(event)"
+    class="hidden p-3.5 rounded-xl border border-green-200 bg-green-50/40 space-y-3 text-xs">
+    <input type="hidden" id="empId" />
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <label class="block">
+        <span class="font-semibold text-gray-700">Nombres *</span>
+        <input id="empNombres" type="text" required
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-gray-700">Apellidos *</span>
+        <input id="empApellidos" type="text" required
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-gray-700">Cédula *</span>
+        <input id="empCedula" type="text" required
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-gray-700">Sector *</span>
+        <select id="empSector"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5">
+          <option value="Obreros">Obreros</option>
+          <option value="Gerentes">Gerentes</option>
+          <option value="Subgerentes">Subgerentes</option>
+          <option value="Logística">Logística</option>
+          <option value="Administración">Administración</option>
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-gray-700">Cargo</span>
+        <input id="empCargo" type="text" placeholder="Ej. Obrero de patio, Subgerente"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-gray-700">Teléfono</span>
+        <input id="empTelefono" type="text"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-gray-700">Correo electrónico</span>
+        <input id="empCorreo" type="email"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-gray-700">Cargas familiares (cantidad)</span>
+        <input id="empCargas" type="number" min="0" value="0"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-gray-700">Tipo de sangre</span>
+        <select id="empTipoSangre"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5">
+          <option value="">No especificado</option>
+          <option value="O+">O+</option>
+          <option value="O-">O-</option>
+          <option value="A+">A+</option>
+          <option value="A-">A-</option>
+          <option value="B+">B+</option>
+          <option value="B-">B-</option>
+          <option value="AB+">AB+</option>
+          <option value="AB-">AB-</option>
+        </select>
+      </label>
+
+      <label class="block sm:col-span-2 lg:col-span-3">
+        <span class="font-semibold text-gray-700">Números para contactarlo / emergencia</span>
+        <input id="empContactosEmergencia" type="text"
+          placeholder="Ej. Rosa Vera (Esposa): 0981112233 | Pedro Vera (Hermano): 0974445566"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+
+      <label class="block sm:col-span-2 lg:col-span-4">
+        <span class="font-semibold text-gray-700">Enfermedades que padece / condiciones médicas</span>
+        <input id="empEnfermedades" type="text" placeholder="Ej. Ninguna, hipertensión, asma, alergia a penicilina"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+      </label>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-1">
+      <button type="button" onclick="cerrarFormularioEmpleado()"
+        class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
+        Cancelar
+      </button>
+      <button type="submit"
+        class="px-4 py-1.5 rounded-lg bg-green-700 text-white font-semibold hover:bg-green-800">
+        Guardar en nómina
+      </button>
+    </div>
+  </form>
+
+  <!-- Listado sectorizado -->
+  <div id="listaNominaEmpleados" class="space-y-4">
+    <p class="text-xs text-gray-400">Cargando nómina...</p>
+  </div>
+</section>
 
     </div>
 
