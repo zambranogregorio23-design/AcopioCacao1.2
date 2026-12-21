@@ -1297,6 +1297,10 @@ return true;
 
             await cargarMetasCentro(mesActual, qqMes, ingMes);
             await dibujarGraficosControl();
+            if (typeof renderizarGraficoConversion === 'function') {
+  renderizarGraficoConversion(facturasMes);
+}
+
         }
 
         async function sumarQuintalesPorFacturas(idsFacturas) {
