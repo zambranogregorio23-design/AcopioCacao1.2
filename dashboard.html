@@ -993,63 +993,76 @@
         </select>
       </label>
 
-      <label class="block">
-        <span class="font-semibold text-gray-700">Cargo</span>
-        <input id="empCargo" type="text" placeholder="Ej. Obrero de patio, Subgerente"
-          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
-      </label>
+      <label class="block" data-campo-nomina="cargo">
+  <span class="font-semibold text-gray-700">Cargo</span>
+  <input id="empCargo" type="text" placeholder="Ej. Obrero de patio, Subgerente"
+    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+</label>
 
-      <label class="block">
-        <span class="font-semibold text-gray-700">Teléfono</span>
-        <input id="empTelefono" type="text"
-          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
-      </label>
+<label class="block" data-campo-nomina="modalidad_pago">
+  <span class="font-semibold text-gray-700">Modalidad de pago *</span>
+  <select id="empModalidadPago" onchange="actualizarEtiquetaSueldoNomina()"
+    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5">
+    <option value="Mensual">Mensual</option>
+    <option value="Quincenal">Quincenal</option>
+    <option value="Semanal">Semanal</option>
+    <option value="Jornal / Día">Jornal / Día</option>
+  </select>
+</label>
 
-      <label class="block">
-        <span class="font-semibold text-gray-700">Correo electrónico</span>
-        <input id="empCorreo" type="email"
-          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
-      </label>
-
-      <label class="block">
-        <span class="font-semibold text-gray-700">Cargas familiares (cantidad)</span>
-        <input id="empCargas" type="number" min="0" value="0"
-          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
-      </label>
-<label class="block">
-  <span class="font-semibold text-gray-700">Sueldo mensual ($) *</span>
+<label class="block" data-campo-nomina="sueldo">
+  <span id="lblEmpSueldo" class="font-semibold text-gray-700">Sueldo mensual ($) *</span>
   <input id="empSueldo" type="number" step="0.01" min="0" value="0" required
     class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
 </label>
 
-      <label class="block">
-        <span class="font-semibold text-gray-700">Tipo de sangre</span>
-        <select id="empTipoSangre"
-          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5">
-          <option value="">No especificado</option>
-          <option value="O+">O+</option>
-          <option value="O-">O-</option>
-          <option value="A+">A+</option>
-          <option value="A-">A-</option>
-          <option value="B+">B+</option>
-          <option value="B-">B-</option>
-          <option value="AB+">AB+</option>
-          <option value="AB-">AB-</option>
-        </select>
-      </label>
+<label class="block" data-campo-nomina="telefono">
+  <span class="font-semibold text-gray-700">Teléfono</span>
+  <input id="empTelefono" type="text"
+    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+</label>
 
-      <label class="block sm:col-span-2 lg:col-span-3">
-        <span class="font-semibold text-gray-700">Números para contactarlo / emergencia</span>
-        <input id="empContactosEmergencia" type="text"
-          placeholder="Ej. Rosa Vera (Esposa): 0981112233 | Pedro Vera (Hermano): 0974445566"
-          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
-      </label>
+<label class="block" data-campo-nomina="correo">
+  <span class="font-semibold text-gray-700">Correo electrónico</span>
+  <input id="empCorreo" type="email"
+    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+</label>
 
-      <label class="block sm:col-span-2 lg:col-span-4">
-        <span class="font-semibold text-gray-700">Enfermedades que padece / condiciones médicas</span>
-        <input id="empEnfermedades" type="text" placeholder="Ej. Ninguna, hipertensión, asma, alergia a penicilina"
-          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
-      </label>
+<label class="block" data-campo-nomina="cargas_familiares">
+  <span class="font-semibold text-gray-700">Cargas familiares (cantidad)</span>
+  <input id="empCargas" type="number" min="0" value="0"
+    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+</label>
+
+<label class="block" data-campo-nomina="tipo_sangre">
+  <span class="font-semibold text-gray-700">Tipo de sangre</span>
+  <select id="empTipoSangre"
+    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5">
+    <option value="">No especificado</option>
+    <option value="O+">O+</option>
+    <option value="O-">O-</option>
+    <option value="A+">A+</option>
+    <option value="A-">A-</option>
+    <option value="B+">B+</option>
+    <option value="B-">B-</option>
+    <option value="AB+">AB+</option>
+    <option value="AB-">AB-</option>
+  </select>
+</label>
+
+<label class="block sm:col-span-2 lg:col-span-3" data-campo-nomina="contactos_emergencia">
+  <span class="font-semibold text-gray-700">Números para contactarlo / emergencia</span>
+  <input id="empContactosEmergencia" type="text"
+    placeholder="Ej. Rosa Vera (Esposa): 0981112233 | Pedro Vera (Hermano): 0974445566"
+    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+</label>
+
+<label class="block sm:col-span-2 lg:col-span-4" data-campo-nomina="enfermedades">
+  <span class="font-semibold text-gray-700">Enfermedades que padece / condiciones médicas</span>
+  <input id="empEnfermedades" type="text" placeholder="Ej. Ninguna, hipertensión, asma, alergia a penicilina"
+    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5" />
+</label>
+
     </div>
 
     <div class="flex justify-end gap-2 pt-1">
