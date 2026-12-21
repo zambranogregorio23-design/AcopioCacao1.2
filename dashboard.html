@@ -4145,8 +4145,9 @@ function renderizarGraficoConversion(facturasInput) {
 }
 
 
-const CLAVE_RENDIMIENTOS = 'acopiocacao_rendimientos_prod';
-const RENDIMIENTOS_DEFECTO = {
+const CLAVE_ZONAS_RENDIMIENTO = 'acopiocacao_zonas_rendimiento_v1';
+
+const VALORES_BASE_RENDIMIENTO = {
   baba: 2.86,
   escurrido: 2.50,
   semiseco: 1.25,
@@ -4156,24 +4157,42 @@ const RENDIMIENTOS_DEFECTO = {
   maracuya: 1.00
 };
 
-function obtenerRendimientosGuardados() {
-  try {
-    const raw = localStorage.getItem(CLAVE_RENDIMIENTOS);
-    return raw ? { ...RENDIMIENTOS_DEFECTO, ...JSON.parse(raw) } : { ...RENDIMIENTOS_DEFECTO };
-  } catch (_) {
-    return { ...RENDIMIENTOS_DEFECTO };
+const ZONAS_INICIALES = {
+  zonaActiva: 'General / Estándar',
+  zonas: {
+    'General / Estándar': { ...VALORES_BASE_RENDIMIENTO },
+    'Flavio Alfaro': { ...VALORES_BASE_RENDIMIENTO, baba: 2.80, escurrido: 2.45 },
+    'Calceta': { ...VALORES_BASE_RENDIMIENTO, baba: 2.85, escurrido: 2.50 },
+    'Toa / El Pídara': { ...VALORES_BASE_RENDIMIENTO, baba: 2.92, escurrido: 2.55 },
+    'Santo Domingo': { ...VALORES_BASE_RENDIMIENTO, baba: 2.90, escurrido: 2.52 }
   }
+};
+
+function obtenerEstadoZonas() {
+  try {
+    const raw = localStorage.getItem(CLAVE_ZONAS_RENDIMIENTO);
+    if (!raw) return structuredClone(ZONAS_INICIALES);
+    const parsed = JSON.parse(raw);
+    const zonas = { ...ZONAS_INICIALES.zonas, ...(parsed.zonas || {}) };
+    const zonaActiva = zonas[parsed.zonaActiva] ? parsed.zonaActiva : ZONAS_INICIALES.zonaActiva;
+    return { zonaActiva, zonas };
+  } catch (_) {
+    return structuredClone(ZONAS_INICIALES);
+  }
+}
+
+function guardarEstadoZonas(estado) {
+  localStorage.setItem(CLAVE_ZONAS_RENDIMIENTO, JSON.stringify(estado));
 }
 
 function formatearPreviewFactor(relVal) {
   const rel = Math.max(Number(relVal) || 1, 1);
   const factor = 1 / rel;
-  const pct = (factor * 100).toFixed(1);
-  return `Factor ${factor.toFixed(3)} (${pct}%)`;
+  return `Factor ${factor.toFixed(3)} (${(factor * 100).toFixed(1)}%)`;
 }
 
 function actualizarVistaRendimiento() {
-  const mapa = [
+  const pares = [
     ['rendRelBaba', 'prevRendBaba'],
     ['rendRelEscurrido', 'prevRendEscurrido'],
     ['rendRelSemiseco', 'prevRendSemiseco'],
@@ -4182,18 +4201,19 @@ function actualizarVistaRendimiento() {
     ['rendRelPimienta', 'prevRendPimienta'],
     ['rendRelMaracuya', 'prevRendMaracuya']
   ];
-  mapa.forEach(([idInput, idPrev]) => {
-    const inp = document.getElementById(idInput);
+  pares.forEach(([idInp, idPrev]) => {
+    const inp = document.getElementById(idInp);
     const prev = document.getElementById(idPrev);
     if (inp && prev) prev.textContent = formatearPreviewFactor(inp.value);
   });
 }
 
-function aplicarRendimientosAElSistema(rend) {
+function aplicarZonaAlSistema(nombreZona) {
   if (typeof REGLAS_CONVERSION === 'undefined') return;
-  const r = rend || obtenerRendimientosGuardados();
+  const estado = obtenerEstadoZonas();
+  const zona = nombreZona && estado.zonas[nombreZona] ? nombreZona : estado.zonaActiva;
+  const r = { ...VALORES_BASE_RENDIMIENTO, ...(estado.zonas[zona] || {}) };
 
-  // Asegura que exista regla para cacao escurrido y maracuyá si no estaban
   if (!REGLAS_CONVERSION['cacao escurrido']) {
     REGLAS_CONVERSION['cacao escurrido'] = {
       nombre: 'Cacao escurrido',
@@ -4203,7 +4223,7 @@ function aplicarRendimientosAElSistema(rend) {
       humedadMeta: 7
     };
   }
-  if (!REGLAS_CONVERSION['maracuya'] && !REGLAS_CONVERSION['maracuyá']) {
+  if (!REGLAS_CONVERSION['maracuyá'] && !REGLAS_CONVERSION['maracuya']) {
     REGLAS_CONVERSION['maracuyá'] = {
       nombre: 'Maracuyá',
       factorStd: 1 / r.maracuya,
@@ -4213,8 +4233,8 @@ function aplicarRendimientosAElSistema(rend) {
     };
   }
 
-  const setRel = (clave, relVal) => {
-    const rel = Math.max(Number(relVal) || 1, 1);
+  const setRel = (clave, val) => {
+    const rel = Math.max(Number(val) || 1, 1);
     if (REGLAS_CONVERSION[clave]) {
       REGLAS_CONVERSION[clave].relacion = rel;
       REGLAS_CONVERSION[clave].factorStd = 1 / rel;
@@ -4234,49 +4254,98 @@ function aplicarRendimientosAElSistema(rend) {
   setRel('maracuya', r.maracuya);
 }
 
-function cargarInputsRendimientoEnAjustes() {
-  const r = obtenerRendimientosGuardados();
-  const asignaciones = {
-    rendRelBaba: r.baba,
-    rendRelEscurrido: r.escurrido,
-    rendRelSemiseco: r.semiseco,
-    rendRelSeco: r.seco,
-    rendRelCafe: r.cafe,
-    rendRelPimienta: r.pimienta,
-    rendRelMaracuya: r.maracuya
+function llenarInputsDesdeZona(r) {
+  const vals = { ...VALORES_BASE_RENDIMIENTO, ...(r || {}) };
+  const campos = {
+    rendRelBaba: vals.baba,
+    rendRelEscurrido: vals.escurrido,
+    rendRelSemiseco: vals.semiseco,
+    rendRelSeco: vals.seco,
+    rendRelCafe: vals.cafe,
+    rendRelPimienta: vals.pimienta,
+    rendRelMaracuya: vals.maracuya
   };
-  Object.entries(asignaciones).forEach(([id, val]) => {
+  Object.entries(campos).forEach(([id, v]) => {
     const el = document.getElementById(id);
-    if (el) el.value = val;
+    if (el) el.value = v;
   });
   actualizarVistaRendimiento();
-  aplicarRendimientosAElSistema(r);
+}
+
+function poblarSelectorZonas() {
+  const sel = document.getElementById('zonaRendimientoSelect');
+  if (!sel) return;
+  const estado = obtenerEstadoZonas();
+  sel.innerHTML = Object.keys(estado.zonas)
+    .map(z => `<option value="${z}" ${z === estado.zonaActiva ? 'selected' : ''}>${z}</option>`)
+    .join('');
+  llenarInputsDesdeZona(estado.zonas[estado.zonaActiva]);
+  aplicarZonaAlSistema(estado.zonaActiva);
+}
+
+function cambiarZonaRendimiento(nombreZona) {
+  const estado = obtenerEstadoZonas();
+  if (!estado.zonas[nombreZona]) return;
+  estado.zonaActiva = nombreZona;
+  guardarEstadoZonas(estado);
+  llenarInputsDesdeZona(estado.zonas[nombreZona]);
+  aplicarZonaAlSistema(nombreZona);
+  if (typeof cargarControl === 'function') cargarControl();
+}
+
+function agregarNuevaZonaRendimiento() {
+  const nombre = prompt('Nombre de la nueva zona o sector (ej. Chone, El Carmen):');
+  if (!nombre) return;
+  const limpio = nombre.trim();
+  if (!limpio) return;
+
+  const estado = obtenerEstadoZonas();
+  if (!estado.zonas[limpio]) {
+    estado.zonas[limpio] = { ...(estado.zonas[estado.zonaActiva] || VALORES_BASE_RENDIMIENTO) };
+  }
+  estado.zonaActiva = limpio;
+  guardarEstadoZonas(estado);
+  poblarSelectorZonas();
+  if (typeof cargarControl === 'function') cargarControl();
 }
 
 function guardarRendimientosDesdeAjustes() {
+  const sel = document.getElementById('zonaRendimientoSelect');
+  const estado = obtenerEstadoZonas();
+  const zona = (sel && sel.value) || estado.zonaActiva;
   const leer = (id, def) => Math.max(parseFloat(document.getElementById(id)?.value) || def, 1);
-  const r = {
-    baba: leer('rendRelBaba', RENDIMIENTOS_DEFECTO.baba),
-    escurrido: leer('rendRelEscurrido', RENDIMIENTOS_DEFECTO.escurrido),
-    semiseco: leer('rendRelSemiseco', RENDIMIENTOS_DEFECTO.semiseco),
-    seco: leer('rendRelSeco', RENDIMIENTOS_DEFECTO.seco),
-    cafe: leer('rendRelCafe', RENDIMIENTOS_DEFECTO.cafe),
-    pimienta: leer('rendRelPimienta', RENDIMIENTOS_DEFECTO.pimienta),
-    maracuya: leer('rendRelMaracuya', RENDIMIENTOS_DEFECTO.maracuya)
+
+  estado.zonaActiva = zona;
+  estado.zonas[zona] = {
+    baba: leer('rendRelBaba', VALORES_BASE_RENDIMIENTO.baba),
+    escurrido: leer('rendRelEscurrido', VALORES_BASE_RENDIMIENTO.escurrido),
+    semiseco: leer('rendRelSemiseco', VALORES_BASE_RENDIMIENTO.semiseco),
+    seco: leer('rendRelSeco', VALORES_BASE_RENDIMIENTO.seco),
+    cafe: leer('rendRelCafe', VALORES_BASE_RENDIMIENTO.cafe),
+    pimienta: leer('rendRelPimienta', VALORES_BASE_RENDIMIENTO.pimienta),
+    maracuya: leer('rendRelMaracuya', VALORES_BASE_RENDIMIENTO.maracuya)
   };
-  localStorage.setItem(CLAVE_RENDIMIENTOS, JSON.stringify(r));
+
+  guardarEstadoZonas(estado);
   actualizarVistaRendimiento();
-  aplicarRendimientosAElSistema(r);
+  aplicarZonaAlSistema(zona);
   if (typeof cargarControl === 'function') cargarControl();
 }
 
-function restaurarRendimientosEstandar() {
-  localStorage.removeItem(CLAVE_RENDIMIENTOS);
-  cargarInputsRendimientoEnAjustes();
+function restaurarZonaActualRendimiento() {
+  const sel = document.getElementById('zonaRendimientoSelect');
+  const estado = obtenerEstadoZonas();
+  const zona = (sel && sel.value) || estado.zonaActiva;
+  estado.zonas[zona] = ZONAS_INICIALES.zonas[zona]
+    ? { ...ZONAS_INICIALES.zonas[zona] }
+    : { ...VALORES_BASE_RENDIMIENTO };
+  guardarEstadoZonas(estado);
+  llenarInputsDesdeZona(estado.zonas[zona]);
+  aplicarZonaAlSistema(zona);
   if (typeof cargarControl === 'function') cargarControl();
 }
 
-document.addEventListener('DOMContentLoaded', cargarInputsRendimientoEnAjustes);
+document.addEventListener('DOMContentLoaded', poblarSelectorZonas);
 
     </script>
     <script src="./offline.js" defer></script>
