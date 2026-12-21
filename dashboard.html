@@ -4136,6 +4136,138 @@ function renderizarGraficoConversion(facturasInput) {
 }
 
 
+const CLAVE_RENDIMIENTOS = 'acopiocacao_rendimientos_prod';
+const RENDIMIENTOS_DEFECTO = {
+  baba: 2.86,
+  escurrido: 2.50,
+  semiseco: 1.25,
+  seco: 1.00,
+  cafe: 5.26,
+  pimienta: 3.85,
+  maracuya: 1.00
+};
+
+function obtenerRendimientosGuardados() {
+  try {
+    const raw = localStorage.getItem(CLAVE_RENDIMIENTOS);
+    return raw ? { ...RENDIMIENTOS_DEFECTO, ...JSON.parse(raw) } : { ...RENDIMIENTOS_DEFECTO };
+  } catch (_) {
+    return { ...RENDIMIENTOS_DEFECTO };
+  }
+}
+
+function formatearPreviewFactor(relVal) {
+  const rel = Math.max(Number(relVal) || 1, 1);
+  const factor = 1 / rel;
+  const pct = (factor * 100).toFixed(1);
+  return `Factor ${factor.toFixed(3)} (${pct}%)`;
+}
+
+function actualizarVistaRendimiento() {
+  const mapa = [
+    ['rendRelBaba', 'prevRendBaba'],
+    ['rendRelEscurrido', 'prevRendEscurrido'],
+    ['rendRelSemiseco', 'prevRendSemiseco'],
+    ['rendRelSeco', 'prevRendSeco'],
+    ['rendRelCafe', 'prevRendCafe'],
+    ['rendRelPimienta', 'prevRendPimienta'],
+    ['rendRelMaracuya', 'prevRendMaracuya']
+  ];
+  mapa.forEach(([idInput, idPrev]) => {
+    const inp = document.getElementById(idInput);
+    const prev = document.getElementById(idPrev);
+    if (inp && prev) prev.textContent = formatearPreviewFactor(inp.value);
+  });
+}
+
+function aplicarRendimientosAElSistema(rend) {
+  if (typeof REGLAS_CONVERSION === 'undefined') return;
+  const r = rend || obtenerRendimientosGuardados();
+
+  // Asegura que exista regla para cacao escurrido y maracuyá si no estaban
+  if (!REGLAS_CONVERSION['cacao escurrido']) {
+    REGLAS_CONVERSION['cacao escurrido'] = {
+      nombre: 'Cacao escurrido',
+      factorStd: 1 / r.escurrido,
+      relacion: r.escurrido,
+      unidadFinal: 'qq secos',
+      humedadMeta: 7
+    };
+  }
+  if (!REGLAS_CONVERSION['maracuya'] && !REGLAS_CONVERSION['maracuyá']) {
+    REGLAS_CONVERSION['maracuyá'] = {
+      nombre: 'Maracuyá',
+      factorStd: 1 / r.maracuya,
+      relacion: r.maracuya,
+      unidadFinal: 'qq',
+      humedadMeta: 0
+    };
+  }
+
+  const setRel = (clave, relVal) => {
+    const rel = Math.max(Number(relVal) || 1, 1);
+    if (REGLAS_CONVERSION[clave]) {
+      REGLAS_CONVERSION[clave].relacion = rel;
+      REGLAS_CONVERSION[clave].factorStd = 1 / rel;
+    }
+  };
+
+  setRel('cacao en baba', r.baba);
+  setRel('cacao baba', r.baba);
+  setRel('cacao escurrido', r.escurrido);
+  setRel('cacao semiseco', r.semiseco);
+  setRel('cacao seco', r.seco);
+  setRel('cafe cereza', r.cafe);
+  setRel('café cereza', r.cafe);
+  setRel('pimienta espiga', r.pimienta);
+  setRel('pimienta verde', r.pimienta);
+  setRel('maracuyá', r.maracuya);
+  setRel('maracuya', r.maracuya);
+}
+
+function cargarInputsRendimientoEnAjustes() {
+  const r = obtenerRendimientosGuardados();
+  const asignaciones = {
+    rendRelBaba: r.baba,
+    rendRelEscurrido: r.escurrido,
+    rendRelSemiseco: r.semiseco,
+    rendRelSeco: r.seco,
+    rendRelCafe: r.cafe,
+    rendRelPimienta: r.pimienta,
+    rendRelMaracuya: r.maracuya
+  };
+  Object.entries(asignaciones).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+  actualizarVistaRendimiento();
+  aplicarRendimientosAElSistema(r);
+}
+
+function guardarRendimientosDesdeAjustes() {
+  const leer = (id, def) => Math.max(parseFloat(document.getElementById(id)?.value) || def, 1);
+  const r = {
+    baba: leer('rendRelBaba', RENDIMIENTOS_DEFECTO.baba),
+    escurrido: leer('rendRelEscurrido', RENDIMIENTOS_DEFECTO.escurrido),
+    semiseco: leer('rendRelSemiseco', RENDIMIENTOS_DEFECTO.semiseco),
+    seco: leer('rendRelSeco', RENDIMIENTOS_DEFECTO.seco),
+    cafe: leer('rendRelCafe', RENDIMIENTOS_DEFECTO.cafe),
+    pimienta: leer('rendRelPimienta', RENDIMIENTOS_DEFECTO.pimienta),
+    maracuya: leer('rendRelMaracuya', RENDIMIENTOS_DEFECTO.maracuya)
+  };
+  localStorage.setItem(CLAVE_RENDIMIENTOS, JSON.stringify(r));
+  actualizarVistaRendimiento();
+  aplicarRendimientosAElSistema(r);
+  if (typeof cargarControl === 'function') cargarControl();
+}
+
+function restaurarRendimientosEstandar() {
+  localStorage.removeItem(CLAVE_RENDIMIENTOS);
+  cargarInputsRendimientoEnAjustes();
+  if (typeof cargarControl === 'function') cargarControl();
+}
+
+document.addEventListener('DOMContentLoaded', cargarInputsRendimientoEnAjustes);
 
     </script>
     <script src="./offline.js" defer></script>
