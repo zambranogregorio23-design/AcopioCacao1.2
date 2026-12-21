@@ -4039,6 +4039,59 @@ function extraerNombreProductoItem(it) {
     'Sin especificar'
   );
 }
+function obtenerSnapshotRendimientoActual() {
+  const estado = obtenerEstadoZonas();
+  const zona = estado.zonaActiva;
+  const r = { ...VALORES_BASE_RENDIMIENTO, ...(estado.zonas[zona] || {}) };
+  return {
+    zona,
+    valores: r
+  };
+}
+
+// Llama a esta función justo cuando vayas a guardar una FACTURA NUEVA
+function prepararFacturaNuevaConRendimiento(facturaObj) {
+  if (!facturaObj || typeof facturaObj !== 'object') return facturaObj;
+  // Si ya trae un snapshot (por ejemplo, viene de la BD o ya fue creada), no lo sobrescribas
+  if (facturaObj.snapshotRendimiento) return facturaObj;
+
+  const snap = obtenerSnapshotRendimientoActual();
+  facturaObj.zonaRendimiento = snap.zona;
+  facturaObj.snapshotRendimiento = snap.valores;
+  return facturaObj;
+}
+
+// Calcula el equivalente seco respetando el snapshot de la factura si existe
+function calcularPesoSecoRespetandoFactura(fac, pesoQq, prod, desc) {
+  const descNum = Number(desc) || 0;
+  if (descNum > 0) {
+    const factorHumedad = Math.max(0, Math.min(1, 1 - descNum / 100));
+    return pesoQq * factorHumedad;
+  }
+
+  // Si la factura ya tiene su propio snapshot guardado, calcula con ese valor fijo
+  const snap = fac && fac.snapshotRendimiento ? fac.snapshotRendimiento : null;
+  const nombreNorm = String(prod || '').toLowerCase();
+
+  let relacion = null;
+  if (snap) {
+    if (nombreNorm.includes('baba')) relacion = snap.baba;
+    else if (nombreNorm.includes('escurrido')) relacion = snap.escurrido;
+    else if (nombreNorm.includes('semiseco')) relacion = snap.semiseco;
+    else if (nombreNorm.includes('seco')) relacion = snap.seco;
+    else if (nombreNorm.includes('café') || nombreNorm.includes('cafe')) relacion = snap.cafe;
+    else if (nombreNorm.includes('pimienta')) relacion = snap.pimienta;
+    else if (nombreNorm.includes('maracuy')) relacion = snap.maracuya;
+  }
+
+  if (relacion && relacion > 0) {
+    return pesoQq / relacion;
+  }
+
+  // Si es una factura antigua sin snapshot, usa la conversión estándar actual
+  const conv = calcularConversionItem(pesoQq, prod, descNum);
+  return conv.pesoSeco;
+}
 
 function renderizarGraficoConversion(facturasInput) {
   const cont = document.getElementById('graficoConversionProductos');
