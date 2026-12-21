@@ -3872,21 +3872,87 @@ function calcularConversionItem(peso, productoNombre, descuentoDirectoPct = 0) {
     regla
   };
 }
+function obtenerFacturasReales(facturasPasadas) {
+  if (Array.isArray(facturasPasadas) && facturasPasadas.length) return facturasPasadas;
 
-// ===== ACTUALIZAR GRÁFICO EN LA PESTAÑA "CONTROL" =====
-function renderizarGraficoConversion(facturas) {
+  // Intenta leer variables globales habituales del dashboard si existen
+  const candidatos = [
+    window.facturasCache,
+    window.facturas,
+    window.comprasCache,
+    window.compras,
+    window.historialFacturas
+  ];
+  for (const arr of candidatos) {
+    if (Array.isArray(arr) && arr.length) return arr;
+  }
+
+  // Fallback desde localStorage si hay facturas guardadas ahí
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /factur|compra|acopio/i.test(k)) {
+        const parsed = JSON.parse(localStorage.getItem(k));
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+        if (parsed && Array.isArray(parsed.facturas) && parsed.facturas.length) return parsed.facturas;
+      }
+    }
+  } catch (e) {
+    console.warn('No se pudo leer localStorage para conversión:', e);
+  }
+
+  return [];
+}
+
+function extraerPesoQuintalesItem(it) {
+  // Si ya viene en quintales
+  const qqDirecto = Number(it.qq ?? it.quintales ?? it.peso_qq ?? 0);
+  if (qqDirecto > 0) return qqDirecto;
+
+  // Si viene en libras o kilos
+  const pesoRaw = Number(
+    it.pesoNeto ?? it.peso_neto ?? it.pesoBruto ?? it.peso_bruto ??
+    it.peso ?? it.cantidad ?? it.libras ?? 0
+  );
+  if (pesoRaw <= 0) return 0;
+
+  const unidad = String(it.unidad || it.unidadMedida || it.medida || 'lb').toLowerCase();
+  if (unidad.includes('kg') || unidad.includes('kilo')) {
+    // 1 kg ≈ 2.20462 lb; 1 qq = 100 lb
+    return (pesoRaw * 2.20462) / 100;
+  }
+  return pesoRaw / 100;
+}
+
+function extraerNombreProductoItem(it) {
+  return (
+    it.producto ??
+    it.nombreProducto ??
+    it.producto_nombre ??
+    it.tipo ??
+    it.tipoProducto ??
+    it.nombre ??
+    'Sin especificar'
+  );
+}
+
+function renderizarGraficoConversion(facturasInput) {
   const cont = document.getElementById('graficoConversionProductos');
   const tabla = document.getElementById('tablaResumenConversion');
   if (!cont || !tabla) return;
 
+  const facturas = obtenerFacturasReales(facturasInput);
   const resumen = {};
-  (facturas || []).forEach(fac => {
-    const items = Array.isArray(fac.items) ? fac.items : [];
+
+  facturas.forEach(fac => {
+    const items = Array.isArray(fac.items)
+      ? fac.items
+      : (Array.isArray(fac.detalle) ? fac.detalle : []);
+
     items.forEach(it => {
-      const prod = it.producto || it.tipo || 'Sin especificar';
-      const pesoBrutoLb = Number(it.pesoNeto ?? it.pesoBruto ?? it.peso ?? 0);
-      const pesoQq = pesoBrutoLb / 100;
-      const desc = Number(it.descuentoDirecto ?? it.descuento_pct ?? it.humedad ?? 0);
+      const prod = extraerNombreProductoItem(it);
+      const pesoQq = extraerPesoQuintalesItem(it);
+      const desc = Number(it.descuentoDirecto ?? it.descuento_pct ?? it.descuento ?? it.humedad ?? 0);
 
       const conv = calcularConversionItem(pesoQq, prod, desc);
       const key = conv.regla.nombre;
@@ -3904,16 +3970,18 @@ function renderizarGraficoConversion(facturas) {
     });
   });
 
-  const lista = Object.values(resumen).sort((a, b) => b.qqComprados - a.qqComprados);
+  const lista = Object.values(resumen)
+    .filter(x => x.qqComprados > 0)
+    .sort((a, b) => b.qqComprados - a.qqComprados);
+
   if (!lista.length) {
-    cont.innerHTML = '<p class="text-xs text-gray-400">Sin compras registradas para calcular conversión.</p>';
+    cont.innerHTML = '<p class="text-xs text-gray-400">No se encontraron ítems con peso en las facturas cargadas.</p>';
     tabla.innerHTML = '';
     return;
   }
 
   const maxQq = Math.max(...lista.map(x => x.qqComprados), 1);
 
-  // Barras comparativas (Comprado vs Equivalente Seco)
   cont.innerHTML = lista.map(x => {
     const pctComprado = Math.max((x.qqComprados / maxQq) * 100, 2);
     const pctSeco = Math.max((x.qqSecos / maxQq) * 100, 2);
@@ -3945,7 +4013,6 @@ function renderizarGraficoConversion(facturas) {
     `;
   }).join('');
 
-  // Tabla compacta de factores reales logrados
   tabla.innerHTML = `
     <table class="w-full text-xs text-left border-t border-gray-200">
       <thead>
@@ -3972,6 +4039,8 @@ function renderizarGraficoConversion(facturas) {
     </table>
   `;
 }
+
+
 
     </script>
     <script src="./offline.js" defer></script>
