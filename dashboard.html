@@ -1297,8 +1297,22 @@ return true;
 
             await cargarMetasCentro(mesActual, qqMes, ingMes);
             await dibujarGraficosControl();
-            if (typeof renderizarGraficoConversion === 'function') {
-  renderizarGraficoConversion(facturasMes);
+           if (typeof renderizarGraficoConversion === 'function') {
+  const idsMes = (facturasMes || []).map(f => f.id);
+  let itemsMesConv = [];
+  if (idsMes.length) {
+    const { data: itData } = await supabaseClient
+      .from('compra_items')
+      .select('factura_id, producto, peso_neto, peso_bruto, descuento_pct')
+      .eq('centro_id', centroIdActual)
+      .in('factura_id', idsMes);
+    itemsMesConv = itData || [];
+  }
+  const facturasConItems = (facturasMes || []).map(f => ({
+    ...f,
+    items: itemsMesConv.filter(it => it.factura_id === f.id)
+  }));
+  renderizarGraficoConversion(facturasConItems);
 }
 
         }
