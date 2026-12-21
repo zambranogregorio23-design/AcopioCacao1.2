@@ -3796,6 +3796,165 @@ window.aceptarYEnviarFacturaSRI = async function(facturaId) {
   if (typeof cargarFacturas === 'function') await cargarFacturas();
 };
     }
+        // ===== REGLAS DE CONVERSIÓN POR PRODUCTO =====
+// factorStd: cuánto queda seco por cada 1 lb/qq comprado.
+// relacion: cuántos qq comprados se necesitan para sacar 1 qq seco.
+const REGLAS_CONVERSION = {
+  'cacao en baba':      { nombre: 'Cacao en baba',       factorStd: 1 / 2.86, relacion: 2.86, unidadFinal: 'qq secos',  humedadMeta: 7  },
+  'cacao baba':         { nombre: 'Cacao en baba',       factorStd: 1 / 2.86, relacion: 2.86, unidadFinal: 'qq secos',  humedadMeta: 7  },
+  'cacao semiseco':     { nombre: 'Cacao semiseco',      factorStd: 0.80,     relacion: 1.25, unidadFinal: 'qq secos',  humedadMeta: 7  },
+  'cacao seco':         { nombre: 'Cacao seco (7–10%)',  factorStd: 1.00,     relacion: 1.00, unidadFinal: 'qq secos',  humedadMeta: 7  },
+  'cafe cereza':        { nombre: 'Café cereza',         factorStd: 0.19,     relacion: 5.26, unidadFinal: 'qq oro',    humedadMeta: 12 },
+  'café cereza':        { nombre: 'Café cereza',         factorStd: 0.19,     relacion: 5.26, unidadFinal: 'qq oro',    humedadMeta: 12 },
+  'cafe bola seca':     { nombre: 'Café bola seca',      factorStd: 0.50,     relacion: 2.00, unidadFinal: 'qq oro',    humedadMeta: 12 },
+  'café bola seca':     { nombre: 'Café bola seca',      factorStd: 0.50,     relacion: 2.00, unidadFinal: 'qq oro',    humedadMeta: 12 },
+  'cafe pergamino':     { nombre: 'Café pergamino',      factorStd: 0.80,     relacion: 1.25, unidadFinal: 'qq oro',    humedadMeta: 12 },
+  'pimienta verde':     { nombre: 'Pimienta verde',      factorStd: 0.33,     relacion: 3.03, unidadFinal: 'qq secos',  humedadMeta: 12 },
+  'pimienta espiga':    { nombre: 'Pimienta en espiga',  factorStd: 0.26,     relacion: 3.85, unidadFinal: 'qq secos',  humedadMeta: 12 },
+  'pimienta negra':     { nombre: 'Pimienta negra seca', factorStd: 1.00,     relacion: 1.00, unidadFinal: 'qq secos',  humedadMeta: 12 }
+};
+
+function buscarReglaProducto(nombreProd) {
+  const txt = String(nombreProd || '').toLowerCase().trim();
+  for (const key of Object.keys(REGLAS_CONVERSION)) {
+    if (txt.includes(key)) return REGLAS_CONVERSION[key];
+  }
+  return { nombre: nombreProd || 'Otro', factorStd: 1, relacion: 1, unidadFinal: 'qq secos', humedadMeta: 7 };
+}
+
+/**
+ * Calcula el peso convertido a seco usando:
+ * 1) Si el usuario ingresó un % en "Descuento directo % (opcional)",
+ *    lo toma como merma/humedad directa: pesoFinal = peso * (1 - desc/100)
+ * 2) Si está vacío (0), usa la tabla estándar (ej: cacao en baba / 2.86).
+ */
+function calcularConversionItem(peso, productoNombre, descuentoDirectoPct = 0) {
+  const p = Number(peso) || 0;
+  const d = Number(descuentoDirectoPct) || 0;
+  const regla = buscarReglaProducto(productoNombre);
+
+  if (d > 0 && d < 100) {
+    const factor = 1 - (d / 100);
+    return {
+      pesoComprado: p,
+      pesoSeco: p * factor,
+      factorUsado: factor,
+      relacionUsada: factor > 0 ? (1 / factor) : 0,
+      modo: `Descuento ${d}%`,
+      regla
+    };
+  }
+
+  return {
+    pesoComprado: p,
+    pesoSeco: p * regla.factorStd,
+    factorUsado: regla.factorStd,
+    relacionUsada: regla.relacion,
+    modo: `Estándar (${regla.relacion.toFixed(2)}:1)`,
+    regla
+  };
+}
+
+// ===== ACTUALIZAR GRÁFICO EN LA PESTAÑA "CONTROL" =====
+function renderizarGraficoConversion(facturas) {
+  const cont = document.getElementById('graficoConversionProductos');
+  const tabla = document.getElementById('tablaResumenConversion');
+  if (!cont || !tabla) return;
+
+  const resumen = {};
+  (facturas || []).forEach(fac => {
+    const items = Array.isArray(fac.items) ? fac.items : [];
+    items.forEach(it => {
+      const prod = it.producto || it.tipo || 'Sin especificar';
+      const pesoBrutoLb = Number(it.pesoNeto ?? it.pesoBruto ?? it.peso ?? 0);
+      const pesoQq = pesoBrutoLb / 100;
+      const desc = Number(it.descuentoDirecto ?? it.descuento_pct ?? it.humedad ?? 0);
+
+      const conv = calcularConversionItem(pesoQq, prod, desc);
+      const key = conv.regla.nombre;
+
+      if (!resumen[key]) {
+        resumen[key] = {
+          nombre: key,
+          qqComprados: 0,
+          qqSecos: 0,
+          unidadFinal: conv.regla.unidadFinal
+        };
+      }
+      resumen[key].qqComprados += conv.pesoComprado;
+      resumen[key].qqSecos += conv.pesoSeco;
+    });
+  });
+
+  const lista = Object.values(resumen).sort((a, b) => b.qqComprados - a.qqComprados);
+  if (!lista.length) {
+    cont.innerHTML = '<p class="text-xs text-gray-400">Sin compras registradas para calcular conversión.</p>';
+    tabla.innerHTML = '';
+    return;
+  }
+
+  const maxQq = Math.max(...lista.map(x => x.qqComprados), 1);
+
+  // Barras comparativas (Comprado vs Equivalente Seco)
+  cont.innerHTML = lista.map(x => {
+    const pctComprado = Math.max((x.qqComprados / maxQq) * 100, 2);
+    const pctSeco = Math.max((x.qqSecos / maxQq) * 100, 2);
+    const rendimientoPct = x.qqComprados > 0 ? ((x.qqSecos / x.qqComprados) * 100).toFixed(1) : '0.0';
+
+    return `
+      <div class="p-2.5 rounded-lg border border-gray-100 bg-gray-50/60">
+        <div class="flex justify-between items-center text-xs mb-1.5">
+          <span class="font-semibold text-gray-800">${x.nombre}</span>
+          <span class="text-gray-600">
+            <b>${x.qqComprados.toFixed(2)} qq</b> → <b class="text-green-700">${x.qqSecos.toFixed(2)} ${x.unidadFinal}</b> (${rendimientoPct}%)
+          </span>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] w-16 text-gray-500">Comprado</span>
+            <div class="flex-1 bg-gray-200 h-2.5 rounded-full overflow-hidden">
+              <div class="h-full bg-gray-400 rounded-full" style="width:${pctComprado}%"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] w-16 text-green-700 font-medium">Seco eq.</span>
+            <div class="flex-1 bg-green-100 h-2.5 rounded-full overflow-hidden">
+              <div class="h-full rounded-full" style="width:${pctSeco}%; background-color:#4B7A26;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Tabla compacta de factores reales logrados
+  tabla.innerHTML = `
+    <table class="w-full text-xs text-left border-t border-gray-200">
+      <thead>
+        <tr class="text-gray-500">
+          <th class="py-1.5 pr-2">Producto</th>
+          <th class="py-1.5 px-2 text-right">Comprado (qq)</th>
+          <th class="py-1.5 px-2 text-right">Seco est. (qq)</th>
+          <th class="py-1.5 pl-2 text-right">Relación real</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        ${lista.map(x => {
+          const relReal = x.qqSecos > 0 ? (x.qqComprados / x.qqSecos).toFixed(2) : '-';
+          return `
+            <tr>
+              <td class="py-1.5 pr-2 font-medium text-gray-800">${x.nombre}</td>
+              <td class="py-1.5 px-2 text-right">${x.qqComprados.toFixed(2)}</td>
+              <td class="py-1.5 px-2 text-right font-semibold text-green-700">${x.qqSecos.toFixed(2)}</td>
+              <td class="py-1.5 pl-2 text-right text-gray-600">${relReal}:1</td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
     </script>
     <script src="./offline.js" defer></script>
     <!-- ====================================== -->
