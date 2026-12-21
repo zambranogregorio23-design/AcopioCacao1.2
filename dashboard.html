@@ -885,10 +885,60 @@
         Gestiona obreros, gerentes, subgerentes y demás áreas con contacto de emergencia, cargas familiares y datos médicos.
       </p>
     </div>
-    <button type="button" onclick="abrirFormularioEmpleado()"
-      class="px-3 py-1.5 rounded-lg bg-green-700 text-white text-xs font-semibold hover:bg-green-800">
-      + Nuevo empleado
-    </button>
+    <div class="flex items-center gap-2">
+      <!-- Botón para elegir qué campos usar en Nómina -->
+      <div class="relative">
+        <button type="button" onclick="toggleSelectorCamposNomina()"
+          class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700 text-xs font-semibold hover:bg-gray-50">
+          Campos visibles
+        </button>
+        <div id="panelCamposNomina"
+          class="hidden absolute right-0 mt-1.5 w-64 rounded-xl border border-gray-200 bg-white shadow-lg p-3 z-20 text-xs space-y-2">
+          <div class="font-bold text-gray-800 border-b border-gray-100 pb-1">Elige los campos a mostrar</div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="cargo" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Cargo</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="sueldo" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Sueldo / tarifa ($)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="modalidad_pago" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Modalidad de pago</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="telefono" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Teléfono</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="correo" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Correo electrónico</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="cargas_familiares" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Cargas familiares</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="tipo_sangre" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Tipo de sangre</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="contactos_emergencia" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Números de contacto / emergencia</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" data-toggle-campo="enfermedades" checked onchange="actualizarCamposVisiblesNomina()" />
+            <span>Enfermedades que padece</span>
+          </label>
+        </div>
+      </div>
+
+      <button type="button" onclick="abrirFormularioEmpleado()"
+        class="px-3 py-1.5 rounded-lg bg-green-700 text-white text-xs font-semibold hover:bg-green-800">
+        + Nuevo empleado
+      </button>
+    </div>
   </div>
 
   <!-- Filtro por sector -->
