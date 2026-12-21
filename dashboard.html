@@ -4425,7 +4425,42 @@ function renderizarGraficoConversion(facturasInput) {
       </div>
     `;
   }).join('');
+const ordenProductos = [
+  'cacao seco',
+  'cacao semiseco',
+  'cacao escurrido',
+  'cacao en baba',
+  'maracuyá',
+  'pimienta',
+  'café'
+];
 
+// Si no existe "Cacao escurrido" en lista, lo agregamos en 0 para que aparezca en el orden pedido
+const tieneEscurrido = lista.some(item =>
+  (item.nombre || '').toLowerCase().includes('escurrido')
+);
+if (!tieneEscurrido) {
+  lista.push({
+    nombre: 'Cacao escurrido',
+    qqComprados: 0,
+    qqSecos: 0,
+    unidadFinal: 'qq secos'
+  });
+}
+
+// Ordenar según: Cacao seco -> Cacao semiseco -> Cacao escurrido -> Cacao en baba -> lo que sigue
+lista.sort((a, b) => {
+  const nomA = (a.nombre || '').toLowerCase();
+  const nomB = (b.nombre || '').toLowerCase();
+
+  const idxA = ordenProductos.findIndex(p => nomA.includes(p));
+  const idxB = ordenProductos.findIndex(p => nomB.includes(p));
+
+  const posA = idxA === -1 ? ordenProductos.length : idxA;
+  const posB = idxB === -1 ? ordenProductos.length : idxB;
+
+  return posA - posB;
+});
   tabla.innerHTML = `
     <table class="w-full text-xs text-left border-t border-gray-200">
       <thead>
