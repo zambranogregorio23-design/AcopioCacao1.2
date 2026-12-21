@@ -306,6 +306,28 @@
                 <p class="text-xs text-gray-500 mb-2" id="maxTop5">máx 0.00 qq</p>
                 <div class="grafico-box-tall"><canvas id="graficoTop5"></canvas></div>
             </div>
+<!-- ===== CONVERSIÓN Y RENDIMIENTO POR PRODUCTO ===== -->
+<div class="bg-white rounded-xl border border-gray-200 p-4 mt-4 shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <div>
+      <h3 class="text-sm font-bold text-gray-800">Conversión a producto seco por producto</h3>
+      <p class="text-xs text-gray-500">
+        Calculado con el descuento directo / humedad ingresada o con el factor estándar (ej. 2.86 qq baba = 1 qq seco).
+      </p>
+    </div>
+    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-50 text-green-800 border border-green-200">
+      Equivalencia en qq secos
+    </span>
+  </div>
+
+  <!-- Contenedor del gráfico estadístico -->
+  <div id="graficoConversionProductos" class="space-y-3">
+    <p class="text-xs text-gray-400">Sin datos de conversión aún. Agrega compras para ver el rendimiento.</p>
+  </div>
+
+  <!-- Resumen numérico por producto -->
+  <div id="tablaResumenConversion" class="mt-4 overflow-x-auto"></div>
+</div>
 
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Metas del centro</h3>
