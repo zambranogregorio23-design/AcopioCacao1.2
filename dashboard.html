@@ -4541,6 +4541,178 @@ function restaurarZonaActualRendimiento() {
 }
 
 document.addEventListener('DOMContentLoaded', poblarSelectorZonas);
+let empleadosNominaCache = [];
+let sectorNominaActivo = 'Todos';
+
+function cambiarPestanaNomina() {
+  document.querySelectorAll('[id^="seccion"]').forEach(sec => sec.classList.add('hidden'));
+  const secNom = document.getElementById('seccionNomina');
+  if (secNom) secNom.classList.remove('hidden');
+  cargarNominaDesdeSupabase();
+}
+
+function filtrarSectorNomina(sector) {
+  sectorNominaActivo = sector || 'Todos';
+  document.querySelectorAll('.btn-sector-nomina').forEach(btn => {
+    const activo = btn.dataset.sector === sectorNominaActivo;
+    btn.className = activo
+      ? 'btn-sector-nomina px-3 py-1 rounded-full bg-green-700 text-white font-medium'
+      : 'btn-sector-nomina px-3 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200';
+  });
+  renderizarNominaSectorizada();
+}
+
+function abrirFormularioEmpleado(emp = null) {
+  const form = document.getElementById('formEmpleadoNomina');
+  if (!form) return;
+  form.classList.remove('hidden');
+
+  document.getElementById('empId').value = emp?.id || '';
+  document.getElementById('empNombres').value = emp?.nombres || '';
+  document.getElementById('empApellidos').value = emp?.apellidos || '';
+  document.getElementById('empCedula').value = emp?.cedula || '';
+  document.getElementById('empSector').value = emp?.sector || 'Obreros';
+  document.getElementById('empCargo').value = emp?.cargo || '';
+  document.getElementById('empTelefono').value = emp?.telefono || '';
+  document.getElementById('empCorreo').value = emp?.correo || '';
+  document.getElementById('empCargas').value = emp?.cargas_familiares ?? 0;
+  document.getElementById('empTipoSangre').value = emp?.tipo_sangre || '';
+  document.getElementById('empContactosEmergencia').value = Array.isArray(emp?.contactos_emergencia)
+    ? emp.contactos_emergencia.map(c => c.texto || `${c.nombre || ''} (${c.parentesco || ''}): ${c.telefono || ''}`).join(' | ')
+    : (emp?.contactos_emergencia || '');
+  document.getElementById('empEnfermedades').value = emp?.enfermedades || 'Ninguna';
+}
+
+function cerrarFormularioEmpleado() {
+  const form = document.getElementById('formEmpleadoNomina');
+  if (form) {
+    form.reset();
+    form.classList.add('hidden');
+    document.getElementById('empId').value = '';
+  }
+}
+
+async function cargarNominaDesdeSupabase() {
+  const cont = document.getElementById('listaNominaEmpleados');
+  if (!cont || typeof supabaseClient === 'undefined') return;
+
+  let query = supabaseClient.from('empleados').select('*').order('nombres', { ascending: true });
+  if (typeof centroIdActual !== 'undefined' && centroIdActual) {
+    query = query.eq('centro_id', centroIdActual);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    cont.innerHTML = `<p class="text-xs text-red-600">Error cargando nómina: ${error.message}</p>`;
+    return;
+  }
+
+  empleadosNominaCache = Array.isArray(data) ? data : [];
+  renderizarNominaSectorizada();
+}
+
+async function guardarEmpleadoSupabase(event) {
+  event.preventDefault();
+  if (typeof supabaseClient === 'undefined') return;
+
+  const idEdit = document.getElementById('empId').value.trim();
+  const rawContactos = document.getElementById('empContactosEmergencia').value.trim();
+  const contactosArr = rawContactos
+    ? rawContactos.split('|').map(t => ({ texto: t.trim() })).filter(x => x.texto)
+    : [];
+
+  const payload = {
+    centro_id: typeof centroIdActual !== 'undefined' ? centroIdActual : null,
+    nombres: document.getElementById('empNombres').value.trim(),
+    apellidos: document.getElementById('empApellidos').value.trim(),
+    cedula: document.getElementById('empCedula').value.trim(),
+    sector: document.getElementById('empSector').value,
+    cargo: document.getElementById('empCargo').value.trim(),
+    telefono: document.getElementById('empTelefono').value.trim(),
+    correo: document.getElementById('empCorreo').value.trim(),
+    cargas_familiares: parseInt(document.getElementById('empCargas').value, 10) || 0,
+    contactos_emergencia: contactosArr,
+    tipo_sangre: document.getElementById('empTipoSangre').value,
+    enfermedades: document.getElementById('empEnfermedades').value.trim() || 'Ninguna'
+  };
+
+  const res = idEdit
+    ? await supabaseClient.from('empleados').update(payload).eq('id', idEdit)
+    : await supabaseClient.from('empleados').insert([payload]);
+
+  if (res.error) {
+    alert('No se pudo guardar el empleado: ' + res.error.message);
+    return;
+  }
+
+  cerrarFormularioEmpleado();
+  await cargarNominaDesdeSupabase();
+}
+
+function renderizarNominaSectorizada() {
+  const cont = document.getElementById('listaNominaEmpleados');
+  if (!cont) return;
+
+  const filtrados = sectorNominaActivo === 'Todos'
+    ? empleadosNominaCache
+    : empleadosNominaCache.filter(e => e.sector === sectorNominaActivo);
+
+  if (!filtrados.length) {
+    cont.innerHTML = '<p class="text-xs text-gray-400">No hay empleados registrados en este sector.</p>';
+    return;
+  }
+
+  const grupos = {};
+  filtrados.forEach(emp => {
+    const sec = emp.sector || 'Sin sector';
+    if (!grupos[sec]) grupos[sec] = [];
+    grupos[sec].push(emp);
+  });
+
+  cont.innerHTML = Object.entries(grupos).map(([sector, lista]) => `
+    <div class="border border-gray-200 rounded-xl overflow-hidden">
+      <div class="bg-gray-50 px-3 py-2 text-xs font-bold text-gray-800 flex justify-between">
+        <span>${sector}</span>
+        <span class="text-gray-500">${lista.length}</span>
+      </div>
+      <div class="divide-y divide-gray-100">
+        ${lista.map(emp => {
+          const contactosTxt = Array.isArray(emp.contactos_emergencia) && emp.contactos_emergencia.length
+            ? emp.contactos_emergencia.map(c => c.texto || c.telefono || '').filter(Boolean).join(' | ')
+            : 'No registrado';
+          return `
+            <div class="p-3 text-xs flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+              <div class="space-y-1">
+                <div class="font-bold text-gray-900">
+                  ${emp.nombres} ${emp.apellidos}
+                  <span class="font-normal text-gray-500">· CI: ${emp.cedula} · ${emp.cargo || emp.sector}</span>
+                </div>
+                <div class="text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
+                  <span><b>Tel:</b> ${emp.telefono || '-'}</span>
+                  <span><b>Correo:</b> ${emp.correo || '-'}</span>
+                  <span><b>Cargas:</b> ${emp.cargas_familiares ?? 0}</span>
+                  <span><b>Sangre:</b> <span class="font-semibold text-red-700">${emp.tipo_sangre || '-'}</span></span>
+                </div>
+                <div class="text-gray-600">
+                  <b>Emergencia / contacto:</b> ${contactosTxt}
+                </div>
+                <div class="text-gray-700">
+                  <b>Enfermedades:</b> ${emp.enfermedades || 'Ninguna'}
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick='abrirFormularioEmpleado(${JSON.stringify(emp).replace(/'/g, "&apos;")})'
+                  class="px-2.5 py-1 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
+                  Editar
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+}
 
     </script>
     <script src="./offline.js" defer></script>
