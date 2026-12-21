@@ -731,19 +731,28 @@
                             <option value="precio">Descuento de precio: se paga menos por quintal</option>
                         </select>
                     </div>
-                    <!-- ===== RENDIMIENTO / CONVERSIÓN POR PRODUCTO (QQ : 1 QQ SECO) ===== -->
+   <!-- ===== RENDIMIENTO POR ZONA / LUGAR (QQ : 1 QQ SECO) ===== -->
 <div class="mt-4 pt-4 border-t border-gray-200 space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div>
-      <h4 class="text-sm font-bold text-gray-800">Rendimiento por producto (relación qq : 1 qq seco)</h4>
+      <h4 class="text-sm font-bold text-gray-800">Rendimiento de conversión por zona</h4>
       <p class="text-xs text-gray-500">
-        Define cuántos quintales comprados rinden 1 qq seco/oro cuando no se aplica descuento directo %.
+        El rendimiento varía según el sector/lugar. Selecciona una zona, ajusta las relaciones qq : 1 y guarda.
       </p>
     </div>
-    <button type="button" onclick="restaurarRendimientosEstandar()"
-      class="text-xs px-2.5 py-1 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
-      Restaurar estándar
-    </button>
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="zonaRendimientoSelect" onchange="cambiarZonaRendimiento(this.value)"
+        class="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-800">
+      </select>
+      <button type="button" onclick="agregarNuevaZonaRendimiento()"
+        class="text-xs px-2.5 py-1.5 rounded-lg bg-green-700 text-white font-medium hover:bg-green-800">
+        + Nueva zona
+      </button>
+      <button type="button" onclick="restaurarZonaActualRendimiento()"
+        class="text-xs px-2.5 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
+        Restaurar zona
+      </button>
+    </div>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
@@ -755,7 +764,7 @@
           class="w-24 rounded-lg border border-gray-300 bg-white px-2 py-1 font-medium" />
         <span class="text-gray-600">: 1 qq seco</span>
       </div>
-      <span id="prevRendBaba" class="mt-1 block text-[11px] text-green-700">Factor 0.350 (34.97%)</span>
+      <span id="prevRendBaba" class="mt-1 block text-[11px] text-green-700">Factor 0.350 (35.0%)</span>
     </div>
 
     <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/50">
@@ -766,7 +775,7 @@
           class="w-24 rounded-lg border border-gray-300 bg-white px-2 py-1 font-medium" />
         <span class="text-gray-600">: 1 qq seco</span>
       </div>
-      <span id="prevRendEscurrido" class="mt-1 block text-[11px] text-green-700">Factor 0.400 (40.00%)</span>
+      <span id="prevRendEscurrido" class="mt-1 block text-[11px] text-green-700">Factor 0.400 (40.0%)</span>
     </div>
 
     <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/50">
@@ -777,7 +786,7 @@
           class="w-24 rounded-lg border border-gray-300 bg-white px-2 py-1 font-medium" />
         <span class="text-gray-600">: 1 qq seco</span>
       </div>
-      <span id="prevRendSemiseco" class="mt-1 block text-[11px] text-green-700">Factor 0.800 (80.00%)</span>
+      <span id="prevRendSemiseco" class="mt-1 block text-[11px] text-green-700">Factor 0.800 (80.0%)</span>
     </div>
 
     <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/50">
@@ -799,7 +808,7 @@
           class="w-24 rounded-lg border border-gray-300 bg-white px-2 py-1 font-medium" />
         <span class="text-gray-600">: 1 qq oro</span>
       </div>
-      <span id="prevRendCafe" class="mt-1 block text-[11px] text-green-700">Factor 0.190 (19.01%)</span>
+      <span id="prevRendCafe" class="mt-1 block text-[11px] text-green-700">Factor 0.190 (19.0%)</span>
     </div>
 
     <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/50">
@@ -810,7 +819,7 @@
           class="w-24 rounded-lg border border-gray-300 bg-white px-2 py-1 font-medium" />
         <span class="text-gray-600">: 1 qq seco</span>
       </div>
-      <span id="prevRendPimienta" class="mt-1 block text-[11px] text-green-700">Factor 0.260 (25.97%)</span>
+      <span id="prevRendPimienta" class="mt-1 block text-[11px] text-green-700">Factor 0.260 (26.0%)</span>
     </div>
 
     <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/50">
