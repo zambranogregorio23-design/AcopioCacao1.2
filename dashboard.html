@@ -3018,7 +3018,15 @@ try {
        function renderizarFacturasHTML() {
   const cont = document.getElementById('contenedorFacturas');
   let html = '';
-  facturasCache.forEach(f => {
+  const listaParaMostrar = typeof filtrarFacturasPorDia === 'function'
+    ? filtrarFacturasPorDia(facturasCache)
+    : (Array.isArray(facturasCache) ? facturasCache : []);
+
+  if (!listaParaMostrar.length) {
+    cont.innerHTML = '<p class="text-gray-400 text-center">No hay facturas para mostrar.</p>';
+    return;
+  }         
+  listaParaMostrar.forEach(f => {
     const esPendiente = f._offline === true;
     const items = itemsPorFacturaCache[f.id] || [];
     const agri = f.agricultores ? f.agricultores.nombre : 'Desconocido';
