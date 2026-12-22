@@ -359,24 +359,33 @@
     btn.classList.remove('tab-inactive');
     btn.classList.add('tab-active');
 
-         const secNomina = document.getElementById('seccionNomina');
-    const secActivos = document.getElementById('seccionActivos');
+             const mapaPestanas = {
+      tabControl: 'seccionControl',
+      tabComprar: 'seccionComprar',
+      tabAgricultores: 'seccionAgricultores',
+      tabFacturas: 'seccionFacturas',
+      tabCaja: 'seccionCaja',
+      tabAlertas: 'seccionAlertas',
+      tabAsistente: 'seccionAsistente',
+      tabAjustes: 'seccionAjustes',
+      tabNomina: 'seccionNomina',
+      tabActivos: 'seccionActivos'
+    };
 
-    if (secNomina) {
-      if (btn.id === 'tabNomina') {
-        secNomina.classList.remove('hidden');
-      } else {
-        secNomina.classList.add('hidden');
+    const todasLasSecciones = Object.values(mapaPestanas)
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+
+    todasLasSecciones.forEach((sec) => sec.classList.add('hidden'));
+
+    const idSeccionActiva = mapaPestanas[btn.id];
+    if (idSeccionActiva) {
+      const seccionActiva = document.getElementById(idSeccionActiva);
+      if (seccionActiva) {
+        seccionActiva.classList.remove('hidden');
       }
     }
 
-    if (secActivos) {
-      if (btn.id === 'tabActivos') {
-        secActivos.classList.remove('hidden');
-      } else {
-        secActivos.classList.add('hidden');
-      }
-    }
   // ================= LÓGICA DE ACTIVOS FIJOS =================
   const formActivo = document.getElementById('formActivo');
   const tablaActivosBody = document.getElementById('tablaActivosBody');
