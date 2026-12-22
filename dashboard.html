@@ -5111,6 +5111,29 @@ function renderizarNominaSectorizada() {
     </div>
   `).join('');
 }
+document.addEventListener('DOMContentLoaded', () => {
+  const btnImprimirTicket = document.getElementById('btnImprimirTicket');
+  if (btnImprimirTicket) {
+    btnImprimirTicket.addEventListener('click', () => {
+      const elTicket = document.getElementById('ticketContenido');
+      const textoTicket = elTicket ? (elTicket.innerText || elTicket.textContent || '').trim() : '';
+
+      if (!textoTicket) {
+        alert('No hay contenido de ticket para imprimir.');
+        return;
+      }
+
+      if (typeof imprimirTicketConMacGuardada === 'function') {
+        imprimirTicketConMacGuardada(textoTicket);
+      } else if (window.offline && typeof window.offline.imprimirTextoBluetooth === 'function') {
+        const mac = localStorage.getItem('acopiocacao_impresora_mac');
+        window.offline.imprimirTextoBluetooth(mac, textoTicket);
+      } else {
+        alert('La función de impresión no está disponible.');
+      }
+    });
+  }
+});
 
     </script>
     <script src="./offline.js" defer></script>
