@@ -4178,6 +4178,55 @@ function formatearTextoPara58mm(texto, ancho = 32) {
 
   return lineasSalida.join('\n').trimEnd() + '\n\n\n';
 }
+function imagenLogoAEscPosBase64(imgEl, anchoMaxPx = 208, umbral = 165) {
+  if (!imgEl || !imgEl.complete || !imgEl.naturalWidth || imgEl.classList.contains('hidden')) {
+    return null;
+  }
+
+  const ancho = Math.floor(Math.min(anchoMaxPx, imgEl.naturalWidth) / 8) * 8;
+  if (ancho <= 0) return null;
+  const alto = Math.max(8, Math.round((imgEl.naturalHeight / imgEl.naturalWidth) * ancho));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = ancho;
+  canvas.height = alto;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, ancho, alto);
+  ctx.drawImage(imgEl, 0, 0, ancho, alto);
+
+  const { data } = ctx.getImageData(0, 0, ancho, alto);
+  const bytesPorFila = ancho / 8;
+  const header = [0x1b, 0x61, 0x01, 0x1d, 0x76, 0x30, 0x00, bytesPorFila & 0xff, (bytesPorFila >> 8) & 0xff, alto & 0xff, (alto >> 8) & 0xff];
+  const raster = [];
+
+  for (let y = 0; y < alto; y++) {
+    for (let xByte = 0; xByte < bytesPorFila; xByte++) {
+      let b = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        const px = (xByte * 8 + bit) * 4 + y * ancho * 4;
+        const r = data[px];
+        const g = data[px + 1];
+        const bl = data[px + 2];
+        const a = data[px + 3];
+        const gris = a < 128 ? 255 : (0.299 * r + 0.587 * g + 0.114 * bl);
+        if (gris < umbral) {
+          b |= (1 << (7 - bit));
+        }
+      }
+      raster.push(b);
+    }
+  }
+
+  const footer = [0x0a, 0x1b, 0x61, 0x00];
+  const todo = new Uint8Array([...header, ...raster, ...footer]);
+
+  let bin = '';
+  for (let i = 0; i < todo.length; i++) {
+    bin += String.fromCharCode(todo[i]);
+  }
+  return btoa(bin);
+}
 
 function imprimirTicketConMacGuardada(textoTicket) {
   const mac = obtenerMacImpresora(false);
@@ -4188,8 +4237,18 @@ function imprimirTicketConMacGuardada(textoTicket) {
     return;
   }
 
- const textoFormateado = formatearTextoPara58mm(textoTicket, 32);
-window.offline.imprimirTextoBluetooth(mac, textoFormateado);
+  const textoFormateado = formatearTextoPara58mm(textoTicket, 32);
+  const imgLogo = document.getElementById('ticketLogo');
+  const logoBase64 = imagenLogoAEscPosBase64(imgLogo, 208, 165);
+
+  if (logoBase64 && window.AndroidApp && typeof window.AndroidApp.printRawBase64 === 'function') {
+    window.AndroidApp.printRawBase64(mac, logoBase64);
+    setTimeout(() => {
+      window.offline.imprimirTextoBluetooth(mac, textoFormateado);
+    }, 350);
+  } else {
+    window.offline.imprimirTextoBluetooth(mac, textoFormateado);
+  }
 }
 
         // --- EXPORTACIONES ---
