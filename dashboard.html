@@ -5161,15 +5161,16 @@ document.addEventListener('DOMContentLoaded', () => {
         alert('No hay contenido de ticket para imprimir.');
         return;
       }
-
-      if (typeof imprimirTicketConMacGuardada === 'function') {
-        imprimirTicketConMacGuardada(textoTicket);
-      } else if (window.offline && typeof window.offline.imprimirTextoBluetooth === 'function') {
-        const mac = localStorage.getItem('acopiocacao_impresora_mac');
-        window.offline.imprimirTextoBluetooth(mac, textoTicket);
-      } else {
-        alert('La función de impresión no está disponible.');
-      }
+const ticket58mm = formatearTextoPara58mm(textoTicket, 32);
+            if (typeof imprimirTicketConMacGuardada === 'function') {
+                imprimirTicketConMacGuardada(ticket58mm);
+            } else if (window.offline && typeof window.offline.imprimirTextoBluetooth === 'function') {
+                const mac = localStorage.getItem('acopiocacao_impresora_mac');
+                window.offline.imprimirTextoBluetooth(mac, ticket58mm);
+            } else {
+                alert('La función de impresión no está disponible.');
+            }
+     
     });
   }
 });
