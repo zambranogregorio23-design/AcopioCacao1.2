@@ -351,6 +351,13 @@
     nav.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
+    const tabsMenu = nav.querySelectorAll('button[id^="tab"]');
+    tabsMenu.forEach((t) => {
+      t.classList.remove('tab-active');
+      t.classList.add('tab-inactive');
+    });
+    btn.classList.remove('tab-inactive');
+    btn.classList.add('tab-active');
 
          const secNomina = document.getElementById('seccionNomina');
     const secActivos = document.getElementById('seccionActivos');
