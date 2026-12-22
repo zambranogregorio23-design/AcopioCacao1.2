@@ -4392,39 +4392,6 @@ function renderizarGraficoConversion(facturasInput) {
     tabla.innerHTML = '';
     return;
   }
-
-  const maxQq = Math.max(...lista.map(x => x.qqComprados), 1);
-
-  cont.innerHTML = lista.map(x => {
-    const pctComprado = Math.max((x.qqComprados / maxQq) * 100, 2);
-    const pctSeco = Math.max((x.qqSecos / maxQq) * 100, 2);
-    const rendimientoPct = x.qqComprados > 0 ? ((x.qqSecos / x.qqComprados) * 100).toFixed(1) : '0.0';
-
-    return `
-      <div class="p-2.5 rounded-lg border border-gray-100 bg-gray-50/60">
-        <div class="flex justify-between items-center text-xs mb-1.5">
-          <span class="font-semibold text-gray-800">${x.nombre}</span>
-          <span class="text-gray-600">
-            <b>${x.qqComprados.toFixed(2)} qq</b> → <b class="text-green-700">${x.qqSecos.toFixed(2)} ${x.unidadFinal}</b> (${rendimientoPct}%)
-          </span>
-        </div>
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] w-16 text-gray-500">Comprado</span>
-            <div class="flex-1 bg-gray-200 h-2.5 rounded-full overflow-hidden">
-              <div class="h-full bg-gray-400 rounded-full" style="width:${pctComprado}%"></div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] w-16 text-green-700 font-medium">Seco eq.</span>
-            <div class="flex-1 bg-green-100 h-2.5 rounded-full overflow-hidden">
-              <div class="h-full rounded-full" style="width:${pctSeco}%; background-color:#4B7A26;"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
 const ordenProductos = [
   'cacao seco',
   'cacao semiseco',
@@ -4449,6 +4416,7 @@ if (!tieneEscurrido) {
 }
 
 // Ordenar según: Cacao seco -> Cacao semiseco -> Cacao escurrido -> Cacao en baba -> lo que sigue
+
 lista.sort((a, b) => {
   const nomA = (a.nombre || '').toLowerCase();
   const nomB = (b.nombre || '').toLowerCase();
@@ -4461,6 +4429,14 @@ lista.sort((a, b) => {
 
   return posA - posB;
 });
+
+const maxQq = Math.max(...lista.map(x => x.qqComprados), 1);
+
+cont.innerHTML = lista.map(x => {
+  const pctComprado = Math.max((x.qqComprados / maxQq) * 100, 2);
+  const pctSeco = Math.max((x.qqSecos / maxQq) * 100, 2);
+  const rendimientoPct = x.qqComprados > 0 ? ((x.qqSecos / x.qqComprados) * 100).toFixed(1) : '0.0';
+}).join('');
   tabla.innerHTML = `
     <table class="w-full text-xs text-left border-t border-gray-200">
       <thead>
