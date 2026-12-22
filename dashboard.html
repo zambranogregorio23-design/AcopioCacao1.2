@@ -4058,24 +4058,36 @@ alert(
         window.cordova ||
         /AcopioCacaoApp|AndroidWebView/i.test(navigator.userAgent)
     );
+const esAppNativa = Boolean(
+      (window.offline && typeof window.offline.isNativeAndroidApp === 'function' && window.offline.isNativeAndroidApp()) ||
+      cnApp
+    );
 
-    if (enApp) {
-        if (nombre === 'Impresora Bluetooth') {
-            if (window.Android && typeof window.Android.conectarImpresora === 'function') {
-                window.Android.conectarImpresora();
-                return;
-            }
-            if (window.AndroidInterface && typeof window.AndroidInterface.conectarImpresora === 'function') {
-                window.AndroidInterface.conectarImpresora();
-                return;
-            }
-            if (typeof window.conectarImpresoraBluetooth === 'function') {
-                window.conectarImpresoraBluetooth();
-                return;
-            }
-            alert('La app está detectada, pero falta conectar el método de Impresora Bluetooth en el APK.');
-            return;
+    if (esAppNativa) {
+      if (nombre === 'Impresora Bluetooth' || nombre === 'Impresora Bluetooth clásica') {
+        if (window.offline && typeof window.offline.solicitarPermisosBluetooth === 'function') {
+          window.offline.solicitarPermisosBluetooth(true);
         }
+        if (window.offline && typeof window.offline.obtenerDispositivosBluetooth === 'function') {
+          const dispositivos = window.offline.obtenerDispositivosBluetooth(false);
+          console.log('Dispositivos Bluetooth emparejados:', dispositivos);
+          if (!dispositivos.length) {
+            alert('Permiso solicitado o sin impresoras emparejadas. Revisa el Bluetooth de Android y empareja tu impresora.');
+          } else {
+            const nombres = dispositivos.map((d) => `${d.name || 'Dispositivo'} (${d.address || ''})`).join('\n');
+            alert('Impresoras emparejadas encontradas:\n' + nombres);
+          }
+        }
+        return;
+      }
+
+      if (typeof window.conectarImpresoraBluetooth === 'function' && nombre.includes('Bluetooth')) {
+        window.conectarImpresoraBluetooth(nombre);
+        return;
+      }
+
+      alert(`La función "${nombre}" está detectada en la app, pero aún falta conectar su método nativo en el APK.`);
+      return;
     }
 
     alert(`"${nombre}" solo está disponible en la aplicación móvil (APK). Desde la web puedes operar con la balanza en modo manual.`);
