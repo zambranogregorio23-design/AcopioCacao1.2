@@ -264,15 +264,12 @@
   function getPlatformInfo() {
     const bridge = getAndroidBridge();
     if (!bridge) {
-      return {
-        isNative: false,
-        platform: 'web',
-        sdkInt: null
-      };
+      return { isNative: false, platform: 'web', sdkInt: null };
     }
     try {
       if (typeof bridge.getPlatformInfo === 'function') {
-        return JSON.parse(bridge.getPlatformInfo());
+        const info = JSON.parse(bridge.getPlatformInfo());
+        return { isNative: true, platform: 'android', ...info };
       }
     } catch (e) {
       console.warn('[android] error leyendo getPlatformInfo:', e);
@@ -280,10 +277,12 @@
     return { isNative: true, platform: 'android', sdkInt: null };
   }
 
-  function solicitarPermisosBluetooth() {
+  function solicitarPermisosBluetooth(mostrarAlertaSiWeb = true) {
     const bridge = getAndroidBridge();
     if (!bridge) {
-      alert('"Impresora Bluetooth" solo está disponible en la aplicación móvil (APK).');
+      if (mostrarAlertaSiWeb) {
+        alert('"Impresora Bluetooth" solo está disponible en la aplicación móvil (APK).');
+      }
       return false;
     }
     if (typeof bridge.requestBluetoothPermissions === 'function') {
@@ -293,10 +292,12 @@
     return false;
   }
 
-  function obtenerDispositivosBluetooth() {
+  function obtenerDispositivosBluetooth(mostrarAlertaSiWeb = false) {
     const bridge = getAndroidBridge();
     if (!bridge) {
-      alert('"Impresora Bluetooth" solo está disponible en la aplicación móvil (APK).');
+      if (mostrarAlertaSiWeb) {
+        alert('"Impresora Bluetooth" solo está disponible en la aplicación móvil (APK).');
+      }
       return [];
     }
     if (typeof bridge.getPairedBluetoothDevices !== 'function') {
@@ -312,10 +313,12 @@
     }
   }
 
-  function imprimirTextoBluetooth(macAddress, text) {
+  function imprimirTextoBluetooth(macAddress, text, mostrarAlertaSiWeb = true) {
     const bridge = getAndroidBridge();
     if (!bridge) {
-      alert('"Impresora Bluetooth" solo está disponible en la aplicación móvil (APK).');
+      if (mostrarAlertaSiWeb) {
+        alert('"Impresora Bluetooth" solo está disponible en la aplicación móvil (APK).');
+      }
       return false;
     }
     if (!macAddress) {
@@ -329,15 +332,16 @@
     return false;
   }
 
-  // Callbacks invocados desde MainActivity.kt vía evaluateJavascript
   window.onBluetoothPermissionResult = function (payload) {
-    console.log('[android] onBluetoothPermissionResult:', payload);
-    window.dispatchEvent(new CustomEvent('android:bluetooth-permission', { detail: payload }));
+    const normalizado = typeof payload === 'boolean' ? { granted: payload } : (payload || {});
+    console.log('[android] onBluetoothPermissionResult:', normalizado);
+    window.dispatchEvent(new CustomEvent('android:bluetooth-permission', { detail: normalizado }));
   };
 
   window.onPrintResult = function (payload) {
-    console.log('[android] onPrintResult:', payload);
-    window.dispatchEvent(new CustomEvent('android:print-result', { detail: payload }));
+    const normalizado = typeof payload === 'boolean' ? { ok: payload } : (payload || {});
+    console.log('[android] onPrintResult:', normalizado);
+    window.dispatchEvent(new CustomEvent('android:print-result', { detail: normalizado }));
   };
   // ---------- API GLOBAL ----------
  window.offline = {
