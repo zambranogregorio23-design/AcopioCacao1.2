@@ -257,10 +257,95 @@
           class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-100">
           Nómina
         </button>
+            <button type="button" id="tabActivos" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-100">Activos</button>
         </div>
     </nav>
 
     <div class="p-3 max-w-4xl mx-auto space-y-3">
+      <!-- ================= ACTIVOS FIJOS ================= -->
+<section id="seccionActivos" class="hidden space-y-3">
+  <div class="card space-y-3">
+    <div>
+      <h2 class="text-base font-bold">Activos fijos de la empresa</h2>
+      <p class="text-xs text-gray-500">Registra carros, motos, muebles, computadoras, balanzas y otros equipos.</p>
+    </div>
+
+    <form id="formActivo" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+      <div>
+        <label class="block text-xs font-medium mb-1">Categoría</label>
+        <select id="activoCategoria" required class="w-full border rounded px-2 py-1.5">
+          <option value="Vehículo (Carro / Moto)">Vehículo (Carro / Moto)</option>
+          <option value="Equipo de cómputo">Equipo de cómputo</option>
+          <option value="Muebles y enseres">Muebles y enseres</option>
+          <option value="Maquinaria / Balanza">Maquinaria / Balanza</option>
+          <option value="Otros">Otros</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1">Nombre / Descripción</label>
+        <input id="activoNombre" type="text" required placeholder="Ej. Moto / Laptop / Balanza" class="w-full border rounded px-2 py-1.5" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1">Placa / Serie / Código</label>
+        <input id="activoCodigo" type="text" placeholder="Ej. ABC-1234 o Serie" class="w-full border rounded px-2 py-1.5" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1">Valor de compra ($)</label>
+        <input id="activoValor" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full border rounded px-2 py-1.5" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1">Fecha de compra</label>
+        <input id="activoFecha" type="date" required class="w-full border rounded px-2 py-1.5" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1">Responsable / Área</label>
+        <input id="activoResponsable" type="text" placeholder="Ej. Bodega / Oficina" class="w-full border rounded px-2 py-1.5" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1">Estado</label>
+        <select id="activoEstado" class="w-full border rounded px-2 py-1.5">
+          <option value="Activo">Activo</option>
+          <option value="En mantenimiento">En mantenimiento</option>
+          <option value="Dañado">Dañado</option>
+          <option value="Dado de baja">Dado de baja</option>
+        </select>
+      </div>
+
+      <div class="flex items-end">
+        <button type="submit" class="w-full px-3 py-2 rounded bg-green-700 text-white text-xs font-semibold">
+          Guardar activo
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card overflow-x-auto">
+    <table class="w-full text-xs text-left">
+      <thead class="border-b text-gray-500">
+        <tr>
+          <th class="py-2 pr-2">Categoría</th>
+          <th class="py-2 px-2">Activo</th>
+          <th class="py-2 px-2">Placa / Serie</th>
+          <th class="py-2 px-2">Responsable</th>
+          <th class="py-2 px-2">Estado</th>
+          <th class="py-2 px-2 text-right">Valor ($)</th>
+          <th class="py-2 pl-2 text-right">Acción</th>
+        </tr>
+      </thead>
+      <tbody id="tablaActivosBody" class="divide-y">
+        <tr>
+          <td colspan="7" class="py-4 text-center text-gray-400">Sin activos registrados aún.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>  
         <script>
   document.addEventListener('DOMContentLoaded', () => {
     const nav = document.querySelector('nav');
@@ -270,14 +355,25 @@
       const btn = e.target.closest('button');
       if (!btn) return;
 
-      const secNomina = document.getElementById('seccionNomina');
-      if (!secNomina) return;
+         const secNomina = document.getElementById('seccionNomina');
+    const secActivos = document.getElementById('seccionActivos');
 
+    if (secNomina) {
       if (btn.id === 'tabNomina') {
         secNomina.classList.remove('hidden');
       } else {
         secNomina.classList.add('hidden');
       }
+    }
+
+    if (secActivos) {
+      if (btn.id === 'tabActivos') {
+        secActivos.classList.remove('hidden');
+      } else {
+        secActivos.classList.add('hidden');
+      }
+    }
+
     });
   });
 </script>
