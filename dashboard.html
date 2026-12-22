@@ -4060,7 +4060,7 @@ alert(
     );
 const esAppNativa = Boolean(
       (window.offline && typeof window.offline.isNativeAndroidApp === 'function' && window.offline.isNativeAndroidApp()) ||
-      cnApp
+      enApp
     );
 
     if (esAppNativa) {
@@ -4092,7 +4092,67 @@ const esAppNativa = Boolean(
 
     alert(`"${nombre}" solo está disponible en la aplicación móvil (APK). Desde la web puedes operar con la balanza en modo manual.`);
 }
-        
+        const KEY_IMPRESORA_MAC = 'acopiocacao_impresora_mac';
+const KEY_IMPRESORA_NOMBRE = 'acopiocacao_impresora_nombre';
+
+function obtenerMacImpresora(forzarSeleccion = false) {
+  const macGuardada = localStorage.getItem(KEY_IMPRESORA_MAC);
+  if (macGuardada && !forzarSeleccion) {
+    return macGuardada;
+  }
+
+  if (!window.offline || typeof window.offline.obtenerDispositivosBluetooth !== 'function') {
+    alert('El puente Bluetooth no está disponible en este entorno.');
+    return null;
+  }
+
+  if (typeof window.offline.solicitarPermisosBluetooth === 'function') {
+    window.offline.solicitarPermisosBluetooth(true);
+  }
+
+  const dispositivos = window.offline.obtenerDispositivosBluetooth(true) || [];
+  if (!dispositivos.length) {
+    alert('No se encontraron dispositivos Bluetooth emparejados. Vincúlalo primero en Ajustes de Android.');
+    return null;
+  }
+
+  const opcionesTexto = dispositivos
+    .map((d, i) => `${i + 1}. ${d.name || 'Dispositivo Bluetooth'} (${d.address})`)
+    .join('\n');
+
+  const entrada = prompt(
+    `Elige el número de impresora a guardar:\n\n${opcionesTexto}`,
+    '1'
+  );
+
+  if (entrada === null) return null;
+
+  const indice = parseInt(entrada.trim(), 10) - 1;
+  const elegida = dispositivos[indice];
+
+  if (!elegida || !elegida.address) {
+    alert('Selección no válida.');
+    return null;
+  }
+
+  localStorage.setItem(KEY_IMPRESORA_MAC, elegida.address);
+  localStorage.setItem(KEY_IMPRESORA_NOMBRE, elegida.name || 'Impresora Bluetooth');
+  alert(`Impresora guardada: ${elegida.name || 'Impresora Bluetooth'} (${elegida.address})`);
+  return elegida.address;
+}
+
+function imprimirTicketConMacGuardada(textoTicket) {
+  const mac = obtenerMacImpresora(false);
+  if (!mac) return;
+
+  if (!window.offline || typeof window.offline.imprimirTextoBluetooth !== 'function') {
+    alert('No se encontró la función imprimirTextoBluetooth.');
+    return;
+  }
+
+  window.offline.imprimirTextoBluetooth(mac, String(textoTicket || ''));
+}
+
         // --- EXPORTACIONES ---
         function descargarCSV(nombreArchivo, contenido) {
             const blob = new Blob(["\uFEFF" + contenido], { type: 'text/csv;charset=utf-8;' });
