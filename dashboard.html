@@ -4140,6 +4140,44 @@ function obtenerMacImpresora(forzarSeleccion = false) {
   alert(`Impresora guardada: ${elegida.name || 'Impresora Bluetooth'} (${elegida.address})`);
   return elegida.address;
 }
+function formatearTextoPara58mm(texto, ancho = 32) {
+  const sinAcentos = String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  const lineasSalida = [];
+  for (const lineaRaw of sinAcentos.split('\n')) {
+    const linea = lineaRaw.replace(/\s+$/g, '');
+    if (!linea) {
+      lineasSalida.push('');
+      continue;
+    }
+
+    // Si hay separación amplia de 2+ espacios entre etiqueta y valor, alineamos a 32 cols
+    const partes = linea.split(/\s{2,}/);
+    if (partes.length >= 2) {
+      const izq = partes[0].trim();
+      const der = partes.slice(1).join(' ').trim();
+      const espacios = Math.max(1, ancho - izq.length - der.length);
+      if (izq.length + der.length + 1 <= ancho) {
+        lineasSalida.push(izq + ' '.repeat(espacios) + der);
+        continue;
+      }
+    }
+
+    // Ajuste normal a `ancho` caracteres sin partir palabras a la mitad si es posible
+    let rest = linea;
+    while (rest.length > ancho) {
+      let corte = rest.lastIndexOf(' ', ancho);
+      if (corte <= 0) corte = ancho;
+      lineasSalida.push(rest.slice(0, corte).trimEnd());
+      rest = rest.slice(corte).trimStart();
+    }
+    lineasSalida.push(rest);
+  }
+
+  return lineasSalida.join('\n').trimEnd() + '\n\n\n';
+}
 
 function imprimirTicketConMacGuardada(textoTicket) {
   const mac = obtenerMacImpresora(false);
@@ -4150,7 +4188,8 @@ function imprimirTicketConMacGuardada(textoTicket) {
     return;
   }
 
-  window.offline.imprimirTextoBluetooth(mac, String(textoTicket || ''));
+ const textoFormateado = formatearTextoPara58mm(textoTicket, 32);
+window.offline.imprimirTextoBluetooth(mac, textoFormateado);
 }
 
         // --- EXPORTACIONES ---
