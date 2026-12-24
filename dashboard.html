@@ -255,10 +255,329 @@
             <button id="tabAjustes" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Ajustes</button>
             <button type="button" id="tabNomina" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Nómina</button>
       <button type="button" id="tabActivos" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Activos</button>
+            <button type="button" id="tabKardex" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Kárdex / Transf.</button>
         </div>
     </nav>
 
     <div class="p-3 max-w-4xl mx-auto space-y-3">
+        <!-- ================= KÁRDEX Y TRANSFERENCIAS (SUPABASE) ================= -->
+<section id="seccionKardex" class="hidden space-y-3">
+  <!-- Stock actual por bodega y producto -->
+  <div class="card space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold">Stock actual y costo promedio (Kárdex)</h2>
+        <p class="text-xs text-gray-500">Consulta existencias, costo promedio ponderado y valor total por bodega.</p>
+      </div>
+      <button type="button" id="btnRefrescarKardex" class="btn-outline px-3 py-1.5 text-xs font-semibold">
+        Actualizar
+      </button>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs text-left">
+        <thead class="border-b text-gray-500">
+          <tr>
+            <th class="py-2 pr-2">Bodega</th>
+            <th class="py-2 px-2">Producto</th>
+            <th class="py-2 px-2 text-right">Cantidad</th>
+            <th class="py-2 px-2 text-right">Costo prom.</th>
+            <th class="py-2 pl-2 text-right">Valor total</th>
+          </tr>
+        </thead>
+        <tbody id="tablaStockKardexBody" class="divide-y">
+          <tr><td colspan="5" class="py-4 text-center text-gray-400">Cargando stock...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Registrar movimiento directo en Kárdex (dispara trg_antes_insertar_kardex) -->
+  <div class="card space-y-3">
+    <div>
+      <h3 class="text-base font-bold">Registrar movimiento de Kárdex</h3>
+      <p class="text-xs text-gray-500">Al insertar se ejecuta el trigger de costo promedio ponderado y bloqueo de fila.</p>
+    </div>
+
+    <form id="formMovimientoKardex" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+      <div>
+        <label>Bodega</label>
+        <select id="kdxBodegaId" required></select>
+      </div>
+      <div>
+        <label>Producto</label>
+        <select id="kdxProductoId" required></select>
+      </div>
+      <div>
+        <label>Tipo de movimiento</label>
+        <select id="kdxTipoMov">
+          <option value="ENTRADA_COMPRA">Entrada (Compra / Acopio)</option>
+          <option value="SALIDA_VENTA">Salida (Venta / Despacho)</option>
+          <option value="AJUSTE_ENTRADA">Ajuste Entrada</option>
+          <option value="AJUSTE_SALIDA">Ajuste Salida</option>
+        </select>
+      </div>
+      <div>
+        <label>Lote (opcional)</label>
+        <input type="text" id="kdxLote" placeholder="Ej: LOTE-SD-01">
+      </div>
+      <div>
+        <label>Documento ref.</label>
+        <input type="text" id="kdxDocRef" placeholder="Ej: FAC-001-000123">
+      </div>
+      <div>
+        <label>Cantidad movimiento</label>
+        <input type="number" step="0.0001" min="0.0001" id="kdxCantidad" required placeholder="0.0000">
+      </div>
+      <div>
+        <label>Costo total del movimiento ($)</label>
+        <input type="number" step="0.01" min="0" id="kdxCostoTotal" required placeholder="0.00">
+      </div>
+      <div class="flex items-end">
+        <button type="submit" id="btnGuardarKardex" class="btn-primary w-full py-2.5 text-xs">
+          Registrar en Kárdex
+        </button>
+      </div>
+    </form>
+    <p id="mensajeKardex" class="text-xs hidden"></p>
+  </div>
+
+  <!-- Recepción de transferencia con merma (llama fn_recibir_transferencia) -->
+  <div class="card space-y-3">
+    <div>
+      <h3 class="text-base font-bold">Recepción de transferencia con control de merma</h3>
+      <p class="text-xs text-gray-500">Ejecuta <code>fn_recibir_transferencia</code> para sacar de tránsito, evaluar tolerancia y cargar destino.</p>
+    </div>
+
+    <form id="formRecibirTransferencia" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <div>
+        <label>Guía de transferencia</label>
+        <select id="transfGuiaId" required></select>
+      </div>
+      <div>
+        <label>Ítem / Detalle de la guía</label>
+        <select id="transfDetalleId" required></select>
+      </div>
+      <div>
+        <label>Cantidad recibida</label>
+        <input type="number" step="0.0001" min="0" id="transfCantidadRecibida" required placeholder="0.0000">
+      </div>
+      <div class="sm:col-span-3">
+        <button type="submit" id="btnRecibirTransferencia" class="btn-primary w-full py-2.5 text-xs">
+          Confirmar recepción de transferencia
+        </button>
+      </div>
+    </form>
+    <p id="mensajeTransferencia" class="text-xs hidden"></p>
+  </div>
+
+  <!-- Historial reciente de Kárdex -->
+  <div class="card space-y-2">
+    <h3 class="text-base font-bold">Últimos movimientos en Kárdex</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs text-left">
+        <thead class="border-b text-gray-500">
+          <tr>
+            <th class="py-2 pr-2">Tipo / Doc</th>
+            <th class="py-2 px-2">Bodega</th>
+            <th class="py-2 px-2">Producto</th>
+            <th class="py-2 px-2 text-right">Saldo cant.</th>
+            <th class="py-2 pl-2 text-right">Saldo costo</th>
+          </tr>
+        </thead>
+        <tbody id="tablaMovimientosKardexBody" class="divide-y">
+          <tr><td colspan="5" class="py-4 text-center text-gray-400">Sin movimientos cargados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  let bodegasCache = [];
+  let productosCache = [];
+  let detallesGuiaCache = [];
+
+  function activarPestanaKardex() {
+    if (typeof mostrarTab === 'function') {
+      document.querySelectorAll('[id^="seccion"]').forEach(el => {
+        if (el.id !== 'seccionKardex') el.classList.add('hidden');
+      });
+      document.querySelectorAll('nav button[id^="tab"]').forEach(btn => {
+        btn.className = btn.id === 'tabKardex'
+          ? 'px-3 py-1.5 text-xs font-semibold tab-active'
+          : 'px-3 py-1.5 text-xs font-semibold tab-inactive';
+      });
+      document.getElementById('seccionKardex')?.classList.remove('hidden');
+    }
+    cargarModuloKardex();
+  }
+
+  async function cargarCatalogosKardex() {
+    const [{ data: bods }, { data: prods }, { data: guias }] = await Promise.all([
+      supabaseClient.from('agencias_bodegas').select('id, codigo, nombre, tipo').order('nombre'),
+      supabaseClient.from('productos').select('id, sku, nombre').order('nombre'),
+      supabaseClient.from('guias_transferencia').select('id, numero_guia, estado').order('id', { ascending: false }).limit(30)
+    ]);
+
+    bodegasCache = bods || [];
+    productosCache = prods || [];
+
+    const selBod = document.getElementById('kdxBodegaId');
+    if (selBod) {
+      selBod.innerHTML = bodegasCache.map(b =>
+        `<option value="${b.id}">${b.codigo ? b.codigo + ' - ' : ''}${b.nombre}</option>`
+      ).join('');
+    }
+
+    const selProd = document.getElementById('kdxProductoId');
+    if (selProd) {
+      selProd.innerHTML = productosCache.map(p =>
+        `<option value="${p.id}">${p.sku ? p.sku + ' - ' : ''}${p.nombre}</option>`
+      ).join('');
+    }
+
+    const selGuia = document.getElementById('transfGuiaId');
+    if (selGuia) {
+      selGuia.innerHTML = (guias || []).length
+        ? (guias || []).map(g => `<option value="${g.id}">${g.numero_guia || g.id} (${g.estado || 'PENDIENTE'})</option>`).join('')
+        : '<option value="">Sin guías disponibles</option>';
+      if (guias && guias.length) await cargarDetallesGuia(guias[0].id);
+    }
+  }
+
+  async function cargarDetallesGuia(guiaId) {
+    const selDet = document.getElementById('transfDetalleId');
+    if (!selDet) return;
+    if (!guiaId) {
+      selDet.innerHTML = '<option value="">Sin ítems</option>';
+      return;
+    }
+    const { data: dets } = await supabaseClient
+      .from('guias_transferencia_detalle')
+      .select('id, producto_id, lote, cantidad_enviada')
+      .eq('guia_id', guiaId);
+
+    detallesGuiaCache = dets || [];
+    const prodMap = Object.fromEntries(productosCache.map(p => [p.id, p.nombre]));
+    selDet.innerHTML = detallesGuiaCache.length
+      ? detallesGuiaCache.map(d =>
+          `<option value="${d.id}">${prodMap[d.producto_id] || d.producto_id} · Env: ${Number(d.cantidad_enviada || 0).toFixed(2)}</option>`
+        ).join('')
+      : '<option value="">Sin detalles en la guía</option>';
+  }
+
+  async function cargarStockYMovimientos() {
+    const bodMap = Object.fromEntries(bodegasCache.map(b => [b.id, b.nombre]));
+    const prodMap = Object.fromEntries(productosCache.map(p => [p.id, p.nombre]));
+
+    const [{ data: stock }, { data: movs }] = await Promise.all([
+      supabaseClient.from('stock_bodega').select('bodega_id, producto_id, cantidad_actual, costo_promedio, valor_total').limit(100),
+      supabaseClient.from('kardex_movimientos').select('id, bodega_id, producto_id, tipo_movimiento, documento_referencia, saldo_cantidad, saldo_costo_total').order('id', { ascending: false }).limit(25)
+    ]);
+
+    const tbodyStock = document.getElementById('tablaStockKardexBody');
+    if (tbodyStock) {
+      tbodyStock.innerHTML = (stock && stock.length)
+        ? stock.map(r => `
+            <tr class="hover:bg-gray-50">
+              <td class="py-2 pr-2 font-medium">${bodMap[r.bodega_id] || r.bodega_id}</td>
+              <td class="py-2 px-2">${prodMap[r.producto_id] || r.producto_id}</td>
+              <td class="py-2 px-2 text-right font-semibold">${Number(r.cantidad_actual || 0).toFixed(4)}</td>
+              <td class="py-2 px-2 text-right">$${Number(r.costo_promedio || 0).toFixed(4)}</td>
+              <td class="py-2 pl-2 text-right font-semibold">$${Number(r.valor_total || 0).toFixed(2)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" class="py-4 text-center text-gray-400">Sin registros en stock_bodega.</td></tr>';
+    }
+
+    const tbodyMovs = document.getElementById('tablaMovimientosKardexBody');
+    if (tbodyMovs) {
+      tbodyMovs.innerHTML = (movs && movs.length)
+        ? movs.map(m => `
+            <tr class="hover:bg-gray-50">
+              <td class="py-2 pr-2"><span class="font-semibold">${m.tipo_movimiento}</span><br><span class="text-gray-500">${m.documento_referencia || '-'}</span></td>
+              <td class="py-2 px-2">${bodMap[m.bodega_id] || m.bodega_id}</td>
+              <td class="py-2 px-2">${prodMap[m.producto_id] || m.producto_id}</td>
+              <td class="py-2 px-2 text-right">${Number(m.saldo_cantidad || 0).toFixed(4)}</td>
+              <td class="py-2 pl-2 text-right font-semibold">$${Number(m.saldo_costo_total || 0).toFixed(2)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" class="py-4 text-center text-gray-400">Sin movimientos en kardex_movimientos.</td></tr>';
+    }
+  }
+
+  async function cargarModuloKardex() {
+    await cargarCatalogosKardex();
+    await cargarStockYMovimientos();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('tabKardex')?.addEventListener('click', activarPestanaKardex);
+    document.getElementById('btnRefrescarKardex')?.addEventListener('click', cargarModuloKardex);
+    document.getElementById('transfGuiaId')?.addEventListener('change', (e) => cargarDetallesGuia(e.target.value));
+
+    document.getElementById('formMovimientoKardex')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('mensajeKardex');
+      const tipo = document.getElementById('kdxTipoMov').value;
+      const cant = parseFloat(document.getElementById('kdxCantidad').value || '0');
+      const costoTotal = parseFloat(document.getElementById('kdxCostoTotal').value || '0');
+      const esEntrada = tipo.startsWith('ENTRADA') || tipo.startsWith('AJUSTE_ENTRADA');
+
+      const payload = {
+        bodega_id: document.getElementById('kdxBodegaId').value,
+        producto_id: document.getElementById('kdxProductoId').value,
+        lote: document.getElementById('kdxLote').value.trim() || null,
+        tipo_movimiento: tipo,
+        documento_referencia: document.getElementById('kdxDocRef').value.trim() || null,
+        cantidad_bruta: cant,
+        entrada_cantidad: esEntrada ? cant : 0,
+        salida_cantidad: esEntrada ? 0 : cant,
+        costo_unitario_mov: cant > 0 ? Number((costoTotal / cant).toFixed(6)) : 0,
+        costo_total_mov: costoTotal
+      };
+
+      const { error } = await supabaseClient.from('kardex_movimientos').insert([payload]);
+      if (msg) {
+        msg.classList.remove('hidden');
+        msg.className = error ? 'text-xs text-red-600 font-medium' : 'text-xs text-green-700 font-medium';
+        msg.textContent = error ? `Error: ${error.message}` : 'Movimiento registrado y stock actualizado.';
+      }
+      if (!error) {
+        e.target.reset();
+        await cargarCatalogosKardex();
+        await cargarStockYMovimientos();
+      }
+    });
+
+    document.getElementById('formRecibirTransferencia')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('mensajeTransferencia');
+      const p_guia_id = document.getElementById('transfGuiaId').value;
+      const p_detalle_id = document.getElementById('transfDetalleId').value;
+      const p_cantidad_recibida = parseFloat(document.getElementById('transfCantidadRecibida').value || '0');
+
+      const { error } = await supabaseClient.rpc('fn_recibir_transferencia', {
+        p_guia_id,
+        p_detalle_id,
+        p_cantidad_recibida
+      });
+
+      if (msg) {
+        msg.classList.remove('hidden');
+        msg.className = error ? 'text-xs text-red-600 font-medium' : 'text-xs text-green-700 font-medium';
+        msg.textContent = error ? `Error en transferencia: ${error.message}` : 'Transferencia procesada con éxito.';
+      }
+      if (!error) {
+        e.target.reset();
+        await cargarModuloKardex();
+      }
+    });
+  });
+})();
+</script>
       <!-- ================= ACTIVOS FIJOS ================= -->
 <section id="seccionActivos" class="hidden space-y-3">
   <div class="card space-y-3">
