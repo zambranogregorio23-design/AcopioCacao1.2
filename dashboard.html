@@ -254,8 +254,10 @@
             <button id="tabAsistente" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Asistente</button>
             <button id="tabAjustes" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Ajustes</button>
             <button type="button" id="tabNomina" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Nómina</button>
-      <button type="button" id="tabActivos" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Activos</button>
+            <button type="button" id="tabActivos" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Activos</button>
             <button type="button" id="tabKardex" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Kárdex / Transf.</button>
+            <button type="button" id="tabTesoreriaNomina" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Tesorería / Nómina</button>
+
         </div>
     </nav>
 
@@ -645,7 +647,598 @@
   });
 })();
 </script>
+<!-- ================= TESORERÍA Y ROLES DE PAGO (SUPABASE) ================= -->
+<section id="seccionTesoreriaNomina" class="hidden space-y-3">
+  <!-- Saldos de Cajas y Bancos -->
+  <div class="card space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold">Saldos de Cajas y Bancos (Tesorería)</h2>
+        <p class="text-xs text-gray-500">Consulta saldos actuales, límites de efectivo y agencias asignadas.</p>
+      </div>
+      <button type="button" id="btnRefrescarTesoreria" class="btn-outline px-3 py-1.5 text-xs font-semibold">
+        Actualizar
+      </button>
+    </div>
 
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs text-left">
+        <thead class="border-b text-gray-500">
+          <tr>
+            <th class="py-2 pr-2">Cuenta / Caja</th>
+            <th class="py-2 px-2">Agencia</th>
+            <th class="py-2 px-2">Tipo</th>
+            <th class="py-2 px-2 text-right">Límite Efec.</th>
+            <th class="py-2 pl-2 text-right">Saldo actual</th>
+          </tr>
+        </thead>
+        <tbody id="tablaCuentasTesoreriaBody" class="divide-y">
+          <tr><td colspan="5" class="py-4 text-center text-gray-400">Cargando cuentas...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Registrar movimiento de Tesorería (dispara trg_movimiento_tesoreria) -->
+  <div class="card space-y-3">
+    <div>
+      <h3 class="text-base font-bold">Registrar movimiento de Caja / Banco</h3>
+      <p class="text-xs text-gray-500">Actualiza saldo, valida bancarización en efectivo y contabiliza comisiones si aplican.</p>
+    </div>
+
+    <form id="formMovTesoreria" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs" novalidate>
+      <div>
+        <label>Cuenta de tesorería</label>
+        <select id="tesCuentaId" required></select>
+      </div>
+      <div>
+        <label>Tipo de movimiento</label>
+        <select id="tesTipoMov" required>
+          <option value="INGRESO_VENTA">Ingreso Venta</option>
+          <option value="INGRESO_EXPORTACION">Ingreso Exportación</option>
+          <option value="PAGO_PRODUCTOR">Pago Productor</option>
+          <option value="PAGO_PROVEEDOR">Pago Proveedor</option>
+          <option value="PAGO_NOMINA">Pago Nómina</option>
+          <option value="ANTICIPO_PRODUCTOR">Anticipo Productor</option>
+          <option value="TRASPASO_EGRESO">Traspaso Egreso</option>
+          <option value="TRASPASO_INGRESO">Traspaso Ingreso</option>
+        </select>
+      </div>
+      <div>
+        <label>Forma de pago</label>
+        <select id="tesFormaPago" required>
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TRANSFERENCIA">Transferencia</option>
+          <option value="CHEQUE">Cheque</option>
+          <option value="CRUCE_CUENTA">Cruce de cuenta</option>
+        </select>
+      </div>
+      <div>
+        <label>Tercero / Productor (opcional)</label>
+        <select id="tesTerceroId">
+          <option value="">-- Ninguno / Interno --</option>
+        </select>
+      </div>
+      <div>
+        <label>Referencia / Comprobante</label>
+        <input type="text" id="tesReferencia" placeholder="Ej: TRANSF-00123">
+      </div>
+      <div>
+        <label>Monto ($)</label>
+        <input type="number" step="0.01" min="0.01" id="tesMonto" required placeholder="0.00">
+      </div>
+      <div>
+        <label>Comisión bancaria ($)</label>
+        <input type="number" step="0.01" min="0" id="tesComision" value="0.00" placeholder="0.00">
+      </div>
+      <div>
+        <label>Concepto</label>
+        <input type="text" id="tesConcepto" required placeholder="Detalle del movimiento">
+      </div>
+      <div class="sm:col-span-2 lg:col-span-4">
+        <button type="submit" id="btnGuardarMovTes" class="btn-primary w-full py-2.5 text-xs">
+          Registrar movimiento de tesorería
+        </button>
+      </div>
+    </form>
+    <p id="mensajeMovTes" class="text-xs hidden"></p>
+  </div>
+
+  <!-- Traspaso de fondos entre cuentas (llama fn_traspaso_fondos_agencias) -->
+  <div class="card space-y-3">
+    <div>
+      <h3 class="text-base font-bold">Traspaso de fondos entre cajas / bancos</h3>
+      <p class="text-xs text-gray-500">Ejecuta <code>fn_traspaso_fondos_agencias</code> para mover fondos entre Matriz y Sub-oficinas.</p>
+    </div>
+
+    <form id="formTraspasoFondos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs" novalidate>
+      <div>
+        <label>Cuenta origen</label>
+        <select id="traspOrigenId" required></select>
+      </div>
+      <div>
+        <label>Cuenta destino</label>
+        <select id="traspDestinoId" required></select>
+      </div>
+      <div>
+        <label>Monto ($)</label>
+        <input type="number" step="0.01" min="0.01" id="traspMonto" required placeholder="0.00">
+      </div>
+      <div>
+        <label>Forma de pago</label>
+        <select id="traspFormaPago" required>
+          <option value="TRANSFERENCIA">Transferencia</option>
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="CHEQUE">Cheque</option>
+        </select>
+      </div>
+      <div>
+        <label>Comisión bancaria ($)</label>
+        <input type="number" step="0.01" min="0" id="traspComision" value="0.00" placeholder="0.00">
+      </div>
+      <div>
+        <label>Referencia</label>
+        <input type="text" id="traspReferencia" required placeholder="Ej: ENV-LC-01">
+      </div>
+      <div class="sm:col-span-2">
+        <label>Concepto</label>
+        <input type="text" id="traspConcepto" required placeholder="Ej: Fondo rotativo acopio cacao">
+      </div>
+      <div class="sm:col-span-2 lg:col-span-4">
+        <button type="submit" id="btnTraspasarFondos" class="btn-primary w-full py-2.5 text-xs">
+          Ejecutar traspaso de fondos
+        </button>
+      </div>
+    </form>
+    <p id="mensajeTraspaso" class="text-xs hidden"></p>
+  </div>
+
+  <!-- Roles de Pago (Nómina) -->
+  <div class="card space-y-3">
+    <div>
+      <h3 class="text-base font-bold">Roles de Pago (Nómina)</h3>
+      <p class="text-xs text-gray-500">Crea períodos, genera detalle desde empleados activos y contabiliza/paga el rol.</p>
+    </div>
+
+    <form id="formCrearRol" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs" novalidate>
+      <div>
+        <label>Año</label>
+        <input type="number" id="rolAnio" min="2000" max="2100" value="2026" required>
+      </div>
+      <div>
+        <label>Mes (1-12)</label>
+        <input type="number" id="rolMes" min="1" max="12" value="12" required>
+      </div>
+      <div>
+        <label>Tipo de rol</label>
+        <select id="rolTipo" required>
+          <option value="MENSUAL">MENSUAL</option>
+          <option value="QUINCENA">QUINCENA</option>
+          <option value="JORNAL_SEMANAL">JORNAL_SEMANAL</option>
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button type="submit" id="btnCrearRol" class="btn-primary w-full py-2.5 text-xs">
+          Crear rol borrador
+        </button>
+      </div>
+    </form>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2 border-t">
+      <div>
+        <label>Rol seleccionado</label>
+        <select id="rolSeleccionadoId"></select>
+      </div>
+      <div>
+        <label>Cuenta banco para pagar rol</label>
+        <select id="rolBancoPagoId"></select>
+      </div>
+      <div class="flex flex-wrap items-end gap-2">
+        <button type="button" id="btnGenerarDetalleRol" class="btn-outline flex-1 py-2.5 text-xs font-semibold">
+          Generar detalle
+        </button>
+        <button type="button" id="btnPagarRol" class="btn-primary flex-1 py-2.5 text-xs">
+          Contabilizar y pagar
+        </button>
+      </div>
+    </div>
+    <p id="mensajeNomina" class="text-xs hidden"></p>
+
+    <div class="overflow-x-auto pt-2">
+      <table class="w-full text-xs text-left">
+        <thead class="border-b text-gray-500">
+          <tr>
+            <th class="py-2 pr-2">Período</th>
+            <th class="py-2 px-2">Tipo</th>
+            <th class="py-2 px-2">Estado</th>
+            <th class="py-2 px-2 text-right">Ingresos</th>
+            <th class="py-2 px-2 text-right">Descuentos</th>
+            <th class="py-2 pl-2 text-right">Neto pagar</th>
+          </tr>
+        </thead>
+        <tbody id="tablaRolesBody" class="divide-y">
+          <tr><td colspan="6" class="py-4 text-center text-gray-400">Sin roles cargados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Últimos movimientos de Tesorería -->
+  <div class="card space-y-2">
+    <h3 class="text-base font-bold">Últimos movimientos de Tesorería</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs text-left">
+        <thead class="border-b text-gray-500">
+          <tr>
+            <th class="py-2 pr-2">Fecha</th>
+            <th class="py-2 px-2">Tipo / Ref.</th>
+            <th class="py-2 px-2">Cuenta</th>
+            <th class="py-2 px-2">Forma</th>
+            <th class="py-2 px-2 text-right">Comisión</th>
+            <th class="py-2 pl-2 text-right">Monto</th>
+          </tr>
+        </thead>
+        <tbody id="tablaMovTesBody" class="divide-y">
+          <tr><td colspan="6" class="py-4 text-center text-gray-400">Sin movimientos cargados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  // ================= CONFIG =================
+  const SBU_MENSUAL_DEFAULT = 470.00;
+  const LIMITE_TERCEROS = 100;
+
+  let cuentasTesCache = [];
+  let bodegasTesCache = [];
+  let rolesCache = [];
+  let tercerosCache = [];
+  let movsTesCache = [];
+
+  // ================= UTILIDADES =================
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+
+  const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+
+  const toNum = (v) => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
+  };
+
+  const hoyISO = () => new Date().toISOString().slice(0, 10);
+
+  function mostrarMsgTesNom(el, esError, texto) {
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.className = esError
+      ? 'text-xs text-red-600 font-medium'
+      : 'text-xs text-green-700 font-medium';
+    el.textContent = texto;
+  }
+
+  function setDisabled(id, disabled) {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = disabled;
+  }
+
+  function opcionesCuentasHtml(selectedId = '') {
+    if (!cuentasTesCache.length) return '<option value="">Sin cuentas activas</option>';
+    return cuentasTesCache.map(c => {
+      const sel = c.id === selectedId ? ' selected' : '';
+      return `<option value="${esc(c.id)}"${sel}>${esc(c.nombre)} (${money(c.saldo_actual)})</option>`;
+    }).join('');
+  }
+
+  function poblarSelectCuentas(ids, preselect = {}) {
+    ids.forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const prev = preselect[id] !== undefined ? preselect[id] : sel.value;
+      sel.innerHTML = opcionesCuentasHtml(prev);
+      if (prev && cuentasTesCache.some(c => c.id === prev)) sel.value = prev;
+    });
+  }
+
+  // ================= NAVEGACIÓN =================
+  function activarPestanaTesoreriaNomina() {
+    document.querySelectorAll('[id^="seccion"]').forEach(el => {
+      el.classList.toggle('hidden', el.id !== 'seccionTesoreriaNomina');
+    });
+    document.querySelectorAll('nav button[id^="tab"]').forEach(btn => {
+      btn.className = btn.id === 'tabTesoreriaNomina'
+        ? 'px-3 py-1.5 text-xs font-semibold tab-active'
+        : 'px-3 py-1.5 text-xs font-semibold tab-inactive';
+    });
+    cargarModuloTesoreriaNomina();
+  }
+
+  // ================= CARGA DE DATOS =================
+  async function cargarCatalogosYListas() {
+    const [resCtas, resBods, resTerceros, resMovs, resRoles] = await Promise.all([
+      supabaseClient.from('cuentas_tesoreria')
+        .select('id, bodega_id, nombre, tipo, numero_cuenta, limite_efectivo_tx, saldo_actual, activa')
+        .eq('activa', true).order('nombre'),
+      supabaseClient.from('agencias_bodegas')
+        .select('id, codigo, nombre').eq('activa', true).order('nombre'),
+      supabaseClient.from('terceros_socios')
+        .select('id, identificacion, razon_social').order('razon_social').limit(LIMITE_TERCEROS),
+      supabaseClient.from('movimientos_tesoreria')
+        .select('id, fecha, cuenta_tesoreria_id, tipo_movimiento, forma_pago, referencia_documento, monto, comision_bancaria, concepto')
+        .order('fecha', { ascending: false }).limit(25),
+      supabaseClient.from('roles_pago_periodo')
+        .select('id, anio, mes, tipo_rol, estado, total_ingresos, total_descuentos, total_neto_pagar')
+        .order('anio', { ascending: false }).order('mes', { ascending: false }).limit(20)
+    ]);
+
+    const err = resCtas.error || resBods.error || resTerceros.error || resMovs.error || resRoles.error;
+    if (err) {
+      mostrarMsgTesNom(document.getElementById('mensajeMovTes'), true, `Error consultando Supabase: ${err.message}`);
+    }
+
+    cuentasTesCache = resCtas.data || [];
+    bodegasTesCache = resBods.data || [];
+    tercerosCache = resTerceros.data || [];
+    movsTesCache = resMovs.data || [];
+    rolesCache = resRoles.data || [];
+
+    const bodMap = Object.fromEntries(bodegasTesCache.map(b => [b.id, b.nombre]));
+    const ctaMap = Object.fromEntries(cuentasTesCache.map(c => [c.id, c.nombre]));
+
+    // ---- Selects de cuentas (preservando selección previa) ----
+    poblarSelectCuentas(['tesCuentaId', 'traspOrigenId', 'traspDestinoId', 'rolBancoPagoId']);
+
+    // Si hay más de una cuenta y destino == origen, forzar destino a la siguiente
+    const selOrigen = document.getElementById('traspOrigenId');
+    const selDestino = document.getElementById('traspDestinoId');
+    if (selOrigen && selDestino && cuentasTesCache.length > 1 && selOrigen.value === selDestino.value) {
+      const alt = cuentasTesCache.find(c => c.id !== selOrigen.value);
+      if (alt) selDestino.value = alt.id;
+    }
+
+    // ---- Select de terceros ----
+    const selTer = document.getElementById('tesTerceroId');
+    if (selTer) {
+      const prev = selTer.value;
+      selTer.innerHTML = '<option value="">-- Ninguno / Interno --</option>' +
+        tercerosCache.map(t => `<option value="${esc(t.id)}">${esc(t.razon_social)} (${esc(t.identificacion)})</option>`).join('');
+      if (prev && tercerosCache.some(t => t.id === prev)) selTer.value = prev;
+    }
+
+    // ---- Tabla cuentas ----
+    const tbodyCtas = document.getElementById('tablaCuentasTesoreriaBody');
+    if (tbodyCtas) {
+      tbodyCtas.innerHTML = cuentasTesCache.length
+        ? cuentasTesCache.map(c => `
+            <tr class="hover:bg-gray-50">
+              <td class="py-2 pr-2 font-medium">${esc(c.nombre)}${c.numero_cuenta ? `<br><span class="text-gray-500">${esc(c.numero_cuenta)}</span>` : ''}</td>
+              <td class="py-2 px-2">${esc(bodMap[c.bodega_id] || c.bodega_id || '-')}</td>
+              <td class="py-2 px-2">${esc(c.tipo)}</td>
+              <td class="py-2 px-2 text-right">${money(c.limite_efectivo_tx)}</td>
+              <td class="py-2 pl-2 text-right font-semibold">${money(c.saldo_actual)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" class="py-4 text-center text-gray-400">Sin cuentas registradas.</td></tr>';
+    }
+
+    // ---- Tabla movimientos ----
+    const tbodyMovs = document.getElementById('tablaMovTesBody');
+    if (tbodyMovs) {
+      tbodyMovs.innerHTML = movsTesCache.length
+        ? movsTesCache.map(m => `
+            <tr class="hover:bg-gray-50">
+              <td class="py-2 pr-2 whitespace-nowrap">${esc((m.fecha || '').slice(0, 10))}</td>
+              <td class="py-2 px-2"><span class="font-semibold">${esc(m.tipo_movimiento)}</span><br><span class="text-gray-500">${esc(m.referencia_documento || '-')}</span></td>
+              <td class="py-2 px-2">${esc(ctaMap[m.cuenta_tesoreria_id] || m.cuenta_tesoreria_id)}</td>
+              <td class="py-2 px-2">${esc(m.forma_pago)}</td>
+              <td class="py-2 px-2 text-right">${money(m.comision_bancaria)}</td>
+              <td class="py-2 pl-2 text-right font-semibold">${money(m.monto)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="6" class="py-4 text-center text-gray-400">Sin movimientos registrados.</td></tr>';
+    }
+
+    // ---- Select roles ----
+    const selRol = document.getElementById('rolSeleccionadoId');
+    if (selRol) {
+      const prev = selRol.value;
+      selRol.innerHTML = rolesCache.length
+        ? rolesCache.map(r => `<option value="${esc(r.id)}">${r.anio}-${String(r.mes).padStart(2, '0')} · ${esc(r.tipo_rol)} (${esc(r.estado)})</option>`).join('')
+        : '<option value="">Sin roles creados</option>';
+      if (prev && rolesCache.some(r => r.id === prev)) selRol.value = prev;
+    }
+
+    // ---- Tabla roles ----
+    const tbodyRoles = document.getElementById('tablaRolesBody');
+    if (tbodyRoles) {
+      tbodyRoles.innerHTML = rolesCache.length
+        ? rolesCache.map(r => `
+            <tr class="hover:bg-gray-50">
+              <td class="py-2 pr-2 font-medium">${r.anio}-${String(r.mes).padStart(2, '0')}</td>
+              <td class="py-2 px-2">${esc(r.tipo_rol)}</td>
+              <td class="py-2 px-2">${esc(r.estado)}</td>
+              <td class="py-2 px-2 text-right">${money(r.total_ingresos)}</td>
+              <td class="py-2 px-2 text-right">${money(r.total_descuentos)}</td>
+              <td class="py-2 pl-2 text-right font-semibold">${money(r.total_neto_pagar)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="6" class="py-4 text-center text-gray-400">Sin roles cargados.</td></tr>';
+    }
+  }
+
+  async function cargarModuloTesoreriaNomina() {
+    await cargarCatalogosYListas();
+  }
+
+  // ================= HANDLERS =================
+  document.addEventListener('DOMContentLoaded', () => {
+    // Navegación
+    document.getElementById('tabTesoreriaNomina')?.addEventListener('click', activarPestanaTesoreriaNomina);
+    document.getElementById('btnRefrescarTesoreria')?.addEventListener('click', cargarModuloTesoreriaNomina);
+
+    // ---------- Registrar movimiento ----------
+    document.getElementById('formMovTesoreria')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('mensajeMovTes');
+
+      const cuentaId = document.getElementById('tesCuentaId').value;
+      const terceroVal = document.getElementById('tesTerceroId').value;
+      const monto = toNum(document.getElementById('tesMonto').value);
+      const comision = toNum(document.getElementById('tesComision').value);
+      const concepto = document.getElementById('tesConcepto').value.trim();
+
+      if (!cuentaId) return mostrarMsgTesNom(msg, true, 'Selecciona una cuenta de tesorería.');
+      if (monto <= 0) return mostrarMsgTesNom(msg, true, 'El monto debe ser mayor a 0.');
+      if (!concepto) return mostrarMsgTesNom(msg, true, 'Ingresa un concepto.');
+      if (comision < 0) return mostrarMsgTesNom(msg, true, 'La comisión no puede ser negativa.');
+
+      const payload = {
+        fecha: hoyISO(),
+        cuenta_tesoreria_id: cuentaId,
+        tercero_id: terceroVal || null,
+        tipo_movimiento: document.getElementById('tesTipoMov').value,
+        forma_pago: document.getElementById('tesFormaPago').value,
+        referencia_documento: document.getElementById('tesReferencia').value.trim() || null,
+        monto,
+        comision_bancaria: comision,
+        concepto
+      };
+
+      setDisabled('btnGuardarMovTes', true);
+      const { error } = await supabaseClient.from('movimientos_tesoreria').insert([payload]);
+      setDisabled('btnGuardarMovTes', false);
+
+      mostrarMsgTesNom(msg, Boolean(error), error ? `Error: ${error.message}` : 'Movimiento registrado en tesorería.');
+      if (!error) {
+        e.target.reset();
+        document.getElementById('tesComision').value = '0.00';
+        await cargarModuloTesoreriaNomina();
+      }
+    });
+
+    // ---------- Traspaso de fondos ----------
+    document.getElementById('formTraspasoFondos')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('mensajeTraspaso');
+
+      const origenId = document.getElementById('traspOrigenId').value;
+      const destinoId = document.getElementById('traspDestinoId').value;
+      const monto = toNum(document.getElementById('traspMonto').value);
+      const comision = toNum(document.getElementById('traspComision').value);
+      const referencia = document.getElementById('traspReferencia').value.trim();
+      const concepto = document.getElementById('traspConcepto').value.trim();
+
+      if (!origenId || !destinoId) return mostrarMsgTesNom(msg, true, 'Selecciona cuenta origen y destino.');
+      if (origenId === destinoId) return mostrarMsgTesNom(msg, true, 'La cuenta origen y destino deben ser distintas.');
+      if (monto <= 0) return mostrarMsgTesNom(msg, true, 'El monto debe ser mayor a 0.');
+      if (!referencia) return mostrarMsgTesNom(msg, true, 'Ingresa una referencia.');
+      if (!concepto) return mostrarMsgTesNom(msg, true, 'Ingresa un concepto.');
+      if (comision < 0) return mostrarMsgTesNom(msg, true, 'La comisión no puede ser negativa.');
+
+      setDisabled('btnTraspasarFondos', true);
+      const { error } = await supabaseClient.rpc('fn_traspaso_fondos_agencias', {
+        p_cuenta_origen_id: origenId,
+        p_cuenta_destino_id: destinoId,
+        p_monto: monto,
+        p_forma_pago: document.getElementById('traspFormaPago').value,
+        p_referencia: referencia,
+        p_concepto: concepto,
+        p_comision_bancaria: comision
+      });
+      setDisabled('btnTraspasarFondos', false);
+
+      mostrarMsgTesNom(msg, Boolean(error), error ? `Error: ${error.message}` : 'Traspaso ejecutado con éxito.');
+      if (!error) {
+        e.target.reset();
+        document.getElementById('traspComision').value = '0.00';
+        await cargarModuloTesoreriaNomina();
+      }
+    });
+
+    // ---------- Crear rol ----------
+    document.getElementById('formCrearRol')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('mensajeNomina');
+
+      const anio = parseInt(document.getElementById('rolAnio').value, 10);
+      const mes = parseInt(document.getElementById('rolMes').value, 10);
+      const tipoRol = document.getElementById('rolTipo').value;
+
+      if (!anio || anio < 2000 || anio > 2100) return mostrarMsgTesNom(msg, true, 'Año inválido.');
+      if (!mes || mes < 1 || mes > 12) return mostrarMsgTesNom(msg, true, 'Mes inválido (1-12).');
+
+      const payload = { anio, mes, tipo_rol: tipoRol, estado: 'BORRADOR' };
+
+      setDisabled('btnCrearRol', true);
+      const { error } = await supabaseClient.from('roles_pago_periodo').insert([payload]);
+      setDisabled('btnCrearRol', false);
+
+      mostrarMsgTesNom(msg, Boolean(error), error ? `Error: ${error.message}` : 'Rol de pagos creado en estado BORRADOR.');
+      if (!error) await cargarModuloTesoreriaNomina();
+    });
+
+    // ---------- Generar detalle rol ----------
+    document.getElementById('btnGenerarDetalleRol')?.addEventListener('click', async () => {
+      const msg = document.getElementById('mensajeNomina');
+      const p_rol_id = document.getElementById('rolSeleccionadoId')?.value;
+
+      if (!p_rol_id) return mostrarMsgTesNom(msg, true, 'Selecciona un rol de pagos primero.');
+
+      const rol = rolesCache.find(r => r.id === p_rol_id);
+      const tipoRol = rol?.tipo_rol || 'MENSUAL';
+      const diasDefecto = tipoRol === 'QUINCENA' ? 15 : (tipoRol === 'JORNAL_SEMANAL' ? 7 : 30);
+
+      setDisabled('btnGenerarDetalleRol', true);
+      const { data: insertados, error } = await supabaseClient.rpc('fn_generar_detalle_rol', {
+        p_rol_id,
+        p_dias_por_defecto: diasDefecto,
+        p_sbu_mensual: SBU_MENSUAL_DEFAULT
+      });
+      setDisabled('btnGenerarDetalleRol', false);
+
+      mostrarMsgTesNom(
+        msg,
+        Boolean(error),
+        error ? `Error: ${error.message}` : `Detalle generado (${insertados ?? 0} empleados agregados).`
+      );
+      if (!error) await cargarModuloTesoreriaNomina();
+    });
+
+    // ---------- Pagar rol ----------
+    document.getElementById('btnPagarRol')?.addEventListener('click', async () => {
+      const msg = document.getElementById('mensajeNomina');
+      const p_rol_id = document.getElementById('rolSeleccionadoId')?.value;
+      const p_cuenta_banco_pago_id = document.getElementById('rolBancoPagoId')?.value;
+
+      if (!p_rol_id || !p_cuenta_banco_pago_id) {
+        return mostrarMsgTesNom(msg, true, 'Selecciona un rol y una cuenta bancaria de pago.');
+      }
+
+      setDisabled('btnPagarRol', true);
+      const { error } = await supabaseClient.rpc('fn_aprobar_y_contabilizar_rol', {
+        p_rol_id,
+        p_cuenta_banco_pago_id
+      });
+      setDisabled('btnPagarRol', false);
+
+      mostrarMsgTesNom(
+        msg,
+        Boolean(error),
+        error ? `Error: ${error.message}` : 'Rol contabilizado y pagado con éxito.'
+      );
+      if (!error) await cargarModuloTesoreriaNomina();
+    });
+  });
+
+  // Exponer funciones por si otro módulo las invoca
+  window.activarPestanaTesoreriaNomina = activarPestanaTesoreriaNomina;
+  window.cargarModuloTesoreriaNomina = cargarModuloTesoreriaNomina;
+})();
+</script>
       <!-- ================= ACTIVOS FIJOS ================= -->
 <section id="seccionActivos" class="hidden space-y-3">
   <div class="card space-y-3">
