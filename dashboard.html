@@ -967,8 +967,9 @@
         .select('id, codigo, nombre').eq('activa', true).order('nombre'),
       supabaseClient.from('terceros_socios')
         .select('id, identificacion, razon_social').order('razon_social').limit(LIMITE_TERCEROS),
-      supabaseClient.from('movimientos_tesoreria')
-        .select('id, fecha, cuenta_tesoreria_id, tipo_movimiento, forma_pago, referencia_documento, monto, comision_bancaria, concepto')
+            supabaseClient.from('movimientos_tesoreria')
+        .select('id, fecha, cuenta_tesoreria_id, tipo_movimiento, forma_pago, referencia_documento, monto, comision_bancaria, concepto, estado')
+        .eq('estado', 'ACTIVO')
         .order('fecha', { ascending: false }).limit(25),
       supabaseClient.from('roles_pago_periodo')
         .select('id, anio, mes, tipo_rol, estado, total_ingresos, total_descuentos, total_neto_pagar')
