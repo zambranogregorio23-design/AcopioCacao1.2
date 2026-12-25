@@ -5455,12 +5455,12 @@ document.addEventListener('DOMContentLoaded', enlazarCertificacionAgricultor);
         <!-- ===== PWA SCRIPTS (3B.4 / 3B.5) ===== -->
     <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-                window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js', { scope: './' })
-                .then(reg => console.log('[SW] registrado', reg.scope))
-                .catch(err => console.warn('[SW] error', err));
-        });
-
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .then(reg => console.log('[SW] registrado', reg.scope))
+            .catch(err => console.warn('[SW] error', err));
+    });
+}
     let soloFacturasDelDia = true;
 
 function configurarFiltrosFacturasContabilidad() {
