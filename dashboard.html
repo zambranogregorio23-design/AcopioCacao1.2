@@ -952,9 +952,10 @@
   }
 
   // ================= NAVEGACIÓN =================
-  document.querySelectorAll('[id^="seccion"]').forEach((el) => {
-  el.classList.toggle('hidden', el.id !== 'seccionTesoreriaNomina');
-});
+  function activarPestanaTesoreriaNomina() {
+    document.querySelectorAll('[id^="seccion"]').forEach((el) => {
+      el.classList.toggle('hidden', el.id !== 'seccionTesoreriaNomina');
+    });
 
     document.querySelectorAll('nav button[id^="tab"]').forEach(btn => {
       btn.className = btn.id === 'tabTesoreriaNomina'
@@ -1347,7 +1348,7 @@
     btn.classList.remove('tab-inactive');
     btn.classList.add('tab-active');
 
-             const mapaPestanas = {
+              const mapaPestanas = {
       tabControl: 'seccionControl',
       tabComprar: 'seccionComprar',
       tabAgricultores: 'seccionAgricultores',
@@ -1357,8 +1358,11 @@
       tabAsistente: 'seccionAsistente',
       tabAjustes: 'seccionAjustes',
       tabNomina: 'seccionNomina',
-      tabActivos: 'seccionActivos'
+      tabActivos: 'seccionActivos',
+      tabKardex: 'seccionKardex',
+      tabTesoreriaNomina: 'seccionTesoreriaNomina'
     };
+
 
     const todasLasSecciones = Object.values(mapaPestanas)
       .map((id) => document.getElementById(id))
@@ -2836,8 +2840,6 @@ return true;
     items: itemsMesConv.filter(it => it.factura_id === f.id)
   }));
   renderizarGraficoConversion(facturasConItems);
-}
-
         }
 
         async function sumarQuintalesPorFacturas(idsFacturas) {
@@ -4633,7 +4635,12 @@ try {
                     await window.offline.encolar('gasto', gastoPayload, { id: gastoId });
                     msg.textContent = 'Sin conexión: gasto encolado para sincronizar.';
                     msg.className = 'text-center text-sm text-amber-700';
+                    msg.classList.remove('hidden');
                     document.getElementById('gastoDescripcion').value = '';
+                    document.getElementById('gastoMonto').value = '';
+                    btn.textContent = 'Guardar gasto';
+                    btn.disabled = false;
+
                     document.getElementById('gastoMonto').value = '';
                 } catch (e) {
                     msg.textContent = 'Error al encolar gasto: ' + e.message;
@@ -5445,11 +5452,12 @@ document.addEventListener('DOMContentLoaded', enlazarCertificacionAgricultor);
         <!-- ===== PWA SCRIPTS (3B.4 / 3B.5) ===== -->
     <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        window.addEventListener('load', () => {
+                window.addEventListener('load', () => {
             navigator.serviceWorker.register('./sw.js', { scope: './' })
                 .then(reg => console.log('[SW] registrado', reg.scope))
                 .catch(err => console.warn('[SW] error', err));
         });
+
     let soloFacturasDelDia = true;
 
 function configurarFiltrosFacturasContabilidad() {
@@ -6158,6 +6166,10 @@ async function guardarEmpleadoSupabase(event) {
   cerrarFormularioEmpleado();
   await cargarNominaDesdeSupabase();
 }
+function editarEmpleadoPorId(id) {
+  const emp = empleadosNominaCache.find(e => String(e.id) === String(id));
+  if (emp) abrirFormularioEmpleado(emp);
+}
 
 function renderizarNominaSectorizada() {
   const cont = document.getElementById('listaNominaEmpleados');
@@ -6211,14 +6223,14 @@ function renderizarNominaSectorizada() {
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick='abrirFormularioEmpleado(${JSON.stringify(emp).replace(/'/g, "&apos;")})'
+                                <button type="button" onclick="editarEmpleadoPorId('${String(emp.id || '').replace(/'/g, "\\'")}')"
                   class="px-2.5 py-1 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
                   Editar
                 </button>
+
               </div>
             </div>
-          `;
-        }).join('')}
+        
       </div>
     </div>
   `).join('');
