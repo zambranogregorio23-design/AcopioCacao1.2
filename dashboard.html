@@ -16,6 +16,12 @@
         .card { background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
         .tab-active { background-color: #4d7c2a; color: white; border-radius: 10px; }
         .tab-inactive { background-color: white; color: #374151; border: 1px solid #e5e7eb; border-radius: 10px; }
+        .tab-panel {
+  display: none;
+}
+.tab-panel.active {
+  display: block;
+}
         .btn-primary { background-color: #4d7c2a; color: white; border-radius: 10px; font-weight: 600; }
         .btn-outline { background-color: white; border: 1px solid #d1d5db; border-radius: 10px; color: #374151; }
         input, select { background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 12px; width: 100%; font-size: 14px; }
@@ -4690,6 +4696,32 @@ try {
         ['efectivoInicial','efectivoContado'].forEach(id => {
             document.getElementById(id).addEventListener('input', () => actualizarCuadre(efectivoDelDia));
         });
+        function mostrarPestana(idSeccion, botonActivo) {
+  // 1. Ocultar TODAS las secciones del dashboard (ajusta los IDs a los tuyos)
+  const paneles = document.querySelectorAll('.tab-panel, .seccion-tab, #seccion-kardex, #seccion-tesoreria');
+  paneles.forEach((p) => {
+    p.style.display = 'none';
+    p.classList.remove('active');
+  });
+
+  // 2. Quitar estado activo (verde) de todos los botones del menú
+  document.querySelectorAll('.nav-btn, .tab-btn').forEach((b) => {
+    b.classList.remove('active');
+  });
+
+  // 3. Mostrar solo la sección seleccionada
+  const target = document.getElementById(idSeccion);
+  if (target) {
+    target.style.display = 'block';
+    target.classList.add('active');
+  }
+
+  // 4. Marcar en verde el botón seleccionado
+  if (botonActivo) {
+    botonActivo.classList.add('active');
+  }
+}
+
 
         function dibujarGraficoTendencia(facturas) {
             const canvas = document.getElementById('graficoTendencia');
