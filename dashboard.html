@@ -422,9 +422,10 @@
   }
 
   function activarPestanaKardex() {
-    document.querySelectorAll('[id^="seccion"]').forEach(el => {
-      el.classList.toggle('hidden', el.id !== 'seccionKardex');
-    });
+ document.querySelectorAll('[id^="seccion"]').forEach((el) => {
+  el.classList.toggle('hidden', el.id !== 'seccionKardex');
+});
+
     document.querySelectorAll('nav button[id^="tab"]').forEach(btn => {
       btn.className = btn.id === 'tabKardex'
         ? 'px-3 py-1.5 text-xs font-semibold tab-active'
@@ -951,10 +952,10 @@
   }
 
   // ================= NAVEGACIÓN =================
-  function activarPestanaTesoreriaNomina() {
-    document.querySelectorAll('[id^="seccion"]').forEach(el => {
-      el.classList.toggle('hidden', el.id !== 'seccionTesoreriaNomina');
-    });
+  document.querySelectorAll('[id^="seccion"]').forEach((el) => {
+  el.classList.toggle('hidden', el.id !== 'seccionTesoreriaNomina');
+});
+
     document.querySelectorAll('nav button[id^="tab"]').forEach(btn => {
       btn.className = btn.id === 'tabTesoreriaNomina'
         ? 'px-3 py-1.5 text-xs font-semibold tab-active'
