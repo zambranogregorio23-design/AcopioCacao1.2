@@ -6226,18 +6226,19 @@ function renderizarNominaSectorizada() {
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                                <button type="button" onclick="editarEmpleadoPorId('${String(emp.id || '').replace(/'/g, "\\'")}')"
+                <button type="button" onclick="editarEmpleadoPorId('${String(emp.id || '').replace(/'/g, "\\'")}')"
                   class="px-2.5 py-1 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
                   Editar
                 </button>
-
               </div>
             </div>
-        
+          `;
+        }).join('')}
       </div>
     </div>
   `).join('');
 }
+
 document.addEventListener('DOMContentLoaded', () => {
   const btnImprimirTicket = document.getElementById('btnImprimirTicket');
   if (btnImprimirTicket) {
