@@ -5272,195 +5272,198 @@ function imprimirTicketConMacGuardada(textoTicket) {
   }
 }
 
-        // --- EXPORTACIONES ---
-        function descargarCSV(nombreArchivo, contenido) {
-            const blob = new Blob(["\uFEFF" + contenido], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = nombreArchivo;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
+    // --- EXPORTACIONES ---
+function descargarCSV(nombreArchivo, contenido) {
+    const blob = new Blob(["\uFEFF" + contenido], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombreArchivo;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
 
-        document.getElementById('btnDescargarExcel').addEventListener('click', async () => {
-            const { data } = await supabaseClient.from('facturas').select('id, fecha, total, retencion, neto, efectivo, transferencia, agricultores(nombre, cedula)').eq('centro_id', centroIdActual).order('fecha', { ascending: false });
-            if (!data || !data.length) { alert('No hay facturas para exportar'); return; }
-            let csv = 'Factura,Fecha,Agricultor,Cedula,Total bruto,Retencion,Neto,Efectivo,Transferencia\n';
-            data.forEach(f => {
-                const fecha = new Date(f.fecha).toLocaleDateString('es-ES');
-                const agri = f.agricultores ? f.agricultores.nombre : '';
-                const ced = f.agricultores ? f.agricultores.cedula : '';
-                csv += `${f.id},${fecha},"${agri}",${ced},${f.total},${f.retencion},${f.neto},${f.efectivo},${f.transferencia}\n`;
-            });
-            descargarCSV(`AcopioCacao_Facturas_${fechaLocalEcuador(new Date())}.csv`, csv);
-        });
+document.getElementById('btnDescargarExcel').addEventListener('click', async () => {
+    const { data } = await supabaseClient.from('facturas').select('id, fecha, total, retencion, neto, efectivo, transferencia, agricultores(nombre, cedula)').eq('centro_id', centroIdActual).order('fecha', { ascending: false });
+    if (!data || !data.length) { alert('No hay facturas para exportar'); return; }
+    let csv = 'Factura,Fecha,Agricultor,Cedula,Total bruto,Retencion,Neto,Efectivo,Transferencia\n';
+    data.forEach(f => {
+        const fecha = new Date(f.fecha).toLocaleDateString('es-ES');
+        const agri = f.agricultores ? f.agricultores.nombre : '';
+        const ced = f.agricultores ? f.agricultores.cedula : '';
+        csv += `${f.id},${fecha},"${agri}",${ced},${f.total},${f.retencion},${f.neto},${f.efectivo},${f.transferencia}\n`;
+    });
+    descargarCSV(`AcopioCacao_Facturas_${fechaLocalEcuador(new Date())}.csv`, csv);
+});
 
-        document.getElementById('btnDescargarItems').addEventListener('click', async () => {
-            const { data } = await supabaseClient.from('compra_items').select('factura_id, producto, unidad, peso_bruto, peso_neto, descuento_pct, precio_unitario, bono, total').eq('centro_id', centroIdActual).order('factura_id');
-            if (!data || !data.length) { alert('No hay ítems para exportar'); return; }
-            let csv = 'FacturaID,Producto,Unidad,Peso bruto,Peso neto (kg),Descuento %,Precio unitario,Bono,Total\n';
-            data.forEach(it => {
-                csv += `${it.factura_id},"${it.producto}",${it.unidad},${it.peso_bruto},${it.peso_neto},${it.descuento_pct},${it.precio_unitario},${it.bono},${it.total}\n`;
-            });
-            descargarCSV(`AcopioCacao_Items_${fechaLocalEcuador(new Date())}.csv`, csv);
-        });
+document.getElementById('btnDescargarItems').addEventListener('click', async () => {
+    const { data } = await supabaseClient.from('compra_items').select('factura_id, producto, unidad, peso_bruto, peso_neto, descuento_pct, precio_unitario, bono, total').eq('centro_id', centroIdActual).order('factura_id');
+    if (!data || !data.length) { alert('No hay ítems para exportar'); return; }
+    let csv = 'FacturaID,Producto,Unidad,Peso bruto,Peso neto (kg),Descuento %,Precio unitario,Bono,Total\n';
+    data.forEach(it => {
+        csv += `${it.factura_id},"${it.producto}",${it.unidad},${it.peso_bruto},${it.peso_neto},${it.descuento_pct},${it.precio_unitario},${it.bono},${it.total}\n`;
+    });
+    descargarCSV(`AcopioCacao_Items_${fechaLocalEcuador(new Date())}.csv`, csv);
+});
 
-        document.getElementById('btnDescargarAgricultores').addEventListener('click', async () => {
-            const { data } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
-            if (!data || !data.length) { alert('No hay agricultores para exportar'); return; }
-            let csv = 'Nombre,Cedula,Codigo finca,Hectareas,Telefono,GPS,Activo\n';
-            data.forEach(a => {
-                csv += `"${a.nombre}",${a.cedula || ''},${a.codigo_finca || ''},${a.hectareas || ''},${a.telefono || ''},"${a.gps || ''}",${a.activo !== false}\n`;
-            });
-            descargarCSV(`AcopioCacao_Agricultores_${fechaLocalEcuador(new Date())}.csv`, csv);
-        });
+document.getElementById('btnDescargarAgricultores').addEventListener('click', async () => {
+    const { data } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
+    if (!data || !data.length) { alert('No hay agricultores para exportar'); return; }
+    let csv = 'Nombre,Cedula,Codigo finca,Hectareas,Telefono,GPS,Activo\n';
+    data.forEach(a => {
+        csv += `"${a.nombre}",${a.cedula || ''},${a.codigo_finca || ''},${a.hectareas || ''},${a.telefono || ''},"${a.gps || ''}",${a.activo !== false}\n`;
+    });
+    descargarCSV(`AcopioCacao_Agricultores_${fechaLocalEcuador(new Date())}.csv`, csv);
+});
 
-        document.getElementById('btnDescargarGastos').addEventListener('click', async () => {
-            const { data } = await supabaseClient.from('gastos').select('*').eq('centro_id', centroIdActual).order('fecha', { ascending: false });
-            if (!data || !data.length) { alert('No hay gastos para exportar'); return; }
-            let csv = 'Fecha,Categoria,Descripcion,Monto\n';
-            data.forEach(g => {
-                csv += `${new Date(g.fecha).toLocaleDateString('es-ES')},${g.categoria},"${g.descripcion || ''}",${g.monto}\n`;
-            });
-            descargarCSV(`AcopioCacao_Gastos_${fechaLocalEcuador(new Date())}.csv`, csv);
-        });
+document.getElementById('btnDescargarGastos').addEventListener('click', async () => {
+    const { data } = await supabaseClient.from('gastos').select('*').eq('centro_id', centroIdActual).order('fecha', { ascending: false });
+    if (!data || !data.length) { alert('No hay gastos para exportar'); return; }
+    let csv = 'Fecha,Categoria,Descripcion,Monto\n';
+    data.forEach(g => {
+        csv += `${new Date(g.fecha).toLocaleDateString('es-ES')},${g.categoria},"${g.descripcion || ''}",${g.monto}\n`;
+    });
+    descargarCSV(`AcopioCacao_Gastos_${fechaLocalEcuador(new Date())}.csv`, csv);
+});
 
-        document.getElementById('btnDescargarResumen').addEventListener('click', async () => {
-            const hoy = new Date();
-            const mesActual = fechaLocalEcuador(hoy).substring(0, 7);
-            const inicioMes = rangoDiaEcuadorUTC(mesActual + '-01').inicio;
+document.getElementById('btnDescargarResumen').addEventListener('click', async () => {
+    const hoy = new Date();
+    const mesActual = fechaLocalEcuador(hoy).substring(0, 7);
+    const inicioMes = rangoDiaEcuadorUTC(mesActual + '-01').inicio;
 
-            const { data: facturas } = await supabaseClient.from('facturas').select('id, total, retencion, neto, efectivo, transferencia, con_factura').eq('centro_id', centroIdActual).gte('fecha', inicioMes).eq('anulada', false);
-            const { data: gastos } = await supabaseClient.from('gastos').select('monto, categoria').eq('centro_id', centroIdActual).gte('fecha', inicioMes);
+    const { data: facturas } = await supabaseClient.from('facturas').select('id, total, retencion, neto, efectivo, transferencia, con_factura').eq('centro_id', centroIdActual).gte('fecha', inicioMes).eq('anulada', false);
+    const { data: gastos } = await supabaseClient.from('gastos').select('monto, categoria').eq('centro_id', centroIdActual).gte('fecha', inicioMes);
 
-            let totalBruto = 0, totalRet = 0, totalNeto = 0, totalEf = 0, totalTr = 0;
-            (facturas || []).forEach(f => {
-                totalBruto += parseFloat(f.total || 0);
-                totalRet += parseFloat(f.retencion || 0);
-                totalNeto += parseFloat(f.neto || 0);
-                totalEf += parseFloat(f.efectivo || 0);
-                totalTr += parseFloat(f.transferencia || 0);
-            });
+    let totalBruto = 0, totalRet = 0, totalNeto = 0, totalEf = 0, totalTr = 0;
+    (facturas || []).forEach(f => {
+        totalBruto += parseFloat(f.total || 0);
+        totalRet += parseFloat(f.retencion || 0);
+        totalNeto += parseFloat(f.neto || 0);
+        totalEf += parseFloat(f.efectivo || 0);
+        totalTr += parseFloat(f.transferencia || 0);
+    });
 
-            const gastoPorCat = {};
-            let totalGastos = 0;
-            (gastos || []).forEach(g => {
-                const m = parseFloat(g.monto || 0);
-                totalGastos += m;
-                gastoPorCat[g.categoria || 'Otros'] = (gastoPorCat[g.categoria || 'Otros'] || 0) + m;
-            });
+    const gastoPorCat = {};
+    let totalGastos = 0;
+    (gastos || []).forEach(g => {
+        const m = parseFloat(g.monto || 0);
+        totalGastos += m;
+        gastoPorCat[g.categoria || 'Otros'] = (gastoPorCat[g.categoria || 'Otros'] || 0) + m;
+    });
 
-            let csv = `RESUMEN MENSUAL ACOPIOCACAO - ${mesActual}\n\n`;
-            csv += `Total facturas,${(facturas || []).length}\n`;
-            csv += `Compras brutas,${totalBruto.toFixed(2)}\n`;
-            csv += `Retenciones,${totalRet.toFixed(2)}\n`;
-            csv += `Neto pagado,${totalNeto.toFixed(2)}\n`;
-            csv += `Efectivo,${totalEf.toFixed(2)}\n`;
-            csv += `Transferencia,${totalTr.toFixed(2)}\n`;
-            csv += `Gastos totales,${totalGastos.toFixed(2)}\n`;
-            csv += `Balance (neto - gastos),${(totalNeto - totalGastos).toFixed(2)}\n\n`;
-            csv += `Gastos por categoria\n`;
-            Object.keys(gastoPorCat).forEach(cat => {
-                csv += `${cat},${gastoPorCat[cat].toFixed(2)}\n`;
-            });
+    let csv = `RESUMEN MENSUAL ACOPIOCACAO - ${mesActual}\n\n`;
+    csv += `Total facturas,${(facturas || []).length}\n`;
+    csv += `Compras brutas,${totalBruto.toFixed(2)}\n`;
+    csv += `Retenciones,${totalRet.toFixed(2)}\n`;
+    csv += `Neto pagado,${totalNeto.toFixed(2)}\n`;
+    csv += `Efectivo,${totalEf.toFixed(2)}\n`;
+    csv += `Transferencia,${totalTr.toFixed(2)}\n`;
+    csv += `Gastos totales,${totalGastos.toFixed(2)}\n`;
+    csv += `Balance (neto - gastos),${(totalNeto - totalGastos).toFixed(2)}\n\n`;
+    csv += `Gastos por categoria\n`;
+    Object.keys(gastoPorCat).forEach(cat => {
+        csv += `${cat},${gastoPorCat[cat].toFixed(2)}\n`;
+    });
 
-            descargarCSV(`AcopioCacao_Resumen_${mesActual}.csv`, csv);
-        });
+    descargarCSV(`AcopioCacao_Resumen_${mesActual}.csv`, csv);
+});
 
-        document.getElementById('btnLogout').addEventListener('click', async () => {
+document.getElementById('btnLogout').addEventListener('click', async () => {
     try {
         await supabaseClient.auth.signOut();
     } catch (_) {}
     window.location.href = 'index.html';
 });
 
+verificarSesion();
 
-        verificarSesion();
-        window.refrescarPantallaActual = function () {
-  try {
-    if (typeof cargarFacturas === 'function') cargarFacturas();
-    if (typeof cargarCaja === 'function') cargarCaja();
-    if (typeof cargarControl === 'function') cargarControl();
-    if (typeof cargarAlertas === 'function') cargarAlertas();
-  } catch (e) {
-    console.warn('[refrescarPantallaActual]', e);
-  }
+window.refrescarPantallaActual = function () {
+    try {
+        if (typeof cargarFacturas === 'function') cargarFacturas();
+        if (typeof cargarCaja === 'function') cargarCaja();
+        if (typeof cargarControl === 'function') cargarControl();
+        if (typeof cargarAlertas === 'function') cargarAlertas();
+    } catch (e) {
+        console.warn('[refrescarPantallaActual]', e);
+    }
 };
-    function obtenerSiglasAgricultor(ag) {
-  if (!ag) return [];
-  if (Array.isArray(ag.certificaciones) && ag.certificaciones.length) return ag.certificaciones;
-  const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
-  return Array.isArray(localMap[ag.id]?.siglas) ? localMap[ag.id].siglas : [];
+
+function obtenerSiglasAgricultor(ag) {
+    if (!ag) return [];
+    if (Array.isArray(ag.certificaciones) && ag.certificaciones.length) return ag.certificaciones;
+    const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
+    return Array.isArray(localMap[ag.id]?.siglas) ? localMap[ag.id].siglas : [];
 }
 
 function esFincaCertificada(ag) {
-  if (!ag) return false;
-  if (ag.estado_finca === 'certificada') return true;
-  const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
-  return localMap[ag.id]?.estado_finca === 'certificada';
+    if (!ag) return false;
+    if (ag.estado_finca === 'certificada') return true;
+    const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
+    return localMap[ag.id]?.estado_finca === 'certificada';
 }
 
 function formatearNombreAgricultorEtiqueta(ag) {
-  if (!ag) return '';
-  const base = (ag.nombre || '').trim();
-  return esFincaCertificada(ag) ? `${base}-finc. cert` : base;
+    if (!ag) return '';
+    const base = (ag.nombre || '').trim();
+    return esFincaCertificada(ag) ? `${base}-finc. cert` : base;
 }
 
 function etiquetaProductoParaAgricultor(productoBase, ag) {
-  const prod = productoBase || 'Cacao seco';
-  const siglas = obtenerSiglasAgricultor(ag);
-  const cert = esFincaCertificada(ag);
+    const prod = productoBase || 'Cacao seco';
+    const siglas = obtenerSiglasAgricultor(ag);
+    const cert = esFincaCertificada(ag);
 
-  if (!cert) {
-    if (prod.toLowerCase().includes('cacao')) return 'Cacao corriente';
-    return prod;
-  }
+    if (!cert) {
+        if (prod.toLowerCase().includes('cacao')) return 'Cacao corriente';
+        return prod;
+    }
 
-  return siglas.length ? `${prod} (${siglas.join(', ')})` : `${prod} (Finc. cert)`;
+    return siglas.length ? `${prod} (${siglas.join(', ')})` : `${prod} (Finc. cert)`;
 }
 
 function enlazarCertificacionAgricultor() {
-  const selEstado = document.getElementById('estadoFincaInput');
-  const bloqueSiglas = document.getElementById('bloqueSiglasCertificacion');
-  if (selEstado && bloqueSiglas && !selEstado.dataset.listo) {
-    selEstado.dataset.listo = '1';
-    const toggle = () => {
-      bloqueSiglas.classList.toggle('hidden', selEstado.value !== 'certificada');
-    };
-    selEstado.addEventListener('change', toggle);
-    toggle();
-  }
+    const selEstado = document.getElementById('estadoFincaInput');
+    const bloqueSiglas = document.getElementById('bloqueSiglasCertificacion');
+    if (selEstado && bloqueSiglas && !selEstado.dataset.listo) {
+        selEstado.dataset.listo = '1';
+        const toggle = () => {
+            bloqueSiglas.classList.toggle('hidden', selEstado.value !== 'certificada');
+        };
+        selEstado.addEventListener('change', toggle);
+        toggle();
+    }
 
-  const formAg = document.getElementById('formAgricultor');
-  if (formAg && !formAg.dataset.certHook) {
-    formAg.dataset.certHook = '1';
-    formAg.addEventListener('submit', () => {
-      const estado = document.getElementById('estadoFincaInput')?.value || 'sin_certificar';
-      const siglas = Array.from(document.querySelectorAll('.chk-cert:checked')).map(c => c.value);
-      const ced = (document.getElementById('cedula')?.value || '').trim();
-      const nom = (document.getElementById('nombre')?.value || '').trim();
-      const keyTemp = ced || nom || ('tmp_' + Date.now());
-      const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
-      localMap[keyTemp] = { estado_finca: estado, siglas };
-      localStorage.setItem('acopiocacao_cert_agricultores', JSON.stringify(localMap));
-    });
-  }
+    const formAg = document.getElementById('formAgricultor');
+    if (formAg && !formAg.dataset.certHook) {
+        formAg.dataset.certHook = '1';
+        formAg.addEventListener('submit', () => {
+            const estado = document.getElementById('estadoFincaInput')?.value || 'sin_certificar';
+            const siglas = Array.from(document.querySelectorAll('.chk-cert:checked')).map(c => c.value);
+            const ced = (document.getElementById('cedula')?.value || '').trim();
+            const nom = (document.getElementById('nombre')?.value || '').trim();
+            const keyTemp = ced || nom || ('tmp_' + Date.now());
+            const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
+            localMap[keyTemp] = { estado_finca: estado, siglas };
+            localStorage.setItem('acopiocacao_cert_agricultores', JSON.stringify(localMap));
+        });
+    }
 }
-}
-document.addEventListener('DOMContentLoaded', enlazarCertificacionAgricultor);    
-    </script>
-        <!-- ===== PWA SCRIPTS (3B.4 / 3B.5) ===== -->
-    <script>
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+
+document.addEventListener('DOMContentLoaded', enlazarCertificacionAgricultor);
+</script>
+<!-- ===== PWA SCRIPTS (3B.4 / 3B.5) ===== -->
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { scope: './' })
             .then(reg => console.log('[SW] registrado', reg.scope))
             .catch(err => console.warn('[SW] error', err));
     });
 }
+</script>
+
     let soloFacturasDelDia = true;
 
 function configurarFiltrosFacturasContabilidad() {
