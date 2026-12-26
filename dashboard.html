@@ -3522,8 +3522,15 @@ cargarLogoCentroActual();
 document.getElementById('cardTicket').scrollIntoView({ behavior: 'smooth' });
         });
 
-        document.getElementById('btnImprimirTicket').addEventListener('click', () => window.print());
-
+document.getElementById('btnImprimirTicket').addEventListener('click', () => {
+  if (window.offline?.isNativeAndroidApp?.()) {
+    imprimirTicketConMacGuardada(document.getElementById('ticketContenido').textContent);
+  } else if (location.protocol === 'file:') {
+    alert('A esta APK le falta la conexión con la impresora.');
+  } else {
+    window.print();
+  }
+});
         document.getElementById('btnCerrarTicket').addEventListener('click', () => {
             if (ticketActual && !confirm('¿Cerrar el ticket sin guardar la factura?')) return;
             document.getElementById('cardTicket').classList.add('hidden');
@@ -6270,5 +6277,17 @@ const ticket58mm = formatearTextoPara58mm(textoTicket, 32);
     </script>
     <script src="./offline.js" defer></script>
     <!-- ====================================== -->
+      <script>
+document.getElementById('btnLogout').onclick = async () => {
+  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) {}
+  window.location.href = 'index.html';
+};
+</script>
+      <script>
+if (location.protocol === 'file:') {
+  document.querySelector('header').style.paddingTop = '36px';
+  document.querySelector('nav').style.top = '84px';
+}
+</script>
 </body>
 </html>
