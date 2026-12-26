@@ -2841,7 +2841,7 @@ return true;
   }));
   renderizarGraficoConversion(facturasConItems);
         }
-
+         }
         async function sumarQuintalesPorFacturas(idsFacturas) {
             if (!idsFacturas || !idsFacturas.length) return 0;
             const { data: items } = await supabaseClient.from('compra_items').select('peso_neto').eq('centro_id', centroIdActual).in('factura_id', idsFacturas);
