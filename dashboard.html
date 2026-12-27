@@ -2562,7 +2562,6 @@ let logoCentroDataUrl = '';
             if (nombre === 'Alertas') cargarAlertas();
             if (nombre === 'Ajustes') {
   cargarAjustes();
-  cargarConfigCentroLocal();
 }
 }
         tabs.forEach(t => {
@@ -2620,47 +2619,89 @@ function _aplicarConfig(cfg) {
   telefonoCentro       = (cfg.telefono || '').trim();
   cargarLogoCentroActual();
 }
-        function claveLogoCentro(idCentro) {
-  return `acopiocacao_logo_${idCentro || 'sin_centro'}`;
-}
+// El logo se guarda en la base por sucursal; este equipo solo conserva una copia para usar sin internet
+const LS_LOGO_KEY = 'cache_logo_sucursal';
+let sucursalLogoId = null;
 
 function cargarLogoCentroActual() {
-  logoCentroDataUrl = '';
-  const imgTicket = document.getElementById('ticketLogo');
-  const imgPreview = document.getElementById('cfgLogoPreview');
-  if (!centroIdActual) {
-    if (imgTicket) { imgTicket.src = ''; imgTicket.classList.add('hidden'); }
-    if (imgPreview) { imgPreview.src = ''; imgPreview.classList.add('hidden'); }
-    return;
-  }
-  const guardado = localStorage.getItem(claveLogoCentro(centroIdActual)) || '';
-  logoCentroDataUrl = guardado;
-  if (imgTicket) {
-    if (logoCentroDataUrl) {
-      imgTicket.src = logoCentroDataUrl;
-      imgTicket.classList.remove('hidden');
-    } else {
-      imgTicket.src = '';
-      imgTicket.classList.add('hidden');
-    }
-  }
-  if (imgPreview) {
-    if (logoCentroDataUrl) {
-      imgPreview.src = logoCentroDataUrl;
-      imgPreview.classList.remove('hidden');
-    } else {
-      imgPreview.src = '';
-      imgPreview.classList.add('hidden');
-    }
-  }
+  ['ticketLogo', 'cfgLogoPreview'].forEach(id => {
+    const img = document.getElementById(id);
+    if (!img) return;
+    if (logoCentroDataUrl) img.src = logoCentroDataUrl; else img.removeAttribute('src');
+    img.classList.toggle('hidden', !logoCentroDataUrl);
+  });
 }
 
-function guardarConfigCentroLocal(extraObj) {
-  if (!centroIdActual) return;
-  const key = `acopiocacao_extra_${centroIdActual}`;
-  const actual = JSON.parse(localStorage.getItem(key) || '{}');
-  const fusion = { ...actual, ...extraObj };
-  localStorage.setItem(key, JSON.stringify(fusion));
+async function guardarLogoSucursal(logo) {
+  const { data, error } = await supabaseClient.from('agencias_bodegas').update({ logo }).eq('id', sucursalLogoId).select('id');
+  if (error) return error.message;
+  if (!data || !data.length) return 'No tienes permiso para cambiar el logo.';
+  logoCentroDataUrl = logo || '';
+  localStorage.setItem(LS_LOGO_KEY, logoCentroDataUrl);
+  cargarLogoCentroActual();
+  return null;
+}
+
+// Trae el logo de la sucursal activa. Sube una sola vez lo que antes estaba solo en este equipo.
+async function cargarDatosSucursal() {
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const { data: perfil, error: e1 } = await supabaseClient.from('perfiles').select('bodega_id').eq('id', session.user.id).single();
+    if (e1) throw e1;
+    sucursalLogoId = perfil.bodega_id;
+    let logo = '';
+    if (sucursalLogoId) {
+      const { data, error } = await supabaseClient.from('agencias_bodegas').select('logo').eq('id', sucursalLogoId).single();
+      if (error) throw error;
+      logo = data.logo || '';
+    }
+    logoCentroDataUrl = logo;
+    localStorage.setItem(LS_LOGO_KEY, logo);
+    if (esAdmin()) await migrarDatosLocales();
+  } catch (e) {
+    logoCentroDataUrl = localStorage.getItem(LS_LOGO_KEY) || '';
+  }
+  cargarLogoCentroActual();
+}
+
+async function migrarDatosLocales() {
+  const claveLogo = `acopiocacao_logo_${centroIdActual}`;
+  const viejo = localStorage.getItem(claveLogo);
+  if (viejo && sucursalLogoId) {
+    if (logoCentroDataUrl) localStorage.removeItem(claveLogo);
+    else if (!(await guardarLogoSucursal(await reducirImagen(viejo)))) localStorage.removeItem(claveLogo);
+  }
+  const claveExtra = `acopiocacao_extra_${centroIdActual}`;
+  const extra = JSON.parse(localStorage.getItem(claveExtra) || 'null');
+  if (!extra) return;
+  const cambios = {};
+  // solo se sube un RUC completo (13 dígitos)
+  if (!rucCentro && /^\d{13}$/.test(extra.ruc || '')) cambios.ruc = extra.ruc;
+  if (!telefonoCentro && extra.telefono) cambios.telefono = extra.telefono;
+  if (Object.keys(cambios).length) {
+    const { data, error } = await supabaseClient.from('configuracion_centro').update(cambios).eq('centro_id', centroIdActual).select('centro_id');
+    if (error || !data?.length) return;
+    if (cambios.ruc) rucCentro = cambios.ruc;
+    if (cambios.telefono) telefonoCentro = cambios.telefono;
+  }
+  localStorage.removeItem(claveExtra);
+}
+
+// Reduce la imagen para que sirva en el ticket y no pese en la base
+function reducirImagen(origen) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 320 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/png'));
+    };
+    img.onerror = () => mal(new Error('No se pudo leer la imagen.'));
+    img.src = origen;
+  });
 }
 
 function enlazarEventosLogoCentro() {
@@ -2670,14 +2711,13 @@ function enlazarEventosLogoCentro() {
     inpLogo.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      if (!centroIdActual) {
-        alert('Espera a que cargue tu centro antes de subir el logo.');
-        return;
-      }
+      if (!sucursalLogoId) return alert('Elige primero tu centro de acopio.');
       const reader = new FileReader();
-      reader.onload = () => {
-        localStorage.setItem(claveLogoCentro(centroIdActual), String(reader.result || ''));
-        cargarLogoCentroActual();
+      reader.onload = async () => {
+        let fallo;
+        try { fallo = await guardarLogoSucursal(await reducirImagen(reader.result)); } catch (err) { fallo = err.message; }
+        inpLogo.value = '';
+        alert(fallo ? 'No se guardó el logo: ' + fallo : 'Logo guardado. Se verá en todos tus equipos.');
       };
       reader.readAsDataURL(file);
     });
@@ -2685,28 +2725,24 @@ function enlazarEventosLogoCentro() {
   const btnQuitarLogo = document.getElementById('btnQuitarLogo');
   if (btnQuitarLogo && !btnQuitarLogo.dataset.listo) {
     btnQuitarLogo.dataset.listo = '1';
-    btnQuitarLogo.addEventListener('click', () => {
-      if (!centroIdActual) return;
-      localStorage.removeItem(claveLogoCentro(centroIdActual));
-      if (inpLogo) inpLogo.value = '';
-      cargarLogoCentroActual();
+    btnQuitarLogo.addEventListener('click', async () => {
+      if (!sucursalLogoId || !confirm('¿Quitar el logo de este centro?')) return;
+      const fallo = await guardarLogoSucursal(null);
+      if (fallo) alert('No se pudo quitar: ' + fallo);
     });
   }
 }
 
-function cargarConfigCentroLocal() {
-  enlazarEventosLogoCentro();
-  if (!centroIdActual) return;
-  const key = `acopiocacao_extra_${centroIdActual}`;
-  const data = JSON.parse(localStorage.getItem(key) || '{}');
-  if (data.ruc) rucCentro = data.ruc;
-  if (data.telefono) telefonoCentro = data.telefono;
-  const inpRuc = document.getElementById('cfgRuc');
-  const inpTel = document.getElementById('cfgTelefono');
-  if (inpRuc) inpRuc.value = rucCentro || '';
-  if (inpTel) inpTel.value = telefonoCentro || '';
-  cargarLogoCentroActual();
-}
+// Al volver a la app, traer lo que se cambió en otro equipo
+let ultimaRecarga = Date.now();
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !centroIdActual || navigator.onLine === false) return;
+  if (Date.now() - ultimaRecarga < 30000) return;
+  ultimaRecarga = Date.now();
+  const { data } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', centroIdActual).maybeSingle();
+  if (data) { _aplicarConfig(data); localStorage.setItem(LS_CONFIG_KEY, JSON.stringify(data)); }
+  await cargarDatosSucursal();
+});
 
 document.addEventListener('DOMContentLoaded', enlazarEventosLogoCentro);
         
@@ -2858,6 +2894,7 @@ return true;
         localStorage.setItem(LS_CONFIG_KEY, JSON.stringify(config));
         localStorage.setItem(LS_CONFIG_TS, Date.now().toString());
       }
+      await cargarDatosSucursal();
       return true;
 
     } catch (e) {
@@ -2884,6 +2921,8 @@ return true;
   if (configCache) {
     _aplicarConfig(configCache);
   }
+  logoCentroDataUrl = localStorage.getItem(LS_LOGO_KEY) || '';
+  cargarLogoCentroActual();
 
   // Aviso de caché vencida (>24h)
   if (ts && (Date.now() - ts > CACHE_TTL_MS)) {
@@ -5194,6 +5233,7 @@ try {
             if (!e.target.value) return;
             const { error } = await supabaseClient.rpc('seleccionar_centro', { p_bodega: e.target.value });
             avisoCentro(error ? 'Error: ' + error.message : 'Centro seleccionado.', !error);
+            if (!error) await cargarDatosSucursal();
         });
 
         document.getElementById('btnCrearCentro').addEventListener('click', async () => {
@@ -5210,6 +5250,7 @@ try {
             document.getElementById('nuevoCentroUbicacion').value = '';
             document.getElementById('nuevoCentroSaldo').value = '0';
             avisoCentro('Centro creado y seleccionado.', true);
+            await cargarDatosSucursal();
             await cargarCentros();
         });
 
@@ -5255,6 +5296,8 @@ try {
             const { data: config } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', centroIdActual).maybeSingle();
             if (config) {
                 document.getElementById('cfgNombreTicket').value = config.nombre_ticket || '';
+                document.getElementById('cfgRuc').value = config.ruc || '';
+                document.getElementById('cfgTelefono').value = config.telefono || '';
                 document.getElementById('cfgRetencion').value = config.retencion_pct ?? 10;
                 document.getElementById('cfgCupo').value = config.cupo_anual_ha ?? 1300;
                 document.getElementById('cfgBono').value = config.bono_quintal ?? 3.17;
@@ -5285,6 +5328,8 @@ try {
                 precio_base_pimienta: parseFloat(document.getElementById('cfgPrecioPimienta').value || 0),
                 precio_maracuya_kg: parseFloat(document.getElementById('cfgPrecioMaracuyaKg').value || 0),
                 descuento_humedad: document.getElementById('cfgDescuentoHumedad').value,
+                ruc: document.getElementById('cfgRuc').value.trim() || null,
+                telefono: document.getElementById('cfgTelefono').value.trim() || null,
                 actualizado_en: new Date().toISOString()
             };
 
@@ -5324,12 +5369,10 @@ try {
                 actualizarUnidadPorProducto();
                 actualizarResumenFactura();
             }
-            const rucVal = (document.getElementById('cfgRuc')?.value || '').trim();
-const telVal = (document.getElementById('cfgTelefono')?.value || '').trim();
-rucCentro = rucVal;
-telefonoCentro = telVal;
-guardarConfigCentroLocal({ ruc: rucVal, telefono: telVal });
-cargarLogoCentroActual();
+            if (!error) {
+                rucCentro = payload.ruc || '';
+                telefonoCentro = payload.telefono || '';
+            }
             btn.textContent = 'Guardar ajustes'; btn.disabled = false;
         });
 
