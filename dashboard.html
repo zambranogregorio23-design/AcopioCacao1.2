@@ -3693,13 +3693,14 @@ let ticketTexto = `${encabezadoCentro}TICKET DE COMPRA\n------------------------
 
           const qrContainer = document.getElementById('qrContainer');
 qrContainer.innerHTML = '';
+qrTicket = null;
 const textoQrCompacto = ticketTexto
   .replace(/\n{2,}/g, '\n')
   .replace(/ -+/g, '\n---')
   .trim()
   .slice(0, 650);
 try {
-  new QRCode(qrContainer, {
+  qrTicket = new QRCode(qrContainer, {
     text: textoQrCompacto,
     width: 150,
     height: 150,
@@ -5537,6 +5538,36 @@ function imagenLogoAEscPosBase64(imgEl, anchoMaxPx = 208, umbral = 165) {
   return btoa(bin);
 }
 
+// QR del ticket en pantalla, para mandarlo a la impresora térmica
+let qrTicket = null;
+
+// Texto seguido del QR como imagen, en un solo envío ESC/POS (papel de 58 mm)
+function ticketConQrAEscPosBase64(texto, qr) {
+  const modelo = qr && qr._oQRCode;
+  if (!modelo) return null;
+  const n = modelo.getModuleCount();
+  const punto = Math.max(2, Math.floor(288 / (n + 4)));
+  const bytesPorFila = Math.ceil(((n + 4) * punto) / 8);
+  const alto = (n + 4) * punto;
+  const bytes = [];
+  const escribir = (t) => { for (const ch of t) bytes.push(ch.charCodeAt(0) < 128 ? ch.charCodeAt(0) : 63); };
+  escribir(texto.replace(/\n+$/, '\n\n'));
+  bytes.push(0x1b, 0x61, 0x01, 0x1d, 0x76, 0x30, 0x00, bytesPorFila & 0xff, bytesPorFila >> 8, alto & 0xff, alto >> 8);
+  for (let y = 0; y < alto; y++) {
+    const fila = Math.floor(y / punto) - 2;
+    for (let xByte = 0; xByte < bytesPorFila; xByte++) {
+      let b = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        const col = Math.floor((xByte * 8 + bit) / punto) - 2;
+        if (fila >= 0 && fila < n && col >= 0 && col < n && modelo.isDark(fila, col)) b |= 0x80 >> bit;
+      }
+      bytes.push(b);
+    }
+  }
+  bytes.push(0x1b, 0x61, 0x00, 0x0a, 0x0a, 0x0a);
+  return btoa(bytes.map((b) => String.fromCharCode(b)).join(''));
+}
+
 function imprimirTicketConMacGuardada(textoTicket) {
   const mac = obtenerMacImpresora(false);
   if (!mac) return;
@@ -5550,13 +5581,18 @@ function imprimirTicketConMacGuardada(textoTicket) {
   const imgLogo = document.getElementById('ticketLogo');
   const logoBase64 = imagenLogoAEscPosBase64(imgLogo, 208, 165);
 
-  if (logoBase64 && window.AndroidApp && typeof window.AndroidApp.printRawBase64 === 'function') {
+  const crudo = window.AndroidApp && typeof window.AndroidApp.printRawBase64 === 'function';
+  const conQr = crudo ? ticketConQrAEscPosBase64(textoFormateado, qrTicket) : null;
+  const enviarTexto = () => {
+    if (conQr) window.AndroidApp.printRawBase64(mac, conQr);
+    else window.offline.imprimirTextoBluetooth(mac, textoFormateado);
+  };
+
+  if (logoBase64 && crudo) {
     window.AndroidApp.printRawBase64(mac, logoBase64);
-    setTimeout(() => {
-      window.offline.imprimirTextoBluetooth(mac, textoFormateado);
-    }, 350);
+    setTimeout(enviarTexto, 350);
   } else {
-    window.offline.imprimirTextoBluetooth(mac, textoFormateado);
+    enviarTexto();
   }
 }
 

@@ -57,6 +57,12 @@
     sucursales = await pedir(db().from('agencias_bodegas').select('id, nombre, tipo, ubicacion').eq('activa', true).neq('tipo', 'TRANSITO').order('nombre'));
     const previo = verSel.value;
     verSel.innerHTML = opciones(sucursales.map((s) => [s.id, s.nombre]), previo, 'Todas las sucursales');
+    marcarSucursal();
+  }
+
+  // punto delante de la sucursal que se está viendo
+  function marcarSucursal() {
+    [...verSel.options].forEach((o) => { o.text = (o.selected ? '● ' : '') + o.text.replace(/^● /, ''); });
   }
 
   // ---------- Panel consolidado ----------
@@ -336,7 +342,7 @@
 
     const zona = el.querySelector('#bForm');
     const recargar = () => abrir('tabBodega');
-    el.querySelector('#bBodega').addEventListener('change', (e) => { bodegaVista = e.target.value; verSel.value = ''; recargar(); });
+    el.querySelector('#bBodega').addEventListener('change', (e) => { bodegaVista = e.target.value; verSel.value = ''; marcarSucursal(); recargar(); });
     el.querySelector('#bBuscar').addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase();
       el.querySelectorAll('tr[data-nombre]').forEach((tr) => tr.classList.toggle('hidden', !tr.dataset.nombre.includes(q)));
@@ -641,7 +647,7 @@
     const ir = e.target.closest('[data-ir]');
     if (ir) document.getElementById(ir.dataset.ir).click();
   });
-  verSel.addEventListener('change', () => { if (actual) abrir(actual); else document.getElementById('tabPanel').click(); });
+  verSel.addEventListener('change', () => { marcarSucursal(); if (actual) abrir(actual); else document.getElementById('tabPanel').click(); });
 
   document.getElementById('btnMenu').addEventListener('click', () => document.body.classList.toggle('menu-abierto'));
   document.getElementById('velo').addEventListener('click', () => document.body.classList.remove('menu-abierto'));
