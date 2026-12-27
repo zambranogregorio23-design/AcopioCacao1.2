@@ -1717,7 +1717,7 @@
                 <form id="formAgricultor" class="space-y-3">
                     <input type="text" id="nombre" placeholder="Nombre" required>
                     <input type="text" id="cedula" placeholder="Cédula" required>
-                    <input type="text" id="codigoFincaInput" placeholder="Código de finca">
+                    <input type="text" id="codigoFincaInput" placeholder="Código de finca: se genera automáticamente" readonly>
                     <input type="number" step="0.01" id="hectareasInput" placeholder="Hectáreas de cacao">
                     <input type="tel" id="telefonoInput" placeholder="Teléfono (ej: 0991234567)">
                     <input type="text" id="gpsInput" placeholder="Coordenadas GPS (lat, lng)">
@@ -3978,15 +3978,15 @@ try {
             }
             // ===== FIN SOPORTE OFFLINE =====
 
-            const { error } = await supabaseClient.from('agricultores').insert([{
+            const { data: creado, error } = await supabaseClient.from('agricultores').insert([{
                 nombre, cedula, codigo_finca: codigoFinca, hectareas, telefono, gps,
                 activo: true, centro_id: centroIdActual
-            }]);
+            }]).select('codigo_finca').single();
             if (error) {
                 msg.textContent = 'Error: ' + error.message;
                 msg.className = 'text-center mt-3 text-sm text-red-500';
             } else {
-                msg.textContent = '¡Agricultor agregado!';
+                msg.textContent = `¡Agricultor agregado! Código de finca: ${creado?.codigo_finca || 'pendiente'}`;
                 msg.className = 'text-center mt-3 text-sm text-green-600';
                 document.getElementById('formAgricultor').reset();
                 cargarAgricultores();
@@ -4130,7 +4130,6 @@ try {
             if (nuevoNombre === null) return;
             const nuevaCedula = prompt('Cédula:', a.cedula || '');
             if (nuevaCedula === null) return;
-            const nuevoCodigo = prompt('Código de finca:', a.codigo_finca || '');
             const nuevasHa = prompt('Hectáreas de cacao:', a.hectareas ?? '');
             const nuevoTel = prompt('Teléfono:', a.telefono || '');
             const nuevoGps = prompt('Coordenadas GPS (lat, lng):', a.gps || '');
@@ -4138,7 +4137,6 @@ try {
             const { error } = await supabaseClient.from('agricultores').update({
                 nombre: nuevoNombre.trim(),
                 cedula: nuevaCedula.trim(),
-                codigo_finca: nuevoCodigo ? nuevoCodigo.trim() : null,
                 hectareas: parseFloat(nuevasHa) || null,
                 telefono: nuevoTel ? nuevoTel.trim() : null,
                 gps: nuevoGps ? nuevoGps.trim() : null
@@ -6374,6 +6372,7 @@ function renderizarNominaSectorizada() {
 
     </script>
     <script src="./offline.js" defer></script>
+    <script src="./fincas.js"></script>
     <script src="./modulos.js"></script>
     <!-- ====================================== -->
       <script>

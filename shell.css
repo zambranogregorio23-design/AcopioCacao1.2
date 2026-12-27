@@ -81,3 +81,17 @@ nav#appNav { position: fixed; top: 56px; bottom: 0; left: 0; width: 232px; overf
   nav#appNav, #velo, #modAviso { display: none !important; }
   #appMain { margin: 0 !important; }
 }
+
+/* Código de finca */
+.carnet { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; color: #000; border: 1px solid #000; border-radius: 8px; padding: 10px; text-align: center; margin: 10px 0; }
+.carnet strong { font-family: 'Courier New', monospace; letter-spacing: 2px; }
+#visorCodigo { position: fixed; inset: 0; z-index: 9000; background: rgba(10,16,30,.65); display: flex; align-items: flex-start; justify-content: center; padding: 16px; overflow-y: auto; }
+#visorCodigo .caja { width: 100%; max-width: 420px; }
+#visorCodigo video { width: 100%; border-radius: 8px; max-height: 260px; object-fit: cover; }
+#hojaCarnets { display: none; }
+@media print {
+  body.solo-carnets > *:not(#hojaCarnets) { display: none !important; }
+  body.solo-carnets #hojaCarnets { display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  #hojaCarnets .carnet { break-inside: avoid; margin: 0; }
+  #hojaCarnets svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
