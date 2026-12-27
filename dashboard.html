@@ -1590,9 +1590,10 @@
                     <button type="button" class="prod-btn" data-prod="Cacao semiseco">Cacao semiseco</button>
                     <button type="button" class="prod-btn" data-prod="Cacao baba">Cacao baba</button>
                     <button type="button" class="prod-btn" data-prod="Cacao escurrido">Cacao escurrido</button>
+                    <button type="button" class="prod-btn" data-prod="Cacao monilla">Cacao monilla</button>
                     <button type="button" class="prod-btn" data-prod="Café">Café</button>
                     <button type="button" class="prod-btn" data-prod="Maracuyá">Maracuyá</button>
-                    <button type="button" class="prod-btn col-span-3" data-prod="Pimienta">Pimienta</button>
+                    <button type="button" class="prod-btn" data-prod="Pimienta">Pimienta</button>
                 </div>
                 <label>Unidad</label>
                 <div class="grid grid-cols-2 gap-2">
@@ -1919,6 +1920,17 @@
 
         <!-- ================= AJUSTES ================= -->
         <section id="seccionAjustes" class="hidden space-y-3">
+            <div class="card">
+                <h2 class="text-base font-bold mb-3">Mis centros de acopio</h2>
+                <div class="space-y-3">
+                    <div><label>Centro en el que compro</label><select id="centroActivo"></select></div>
+                    <div><label>Nombre del nuevo centro</label><input type="text" id="nuevoCentroNombre"></div>
+                    <div><label>Ubicación</label><input type="text" id="nuevoCentroUbicacion"></div>
+                    <div><label>Efectivo inicial en caja ($)</label><input type="number" id="nuevoCentroSaldo" min="0" step="0.01" value="0"></div>
+                    <button type="button" id="btnCrearCentro" class="btn-outline w-full">Crear centro</button>
+                    <p id="mensajeCentro" class="text-center text-sm"></p>
+                </div>
+            </div>
             <div class="card">
                 <h2 class="text-base font-bold mb-3">Configuración del Negocio</h2>
                 <div class="space-y-3">
@@ -3863,7 +3875,7 @@ try {
                 centro_id: centroIdActual
             }));
 
-            const { error } = await supabaseClient.from('agricultores').upsert(payload, { onConflict: 'cedula' });
+            const { error } = await supabaseClient.from('agricultores').upsert(payload, { onConflict: 'centro_id,cedula' });
             if (error) {
                 msg.textContent = 'Error al importar: ' + error.message;
                 msg.className = 'text-center mt-2 text-sm text-red-500';
@@ -4968,8 +4980,48 @@ try {
         });
 
         // --- AJUSTES ---
+        async function cargarCentros() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const { data: perfil } = await supabaseClient.from('perfiles').select('bodega_id').eq('id', user.id).single();
+            const { data: centros, error } = await supabaseClient.from('agencias_bodegas').select('id, nombre').eq('activa', true).neq('tipo', 'TRANSITO').order('nombre');
+            if (error) return;
+            const sel = document.getElementById('centroActivo');
+            sel.replaceChildren(new Option('-- Elige tu centro --', ''), ...(centros || []).map(c => new Option(c.nombre, c.id)));
+            sel.value = perfil?.bodega_id || '';
+        }
+
+        function avisoCentro(texto, ok) {
+            const msg = document.getElementById('mensajeCentro');
+            msg.textContent = texto;
+            msg.className = 'text-center text-sm ' + (ok ? 'text-green-600' : 'text-red-500');
+        }
+
+        document.getElementById('centroActivo').addEventListener('change', async (e) => {
+            if (!e.target.value) return;
+            const { error } = await supabaseClient.rpc('seleccionar_centro', { p_bodega: e.target.value });
+            avisoCentro(error ? 'Error: ' + error.message : 'Centro seleccionado.', !error);
+        });
+
+        document.getElementById('btnCrearCentro').addEventListener('click', async () => {
+            const btn = document.getElementById('btnCrearCentro');
+            btn.disabled = true;
+            const { error } = await supabaseClient.rpc('crear_centro', {
+                p_nombre: document.getElementById('nuevoCentroNombre').value,
+                p_ubicacion: document.getElementById('nuevoCentroUbicacion').value.trim() || null,
+                p_saldo_inicial: parseFloat(document.getElementById('nuevoCentroSaldo').value || 0)
+            });
+            btn.disabled = false;
+            if (error) return avisoCentro('Error: ' + error.message, false);
+            document.getElementById('nuevoCentroNombre').value = '';
+            document.getElementById('nuevoCentroUbicacion').value = '';
+            document.getElementById('nuevoCentroSaldo').value = '0';
+            avisoCentro('Centro creado y seleccionado.', true);
+            await cargarCentros();
+        });
+
         async function cargarAjustes() {
             if (!esAdmin()) return;
+            await cargarCentros();
             const { data: config } = await supabaseClient.from('configuracion_centro').select('*').eq('centro_id', centroIdActual).maybeSingle();
             if (config) {
                 document.getElementById('cfgNombreTicket').value = config.nombre_ticket || '';
