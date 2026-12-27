@@ -154,7 +154,6 @@
   }
 
   const buscador = document.getElementById('buscarAgricultor');
-  buscador.before(boton('Buscar por carnet (código de barras)', () => abrirEscaner(true)));
   // un lector físico escribe el código en el buscador y envía Enter
   buscador.addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter') return;
