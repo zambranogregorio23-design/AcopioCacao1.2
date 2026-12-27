@@ -419,6 +419,7 @@
                                     <td class="text-white/50">${fmtDate(e.creado_en || e.fecha_alta)}</td>
                                     <td class="text-right">
                                         <button onclick="formEmpresa('${e.id}')" class="btn-outline">Editar</button>
+                                        <button onclick="formUsuario('${e.id}')" class="btn-outline">+ Usuario</button>
                                         <button onclick="toggleEmpresa('${e.id}','${e.estado}')" class="btn-outline">${e.estado === 'activa' ? 'Suspender' : 'Activar'}</button>
                                     </td>
                                 </tr>`).join('')}
@@ -436,6 +437,27 @@
                 <label>Email</label><input id="f_email" type="email" value="${esc(e?.email || '')}">
                 <label>Teléfono</label><input id="f_telefono" value="${esc(e?.telefono || '')}">
             `, `<button onclick="closeModal()" class="btn-outline">Cancelar</button><button onclick="saveEmpresa('${id || ''}')" class="btn-primary">Guardar</button>`);
+        }
+        function formUsuario(empresaId) {
+            openModal('Nuevo usuario de la empresa', `
+                <label>Correo*</label><input id="u_email" type="email" autocomplete="off">
+                <label>Clave inicial* (mínimo 8)</label><input id="u_clave" type="password" autocomplete="new-password">
+                <label>Rol</label><select id="u_rol"><option value="admin">Administrador</option><option value="operador">Operador</option><option value="consulta">Solo consulta</option></select>
+            `, `<button onclick="closeModal()" class="btn-outline">Cancelar</button><button onclick="saveUsuario('${empresaId}')" class="btn-primary">Crear</button>`);
+        }
+        async function saveUsuario(empresaId) {
+            const { error } = await sb.functions.invoke('crear-usuario', { body: {
+                empresa_id: empresaId,
+                email: document.getElementById('u_email').value,
+                password: document.getElementById('u_clave').value,
+                rol: document.getElementById('u_rol').value
+            } });
+            if (error) {
+                const detalle = await error.context?.json?.().catch(() => null);
+                return toast('Error: ' + (detalle?.error || error.message), 'error');
+            }
+            closeModal();
+            toast('Usuario creado', 'success');
         }
         async function saveEmpresa(id) {
             const nombre = document.getElementById('f_nombre').value.trim();

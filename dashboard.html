@@ -1932,6 +1932,16 @@
                 </div>
             </div>
             <div class="card">
+                <h2 class="text-base font-bold mb-3">Nuevo usuario de mi empresa</h2>
+                <div class="space-y-3">
+                    <div><label>Correo</label><input type="email" id="nuevoUsuarioEmail" autocomplete="off"></div>
+                    <div><label>Clave inicial (mínimo 8 caracteres)</label><input type="password" id="nuevoUsuarioClave" autocomplete="new-password"></div>
+                    <div><label>Rol</label><select id="nuevoUsuarioRol"><option value="operador">Operador</option><option value="consulta">Solo consulta</option><option value="admin">Administrador</option></select></div>
+                    <button type="button" id="btnCrearUsuario" class="btn-outline w-full">Crear usuario</button>
+                    <p id="mensajeUsuario" class="text-center text-sm"></p>
+                </div>
+            </div>
+            <div class="card">
                 <h2 class="text-base font-bold mb-3">Nueva cuenta bancaria</h2>
                 <div class="space-y-3">
                     <div><label>Banco y nombre de la cuenta</label><input type="text" id="nuevoBancoNombre"></div>
@@ -5027,6 +5037,27 @@ try {
             document.getElementById('nuevoCentroSaldo').value = '0';
             avisoCentro('Centro creado y seleccionado.', true);
             await cargarCentros();
+        });
+
+        document.getElementById('btnCrearUsuario').addEventListener('click', async () => {
+            const btn = document.getElementById('btnCrearUsuario');
+            const msg = document.getElementById('mensajeUsuario');
+            btn.disabled = true;
+            const { error } = await supabaseClient.functions.invoke('crear-usuario', { body: {
+                email: document.getElementById('nuevoUsuarioEmail').value,
+                password: document.getElementById('nuevoUsuarioClave').value,
+                rol: document.getElementById('nuevoUsuarioRol').value
+            } });
+            btn.disabled = false;
+            let texto = 'Usuario creado.';
+            if (error) {
+                const detalle = await error.context?.json?.().catch(() => null);
+                texto = 'Error: ' + (detalle?.error || error.message);
+            } else {
+                ['nuevoUsuarioEmail', 'nuevoUsuarioClave'].forEach(id => document.getElementById(id).value = '');
+            }
+            msg.textContent = texto;
+            msg.className = 'text-center text-sm ' + (error ? 'text-red-500' : 'text-green-600');
         });
 
         document.getElementById('btnCrearBanco').addEventListener('click', async () => {
