@@ -17,7 +17,7 @@
       seccion.prepend(tarjeta);
     }
     tarjeta.innerHTML = `<h3 class="text-base font-bold mb-1">Mensajes SMS al agricultor</h3>
-      <p class="text-xs text-gray-500 mb-2">Se envían solos al registrar una venta y al pagar un saldo pendiente. Solo a quienes tienen celular registrado.</p>
+      <p class="text-xs text-gray-500 mb-2">Se envían solos al registrar una venta, al pagar un saldo pendiente y al dar un adelanto. El mensaje empieza con «(empresa) te saluda». Solo a quienes tienen celular registrado.</p>
       <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" data-activo style="width:auto" ${data.activo ? 'checked' : ''}> Enviar mensajes automáticamente</label>
       <label class="block text-xs mb-2">Nombre de la empresa en el mensaje<input type="text" maxlength="30" data-remitente value="${esc(data.remitente)}"></label>
       <button type="button" class="btn-primary w-full py-2" data-guardar>Guardar</button>
