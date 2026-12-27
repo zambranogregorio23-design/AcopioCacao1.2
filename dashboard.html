@@ -693,13 +693,27 @@
             <th class="py-2 px-2">Tipo</th>
             <th class="py-2 px-2 text-right">Límite Efec.</th>
             <th class="py-2 pl-2 text-right">Saldo actual</th>
+            <th class="py-2 pl-2 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody id="tablaCuentasTesoreriaBody" class="divide-y">
-          <tr><td colspan="5" class="py-4 text-center text-gray-400">Cargando cuentas...</td></tr>
+          <tr><td colspan="6" class="py-4 text-center text-gray-400">Cargando cuentas...</td></tr>
         </tbody>
       </table>
     </div>
+
+    <form id="formEditarCuenta" class="hidden border rounded-lg p-3 space-y-2 text-xs">
+      <p class="font-semibold">Editar cuenta</p>
+      <label class="block">Nombre<input id="editCtaNombre" class="w-full border rounded px-2 py-1.5" required maxlength="100"></label>
+      <label class="block">Número de cuenta<input id="editCtaNumero" class="w-full border rounded px-2 py-1.5" maxlength="40"></label>
+      <label class="block">Límite de efectivo por operación ($)<input id="editCtaLimite" type="number" min="0" step="0.01" class="w-full border rounded px-2 py-1.5" required></label>
+      <p class="text-gray-500">El saldo no se edita aquí: cambia solo con movimientos, para que la caja cuadre.</p>
+      <p id="editCtaMsg" class="text-red-600 font-medium"></p>
+      <div class="flex gap-2">
+        <button type="submit" class="btn-outline px-3 py-1.5 font-semibold">Guardar</button>
+        <button type="button" id="editCtaCancelar" class="px-3 py-1.5">Cancelar</button>
+      </div>
+    </form>
   </div>
 
   <!-- Registrar movimiento de Tesorería (dispara trg_movimiento_tesoreria) -->
@@ -916,6 +930,8 @@
   const LIMITE_TERCEROS = 100;
 
   let cuentasTesCache = [];
+  let cuentasTablaCache = [];
+  let puedeEditarCuentas = false;
   let bodegasTesCache = [];
   let rolesCache = [];
   let tercerosCache = [];
@@ -986,7 +1002,7 @@
     const [resCtas, resBods, resTerceros, resMovs, resRoles] = await Promise.all([
       supabaseClient.from('cuentas_tesoreria')
         .select('id, bodega_id, nombre, tipo, numero_cuenta, limite_efectivo_tx, saldo_actual, activa')
-        .eq('activa', true).order('nombre'),
+        .order('nombre'),
       supabaseClient.from('agencias_bodegas')
         .select('id, codigo, nombre').eq('activa', true).order('nombre'),
       supabaseClient.from('terceros_socios')
@@ -1005,7 +1021,9 @@
       mostrarMsgTesNom(document.getElementById('mensajeMovTes'), true, `Error consultando Supabase: ${err.message}`);
     }
 
-    cuentasTesCache = resCtas.data || [];
+    cuentasTablaCache = resCtas.data || [];
+    cuentasTesCache = cuentasTablaCache.filter(c => c.activa !== false);
+    puedeEditarCuentas = (await supabaseClient.rpc('es_admin')).data === true;
     bodegasTesCache = resBods.data || [];
     tercerosCache = resTerceros.data || [];
     movsTesCache = resMovs.data || [];
@@ -1037,17 +1055,22 @@
     // ---- Tabla cuentas ----
     const tbodyCtas = document.getElementById('tablaCuentasTesoreriaBody');
     if (tbodyCtas) {
-      tbodyCtas.innerHTML = cuentasTesCache.length
-        ? cuentasTesCache.map(c => `
-            <tr class="hover:bg-gray-50">
-              <td class="py-2 pr-2 font-medium">${esc(c.nombre)}${c.numero_cuenta ? `<br><span class="text-gray-500">${esc(c.numero_cuenta)}</span>` : ''}</td>
-              <td class="py-2 px-2">${esc(bodMap[c.bodega_id] || c.bodega_id || '-')}</td>
+      tbodyCtas.innerHTML = cuentasTablaCache.length
+        ? cuentasTablaCache.map(c => `
+            <tr class="hover:bg-gray-50${c.activa === false ? ' opacity-60' : ''}">
+              <td class="py-2 pr-2 font-medium">${esc(c.nombre)}${c.activa === false ? ' <span class="text-gray-500">(desactivada)</span>' : ''}${c.numero_cuenta ? `<br><span class="text-gray-500">${esc(c.numero_cuenta)}</span>` : ''}</td>
+              <td class="py-2 px-2">${esc(bodMap[c.bodega_id] || '-')}</td>
               <td class="py-2 px-2">${esc(c.tipo)}</td>
               <td class="py-2 px-2 text-right">${money(c.limite_efectivo_tx)}</td>
               <td class="py-2 pl-2 text-right font-semibold">${money(c.saldo_actual)}</td>
+              <td class="py-2 pl-2 text-right whitespace-nowrap">${puedeEditarCuentas ? `
+                <button type="button" class="font-semibold text-blue-700 mr-2" data-cta-editar="${esc(c.id)}">Editar</button>
+                ${c.activa === false
+                  ? `<button type="button" class="font-semibold text-green-700" data-cta-activar="${esc(c.id)}">Activar</button>`
+                  : `<button type="button" class="font-semibold text-red-600" data-cta-eliminar="${esc(c.id)}">Eliminar</button>`}` : ''}</td>
             </tr>
           `).join('')
-        : '<tr><td colspan="5" class="py-4 text-center text-gray-400">Sin cuentas registradas.</td></tr>';
+        : '<tr><td colspan="6" class="py-4 text-center text-gray-400">Sin cuentas registradas.</td></tr>';
     }
 
     // ---- Tabla movimientos ----
@@ -1104,6 +1127,72 @@
     // Navegación
     document.getElementById('tabTesoreriaNomina')?.addEventListener('click', activarPestanaTesoreriaNomina);
     document.getElementById('btnRefrescarTesoreria')?.addEventListener('click', cargarModuloTesoreriaNomina);
+
+    // ---------- Editar / eliminar cuentas ----------
+    const formCta = document.getElementById('formEditarCuenta');
+    let cuentaEditando = null;
+
+    // Devuelve el mensaje de error, o null si se guardó
+    async function cambiarCuenta(id, cambios) {
+      const { data, error } = await supabaseClient.from('cuentas_tesoreria').update(cambios).eq('id', id).select('id');
+      if (error) return error.message;
+      return data && data.length ? null : 'No tienes permiso para cambiar esta cuenta.';
+    }
+
+    async function eliminarCuenta(c) {
+      if (!confirm(`¿Eliminar "${c.nombre}"?\nSaldo registrado: ${money(c.saldo_actual)}`)) return;
+      const { data, error } = await supabaseClient.from('cuentas_tesoreria').delete().eq('id', c.id).select('id');
+      if (!error && !(data && data.length)) return alert('No tienes permiso para eliminar esta cuenta.');
+      if (error && error.code !== '23503') return alert('No se pudo eliminar: ' + error.message);
+      if (error) {
+        // Tiene historial: no se borra, solo se desactiva
+        if (Number(c.saldo_actual) !== 0) return alert(`Esta cuenta tiene historial y ${money(c.saldo_actual)} de saldo. Traspasa el dinero a otra cuenta y vuelve a intentar para desactivarla.`);
+        if (!confirm('Esta cuenta tiene historial y no se puede borrar.\n¿Desactivarla? Ya no aparecerá para pagos y podrás activarla después.')) return;
+        const fallo = await cambiarCuenta(c.id, { activa: false });
+        if (fallo) return alert('No se pudo desactivar: ' + fallo);
+      }
+      formCta.classList.add('hidden');
+      await cargarModuloTesoreriaNomina();
+    }
+
+    document.getElementById('tablaCuentasTesoreriaBody')?.addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const id = b.dataset.ctaEditar || b.dataset.ctaEliminar || b.dataset.ctaActivar;
+      const c = cuentasTablaCache.find(x => x.id === id);
+      if (!c) return;
+      if (b.dataset.ctaEliminar) return eliminarCuenta(c);
+      if (b.dataset.ctaActivar) {
+        const fallo = await cambiarCuenta(c.id, { activa: true });
+        if (fallo) return alert('No se pudo activar: ' + fallo);
+        return cargarModuloTesoreriaNomina();
+      }
+      cuentaEditando = c.id;
+      document.getElementById('editCtaNombre').value = c.nombre;
+      document.getElementById('editCtaNumero').value = c.numero_cuenta || '';
+      document.getElementById('editCtaLimite').value = c.limite_efectivo_tx ?? 0;
+      document.getElementById('editCtaMsg').textContent = '';
+      formCta.classList.remove('hidden');
+      formCta.scrollIntoView({ block: 'nearest' });
+    });
+
+    document.getElementById('editCtaCancelar')?.addEventListener('click', () => formCta.classList.add('hidden'));
+
+    formCta?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('editCtaMsg');
+      const nombre = document.getElementById('editCtaNombre').value.trim();
+      const limite = toNum(document.getElementById('editCtaLimite').value);
+      if (!nombre || limite < 0) { msg.textContent = 'Escribe un nombre y un límite válido.'; return; }
+      const fallo = await cambiarCuenta(cuentaEditando, {
+        nombre,
+        numero_cuenta: document.getElementById('editCtaNumero').value.trim() || null,
+        limite_efectivo_tx: limite
+      });
+      if (fallo) { msg.textContent = 'Error: ' + fallo; return; }
+      formCta.classList.add('hidden');
+      await cargarModuloTesoreriaNomina();
+    });
 
     // ---------- Registrar movimiento ----------
     document.getElementById('formMovTesoreria')?.addEventListener('submit', async (e) => {
