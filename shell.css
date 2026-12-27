@@ -66,7 +66,20 @@ nav#appNav { position: fixed; top: 56px; bottom: 0; left: 0; width: 232px; overf
 #modAviso:empty { display: none; }
 #velo { display: none; }
 
+#buscadorApp { position: relative; flex: 1; max-width: 440px; min-width: 0; }
+#buscadorApp input { width: 100%; box-sizing: border-box; margin: 0; background: #fff; color: #111827; border: 1px solid #3a4b70; border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+#buscadorApp ul { position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: 70vh; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: #fff; color: #111827; border: 1px solid #d5dcea; border-radius: 12px; box-shadow: 0 12px 30px rgba(10,16,30,.25); }
+#buscadorApp ul[hidden] { display: none; }
+#buscadorApp li { padding: 8px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+#buscadorApp li small { display: block; color: #6b7280; font-size: 11px; }
+#buscadorApp li[aria-selected="true"], #buscadorApp li[data-i]:hover { background: #e8eefc; }
+#buscadorApp li.nada { cursor: default; color: #6b7280; }
+#appHeader #btnBuscar { display: none; }
 @media (max-width: 860px) {
+  #appHeader #btnBuscar { display: inline-block; }
+  #buscadorApp { display: none; position: fixed; top: 60px; left: 8px; right: 8px; max-width: none; z-index: 70; }
+  body.buscando #buscadorApp { display: block; }
+  #buscadorApp input { box-shadow: 0 8px 24px rgba(10,16,30,.3); }
   #btnMenu { display: inline-block; }
   #appHeader .hdr-titulo, #appHeader img, #appHeader #rolBadge { display: none; }
   #appHeader select { max-width: 150px; }
