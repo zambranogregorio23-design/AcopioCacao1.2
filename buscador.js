@@ -7,6 +7,7 @@
     ['tabFacturas', 'Descargar facturas en Excel', 'exportar excel archivo', '#fbCsv'],
     ['tabRecepcion', 'Recibir producto del comprador móvil', 'pesar entrega faltante merma contraste recepcion'],
     ['tabAgricultores', 'Registrar agricultor', 'nuevo productor cedula codigo finca', '#nombre'],
+    ['tabCampo', 'Recorrer una finca y medir su área', 'tecnico campo gps ubicacion hectareas poligono'],
     ['tabAgricultores', 'Importar agricultores', 'subir archivo csv lista', '#archivoImportar'],
     ['tabCaja', 'Abrir o cerrar caja', 'cuadre billetes monedas efectivo arqueo ingresar dinero', '#cardCuadre'],
     ['tabCaja', 'Registrar un gasto', 'gastos transporte combustible sueldos', '#gastoDescripcion'],

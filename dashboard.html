@@ -185,7 +185,8 @@
     <link rel="stylesheet" href="./shell.css">
 <style>
   body.solo-compras .dato-centro, body.solo-compras [data-gestion], body.solo-compras #seccionAgricultores > .card:has([data-importar]), body.solo-compras #appNav .grupo,
-  body.solo-compras #seccionCaja > :not(#cardCuadre) { display: none !important; }
+  body.solo-compras #seccionCaja > :not(#cardCuadre),
+  body.solo-campo .dato-centro, body.solo-campo #btnBuscar, body.solo-campo #verSucursal, body.solo-campo #appNav .grupo { display: none !important; }
 </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -266,6 +267,7 @@
         <button type="button" id="tabFacturas">Facturas</button>
         <button type="button" id="tabRecepcion">Recibir de compradores</button>
         <button type="button" id="tabAgricultores">Agricultores</button>
+        <button type="button" id="tabCampo">Campo (GPS y fincas)</button>
         <button type="button" id="tabApoyos">Apoyo a productores</button>
         <button type="button" id="tabAlertas">Alertas</button>
         <div class="grupo">Calidad e inventario</div>
@@ -2033,7 +2035,7 @@
                 <div class="space-y-3">
                     <div><label>Correo</label><input type="email" id="nuevoUsuarioEmail" autocomplete="off"></div>
                     <div><label>Clave inicial (mínimo 8 caracteres)</label><input type="password" id="nuevoUsuarioClave" autocomplete="new-password"></div>
-                    <div><label>Rol</label><select id="nuevoUsuarioRol"><option value="operador">Operador</option><option value="comprador">Comprador / Calificador (solo comprar)</option><option value="consulta">Solo consulta</option><option value="admin">Administrador</option></select></div>
+                    <div><label>Rol</label><select id="nuevoUsuarioRol"><option value="operador">Operador</option><option value="comprador">Comprador / Calificador (solo comprar)</option><option value="tecnico">Técnico de campo (agricultores y fincas)</option><option value="consulta">Solo consulta</option><option value="admin">Administrador</option></select></div>
                     <div><label>Centro donde trabajará</label><select id="nuevoUsuarioCentro"></select></div>
                     <p class="text-xs text-gray-500">El operador ve solo las compras, gastos, pagos y cierres que él registra hoy en ese centro.</p>
                     <button type="button" id="btnCrearUsuario" class="btn-outline w-full">Crear usuario</button>
@@ -2505,6 +2507,7 @@ let logoCentroDataUrl = '';
         let listenerBuscadorAgregado = false;
         let centroIdActual = null;
         let rolUsuario = 'operador';
+        let soloCampo = false; // técnico de campo: solo la pantalla Campo
         let soloCompras = false; // comprador / calificador: solo Nueva compra y Agricultores
         let menuAbiertoId = null;
 
@@ -2587,7 +2590,7 @@ let logoCentroDataUrl = '';
         function aplicarPermisosUI() {
             const badge = document.getElementById('rolBadge');
             if (badge) {
-                badge.textContent = soloCompras ? 'comprador' : rolUsuario;
+                badge.textContent = soloCampo ? 'técnico' : soloCompras ? 'comprador' : rolUsuario;
                 badge.className = 'text-[10px] px-2 py-0.5 rounded-full ' +
                     (esAdmin() ? 'bg-green-100 text-green-800' :
                      rolUsuario === 'consulta' ? 'bg-gray-200 text-gray-600' :
@@ -2852,7 +2855,7 @@ async function cargarConfigGlobal() {
 
       const { data: perfil, error: errPerfil } = await supabaseClient
         .from('perfiles')
-       .select('centro_id, rol, empresa_id, solo_compras')
+       .select('centro_id, rol, empresa_id, solo_compras, solo_campo')
         .eq('id', user.id)
         .single();
 
@@ -2864,6 +2867,7 @@ async function cargarConfigGlobal() {
           centroIdActual = perfilCache.centro_id;
           rolUsuario     = perfilCache.rol || 'operador';
           soloCompras = Boolean(perfilCache.solo_compras);
+          soloCampo = Boolean(perfilCache.solo_campo);
           aplicarPermisosUI();
          const configCache = JSON.parse(localStorage.getItem(LS_CONFIG_KEY) || 'null');
 if (configCache) _aplicarConfig(configCache);
@@ -2885,6 +2889,7 @@ return true;
       centroIdActual = perfil.centro_id;
       rolUsuario     = perfil.rol || 'operador';
       soloCompras = Boolean(perfil.solo_compras);
+      soloCampo = Boolean(perfil.solo_campo);
 
       // Guardar perfil en caché
       localStorage.setItem(LS_PERFIL_KEY, JSON.stringify(perfil));
@@ -2944,6 +2949,7 @@ return true;
   centroIdActual = perfilCache.centro_id;
   rolUsuario     = perfilCache.rol || 'operador';
   soloCompras = Boolean(perfilCache.solo_compras);
+  soloCampo = Boolean(perfilCache.solo_campo);
 
   aplicarPermisosUI();
 
@@ -5119,7 +5125,7 @@ try {
             const msg = document.getElementById('mensajeUsuario');
             const rol = document.getElementById('nuevoUsuarioRol').value;
             const centroUsuario = document.getElementById('nuevoUsuarioCentro').value;
-            if ((rol === 'operador' || rol === 'comprador') && !centroUsuario) {
+            if (['operador', 'comprador', 'tecnico'].includes(rol) && !centroUsuario) {
                 msg.textContent = 'Elige el centro donde va a trabajar.';
                 msg.className = 'text-center text-sm text-red-500';
                 return;
@@ -6448,6 +6454,7 @@ function renderizarNominaSectorizada() {
     <script src="./apoyos.js"></script>
     <script src="./firma.js"></script>
     <script src="./caja.js"></script>
+    <script src="./campo.js"></script>
     <script src="./recepcion.js"></script>
     <script src="./sms.js"></script>
     <script src="./control.js"></script>

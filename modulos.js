@@ -161,7 +161,7 @@
         <td style="white-space:nowrap"><button class="btn" data-editar-s="${s.id}">Editar</button> <button class="btn peligro" data-borrar-s="${s.id}">Eliminar</button></td></tr>`), 'Aún no hay sucursales.')}</div>
       <div class="caja"><h3>Usuarios y permisos</h3><p class="suave">El operador con sucursal asignada ve solo las compras, lotes, gastos y cierres de esa sucursal.</p>${tabla(['Correo', 'Rol', 'Sucursal', ''], usuarios.map((u) => u.rol === 'superadmin'
         ? `<tr><td>${esc(u.correo)}</td><td>Propietario</td><td>${esc(nombreSucursal(u.bodega_id))}</td><td></td></tr>`
-        : `<tr data-u="${u.id}"><td>${esc(u.correo)}</td><td><select data-rol>${opciones([['admin', 'Administrador'], ['operador', 'Operador'], ['comprador', 'Comprador / Calificador'], ['consulta', 'Solo consulta']], u.rol)}</select></td>
+        : `<tr data-u="${u.id}"><td>${esc(u.correo)}</td><td><select data-rol>${opciones([['admin', 'Administrador'], ['operador', 'Operador'], ['comprador', 'Comprador / Calificador'], ['tecnico', 'Técnico de campo'], ['consulta', 'Solo consulta']], u.rol)}</select></td>
            <td><select data-suc>${opciones(sucursales.map((s) => [s.id, s.nombre]), u.bodega_id, 'Sin asignar')}</select></td><td><button class="btn" data-guardar-u>Guardar</button></td></tr>`), 'No hay usuarios.')}</div>`;
     el.querySelectorAll('[data-editar-s]').forEach((b) => b.addEventListener('click', () => {
       const s = sucursales.find((x) => x.id === b.dataset.editarS);
@@ -643,7 +643,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el) };
+  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
@@ -657,9 +657,9 @@
     const el = document.getElementById(idSeccion(tab));
     const zona = el.querySelector('[data-zona]') || el;
     if (!zona.childElementCount) zona.innerHTML = '<p class="suave">Cargando…</p>';
-    if (navigator.onLine === false) { zona.innerHTML = '<div class="caja"><p>Sin conexión. Puedes seguir registrando compras, gastos y agricultores; esta vista se carga al volver Internet.</p></div>'; return; }
+    if (navigator.onLine === false && tab !== 'tabCampo') { zona.innerHTML = '<div class="caja"><p>Sin conexión. Puedes seguir registrando compras, gastos y agricultores; esta vista se carga al volver Internet.</p></div>'; return; }
     try {
-      if (!sucursales.length) await cargarSucursales();
+      if (!sucursales.length && tab !== 'tabCampo') await cargarSucursales();
       await MODULOS[tab](el);
     } catch (e) {
       zona.innerHTML = `<div class="caja"><p>No se pudo cargar: ${esc(e.message)}</p></div>`;
@@ -734,6 +734,9 @@
     document.getElementById('tabRecepcion').style.display = rolUsuario === 'consulta' ? 'none' : '';
     document.body.classList.toggle('solo-compras', soloCompras);
     if (soloCompras) document.querySelectorAll('#appNav button').forEach((b) => { if (!['tabComprar', 'tabAgricultores', 'tabCaja'].includes(b.id)) b.style.display = 'none'; });
+    document.body.classList.toggle('solo-campo', soloCampo);
+    document.getElementById('tabCampo').style.display = soloCampo || admin() ? '' : 'none';
+    if (soloCampo) document.querySelectorAll('#appNav button').forEach((b) => { b.style.display = b.id === 'tabCampo' ? '' : 'none'; });
   };
 
   // al entrar: panel consolidado (o el acceso directo pedido por la URL)
@@ -744,7 +747,7 @@
       primera = false;
       window.aplicarPermisosUI();
       const pedido = { '#comprar': 'tabComprar', '#facturas': 'tabFacturas', '#caja': 'tabCaja' }[location.hash];
-      const destino = soloCompras ? (location.hash === '#caja' ? 'tabCaja' : 'tabComprar') : pedido || (navigator.onLine === false ? 'tabComprar' : 'tabPanel');
+      const destino = soloCampo ? 'tabCampo' : soloCompras ? (location.hash === '#caja' ? 'tabCaja' : 'tabComprar') : pedido || (navigator.onLine === false ? 'tabComprar' : 'tabPanel');
       return document.getElementById(destino).click();
     }
     tabOriginal(nombre);
