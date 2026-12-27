@@ -1619,7 +1619,7 @@
     <div>
       <h3 class="text-sm font-bold text-gray-800">Conversión a producto seco por producto</h3>
       <p class="text-xs text-gray-500">
-        Calculado con el descuento directo / humedad ingresada o con el factor estándar (ej. 2.86 qq baba = 1 qq seco).
+        Peso neto comprado en el mes, convertido con el rendimiento de la zona activa (ej. 2.86 qq en baba = 1 qq seco).
       </p>
     </div>
     <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-50 text-green-800 border border-green-200">
@@ -2142,6 +2142,17 @@
         <span class="text-gray-600">: 1 qq seco</span>
       </div>
       <span id="prevRendSeco" class="mt-1 block text-[11px] text-green-700">Factor 1.000 (100.0%)</span>
+    </div>
+
+    <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/50">
+      <label for="rendRelMonilla" class="block text-gray-700 font-semibold">Cacao monilla</label>
+      <div class="mt-1 flex items-center gap-1.5">
+        <input id="rendRelMonilla" type="number" step="0.01" min="1" value="1.00"
+          oninput="actualizarVistaRendimiento()"
+          class="w-24 rounded-lg border border-gray-300 bg-white px-2 py-1 font-medium" />
+        <span class="text-gray-600">: 1 qq seco</span>
+      </div>
+      <span id="prevRendMonilla" class="mt-1 block text-[11px] text-green-700">Factor 1.000 (100.0%)</span>
     </div>
 
     <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/50">
@@ -6113,115 +6124,53 @@ function calcularPesoSecoRespetandoFactura(fac, pesoQq, prod, desc) {
   return conv.pesoSeco;
 }
 
-function renderizarGraficoConversion(facturasInput) {
+// Todos los productos que se compran, en el orden de la tabla
+const PRODUCTOS_CONVERSION = [
+  ['seco', 'Cacao seco'], ['semiseco', 'Cacao semiseco'], ['escurrido', 'Cacao escurrido'], ['baba', 'Cacao en baba'],
+  ['monilla', 'Cacao monilla'], ['pimienta', 'Pimienta'], ['cafe', 'Café'], ['maracuya', 'Maracuyá']
+];
+
+function claveProductoConversion(nombre) {
+  const t = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '');
+  // "seco" va al final: también aparece dentro de otros nombres
+  return ['monilla', 'baba', 'escurrido', 'semiseco', 'pimienta', 'cafe', 'maracuya', 'seco'].find((c) => t.includes(c)) || null;
+}
+
+// Los pesos de compra_items están en kg; 1 qq = 100 lb
+function renderizarGraficoConversion(facturas) {
   const cont = document.getElementById('graficoConversionProductos');
   const tabla = document.getElementById('tablaResumenConversion');
   if (!cont || !tabla) return;
 
-  const facturas = obtenerFacturasReales(facturasInput);
-  const resumen = {};
+  const { valores } = obtenerSnapshotRendimientoActual();
+  const comprado = {};
+  (facturas || []).forEach((f) => (f.items || []).forEach((it) => {
+    const clave = claveProductoConversion(it.producto);
+    if (clave) comprado[clave] = (comprado[clave] || 0) + (Number(it.peso_neto) || 0) * 2.2046226 / 100;
+  }));
 
-  facturas.forEach(fac => {
-    const items = Array.isArray(fac.items)
-      ? fac.items
-      : (Array.isArray(fac.detalle) ? fac.detalle : []);
-
-    items.forEach(it => {
-      const prod = extraerNombreProductoItem(it);
-      const pesoQq = extraerPesoQuintalesItem(it);
-      const desc = Number(it.descuentoDirecto ?? it.descuento_pct ?? it.descuento ?? it.humedad ?? 0);
-
-      const conv = calcularConversionItem(pesoQq, prod, desc);
-      const key = conv.regla.nombre;
-
-      if (!resumen[key]) {
-        resumen[key] = {
-          nombre: key,
-          qqComprados: 0,
-          qqSecos: 0,
-          unidadFinal: conv.regla.unidadFinal
-        };
-      }
-      resumen[key].qqComprados += conv.pesoComprado;
-      resumen[key].qqSecos += conv.pesoSeco;
-    });
-  });
-
-  const lista = Object.values(resumen)
-    .filter(x => x.qqComprados > 0)
-    .sort((a, b) => b.qqComprados - a.qqComprados);
-
-  if (!lista.length) {
-    cont.innerHTML = '<p class="text-xs text-gray-400">No se encontraron ítems con peso en las facturas cargadas.</p>';
-    tabla.innerHTML = '';
-    return;
-  }
-const ordenProductos = [
-  'cacao seco',
-  'cacao semiseco',
-  'cacao escurrido',
-  'cacao en baba',
-  'maracuyá',
-  'pimienta',
-  'café'
-];
-
-// Si no existe "Cacao escurrido" en lista, lo agregamos en 0 para que aparezca en el orden pedido
-const tieneEscurrido = lista.some(item =>
-  (item.nombre || '').toLowerCase().includes('escurrido')
-);
-if (!tieneEscurrido) {
-  lista.push({
-    nombre: 'Cacao escurrido',
-    qqComprados: 0,
-    qqSecos: 0,
-    unidadFinal: 'qq secos'
-  });
-}
-
-// Ordenar según: Cacao seco -> Cacao semiseco -> Cacao escurrido -> Cacao en baba -> lo que sigue
-
-lista.sort((a, b) => {
-  const nomA = (a.nombre || '').toLowerCase();
-  const nomB = (b.nombre || '').toLowerCase();
-
-  const idxA = ordenProductos.findIndex(p => nomA.includes(p));
-  const idxB = ordenProductos.findIndex(p => nomB.includes(p));
-
-  const posA = idxA === -1 ? ordenProductos.length : idxA;
-  const posB = idxB === -1 ? ordenProductos.length : idxB;
-
-  return posA - posB;
-});
-
-const maxQq = Math.max(...lista.map(x => x.qqComprados), 1);
-
-cont.innerHTML = lista.map(x => {
-  const pctComprado = Math.max((x.qqComprados / maxQq) * 100, 2);
-  const pctSeco = Math.max((x.qqSecos / maxQq) * 100, 2);
-  const rendimientoPct = x.qqComprados > 0 ? ((x.qqSecos / x.qqComprados) * 100).toFixed(1) : '0.0';
-}).join('');
+  cont.innerHTML = '';
   tabla.innerHTML = `
     <table class="w-full text-xs text-left border-t border-gray-200">
       <thead>
         <tr class="text-gray-500">
           <th class="py-1.5 pr-2">Producto</th>
-          <th class="py-1.5 px-2 text-right">Comprado (qq)</th>
+          <th class="py-1.5 px-2 text-right">Comprado en el mes (qq)</th>
           <th class="py-1.5 px-2 text-right">Seco est. (qq)</th>
-          <th class="py-1.5 pl-2 text-right">Relación real</th>
+          <th class="py-1.5 pl-2 text-right">Relación usada</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100">
-        ${lista.map(x => {
-          const relReal = x.qqSecos > 0 ? (x.qqComprados / x.qqSecos).toFixed(2) : '-';
+        ${PRODUCTOS_CONVERSION.map(([clave, nombre]) => {
+          const qq = comprado[clave] || 0;
+          const rel = Math.max(Number(valores[clave]) || 1, 1);
           return `
             <tr>
-              <td class="py-1.5 pr-2 font-medium text-gray-800">${x.nombre}</td>
-              <td class="py-1.5 px-2 text-right">${x.qqComprados.toFixed(2)}</td>
-              <td class="py-1.5 px-2 text-right font-semibold text-green-700">${x.qqSecos.toFixed(2)}</td>
-              <td class="py-1.5 pl-2 text-right text-gray-600">${relReal}:1</td>
-            </tr>
-          `;
+              <td class="py-1.5 pr-2 font-medium text-gray-800">${nombre}</td>
+              <td class="py-1.5 px-2 text-right">${qq.toFixed(2)}</td>
+              <td class="py-1.5 px-2 text-right font-semibold text-green-700">${(qq / rel).toFixed(2)}</td>
+              <td class="py-1.5 pl-2 text-right text-gray-600">${rel.toFixed(2)}:1</td>
+            </tr>`;
         }).join('')}
       </tbody>
     </table>
@@ -6236,6 +6185,7 @@ const VALORES_BASE_RENDIMIENTO = {
   escurrido: 2.50,
   semiseco: 1.25,
   seco: 1.00,
+  monilla: 1.00,
   cafe: 5.26,
   pimienta: 3.85,
   maracuya: 1.00
@@ -6289,6 +6239,7 @@ function actualizarVistaRendimiento() {
     ['rendRelEscurrido', 'prevRendEscurrido'],
     ['rendRelSemiseco', 'prevRendSemiseco'],
     ['rendRelSeco', 'prevRendSeco'],
+    ['rendRelMonilla', 'prevRendMonilla'],
     ['rendRelCafe', 'prevRendCafe'],
     ['rendRelPimienta', 'prevRendPimienta'],
     ['rendRelMaracuya', 'prevRendMaracuya']
@@ -6353,6 +6304,7 @@ function llenarInputsDesdeZona(r) {
     rendRelEscurrido: vals.escurrido,
     rendRelSemiseco: vals.semiseco,
     rendRelSeco: vals.seco,
+    rendRelMonilla: vals.monilla,
     rendRelCafe: vals.cafe,
     rendRelPimienta: vals.pimienta,
     rendRelMaracuya: vals.maracuya
@@ -6413,6 +6365,7 @@ function guardarRendimientosDesdeAjustes() {
     escurrido: leer('rendRelEscurrido', VALORES_BASE_RENDIMIENTO.escurrido),
     semiseco: leer('rendRelSemiseco', VALORES_BASE_RENDIMIENTO.semiseco),
     seco: leer('rendRelSeco', VALORES_BASE_RENDIMIENTO.seco),
+    monilla: leer('rendRelMonilla', VALORES_BASE_RENDIMIENTO.monilla),
     cafe: leer('rendRelCafe', VALORES_BASE_RENDIMIENTO.cafe),
     pimienta: leer('rendRelPimienta', VALORES_BASE_RENDIMIENTO.pimienta),
     maracuya: leer('rendRelMaracuya', VALORES_BASE_RENDIMIENTO.maracuya)
