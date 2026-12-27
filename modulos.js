@@ -643,7 +643,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el) };
+  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
@@ -731,6 +731,7 @@
     ['tabSucursales', 'tabReportes', 'tabFirma'].forEach((id) => { document.getElementById(id).style.display = admin() ? '' : 'none'; });
     ['tabExportaciones', 'tabContratos', 'tabClientes', 'tabTesoreriaNomina', 'tabNomina', 'tabActivos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
     if (rolUsuario === 'operador') cargarSucursales().catch(() => {});
+    document.getElementById('tabRecepcion').style.display = rolUsuario === 'consulta' ? 'none' : '';
     document.body.classList.toggle('solo-compras', soloCompras);
     if (soloCompras) document.querySelectorAll('#appNav button').forEach((b) => { if (!['tabComprar', 'tabAgricultores', 'tabCaja'].includes(b.id)) b.style.display = 'none'; });
   };
