@@ -23,7 +23,7 @@
 
   const ESTADOS_LOTE = { EN_ACOPIO: ['En acopio', 'info'], EN_PROCESO: ['En secado / proceso', 'aviso'], APTO: ['Apto para embarque', 'ok'], OBSERVADO: ['Observado', 'mal'], ANULADO: ['Anulado', ''] };
   const ESTADOS_EXP = { PREPARACION: ['En preparación', 'info'], EN_ADUANA: ['En aduana', 'aviso'], EN_TRANSITO: ['En tránsito', 'info'], ENTREGADO: ['Entregado', 'ok'], ANULADO: ['Anulado', 'mal'] };
-  const DOCS = { factura_comercial: 'Factura comercial', dae: 'Declaración aduanera (DAE)', certificado_origen: 'Certificado de origen', fitosanitario: 'Certificado fitosanitario', bl: 'Conocimiento de embarque (BL)', lista_empaque: 'Lista de empaque' };
+  const DOCS = { factura_comercial: 'Factura comercial', dae: 'Declaración aduanera (DAE)', certificado_origen: 'Certificado de origen', fitosanitario: 'Certificado fitosanitario', bl: 'Conocimiento de embarque (BL)', lista_empaque: 'Lista de empaque', seguro: 'Póliza de seguro', peso_calidad: 'Certificado de peso y calidad' };
   const chip = (mapa, k) => { const [t, c] = mapa[k] || [k, '']; return `<span class="chip ${c}">${esc(t)}</span>`; };
 
   let temporizador;
@@ -486,6 +486,7 @@
         <div><label>Valor de venta (USD)</label><input name="ingreso_usd" type="number" min="0" step="0.01" value="${Number(e.ingreso_usd)}"></div>
         ${admin() && abierto ? '<div><button class="btn" type="submit">Guardar datos</button></div>' : ''}</form>
         <div class="checks"><h3>Documentos</h3>${Object.entries(DOCS).map(([k, t]) => `<label><input type="checkbox" data-doc="${k}" ${e.documentos?.[k] ? 'checked' : ''} ${admin() && abierto ? '' : 'disabled'}> ${t}</label>`).join('')}</div></div>
+      <div id="extraExp"></div>
     </div>`;
     const recargar = () => abrir('tabExportaciones');
     z.querySelector('[data-cerrar]').addEventListener('click', () => { embarqueAbierto = null; z.innerHTML = ''; });
@@ -525,6 +526,7 @@
       e.documentos = { ...e.documentos, [c.dataset.doc]: c.checked };
       await pedir(db().from('exportaciones').update({ documentos: e.documentos }).eq('id', e.id));
     })));
+    await window.extraExpediente(z.querySelector('#extraExp'), e, porId, { editable: admin() && abierto, recargar, docs: DOCS });
   }
 
   // ---------- Reportes y auditoría ----------
@@ -575,7 +577,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el) };
+  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
@@ -658,7 +660,7 @@
   window.aplicarPermisosUI = function () {
     permisosOriginales();
     ['tabSucursales', 'tabReportes'].forEach((id) => { document.getElementById(id).style.display = admin() ? '' : 'none'; });
-    document.getElementById('tabExportaciones').style.display = rolUsuario === 'operador' ? 'none' : '';
+    ['tabExportaciones', 'tabContratos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
   };
 
   // al entrar: panel consolidado (o el acceso directo pedido por la URL)
