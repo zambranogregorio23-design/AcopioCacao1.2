@@ -102,7 +102,7 @@
       ${edita ? `<form class="caja campos" data-nuevo><h3 style="grid-column:1/-1">Registrar apoyo</h3><div><label>Agricultor</label><select name="tercero_id" required></select></div>
         <div><label>Tipo</label><select name="tipo">${Object.entries(APOYOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
         <div><label>Detalle</label><input name="descripcion" required></div><div><label>Valor (USD, opcional)</label><input name="valor" type="number" min="0" step="0.01"></div>
-        <div><label>Fecha</label><input name="fecha" type="date" value="${fechaLocalEcuador()}" required></div><div><label>Evidencia (foto o PDF, opcional)</label><input name="evidencia" type="file" accept="image/*,application/pdf"></div><div><button class="btn pri" type="submit">Registrar</button></div></form>
+        <div><label>Fecha</label><input name="fecha" type="date" value="${fechaLocalEcuador()}" required></div><div><button class="btn pri" type="submit">Registrar</button></div></form>
         <p class="suave">Este registro no mueve dinero de la caja. Si paga algo, anótelo también como gasto.</p>` : ''}
       <div class="caja"><h3>Apoyos entregados</h3><div data-visor></div><div data-apoyos></div><input type="file" data-archivo accept="image/*,application/pdf" style="display:none"></div>`;
 
@@ -239,15 +239,11 @@
       const d = Object.fromEntries(new FormData(f));
       const boton = f.querySelector('[type="submit"]');
       boton.disabled = true;
-      let ruta = null;
       try {
-        const id = crypto.randomUUID();
-        // primero el archivo: si no sube, no se registra el apoyo a medias
-        if (d.evidencia?.size) ruta = await subir(d.evidencia, id);
-        await pedir(supabaseClient.from('apoyos_productor').insert([{ ...d, id, evidencia: ruta, valor: d.valor === '' ? null : Number(d.valor) }]));
+        await pedir(supabaseClient.from('apoyos_productor').insert([{ ...d, valor: d.valor === '' ? null : Number(d.valor) }]));
         await recargar();
-        aviso('Apoyo registrado.');
-      } catch (err) { boton.disabled = false; await quitarArchivo(ruta); aviso(err.message, true); }
+        aviso('Apoyo registrado. Puede agregar la evidencia en la lista de abajo.');
+      } catch (err) { boton.disabled = false; aviso(err.message, true); }
     });
     el.querySelector('[data-exp-padron]').addEventListener('click', () => {
       if (!ver.length) return aviso('No hay productores para exportar.', true);
