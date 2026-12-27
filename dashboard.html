@@ -1932,6 +1932,16 @@
                 </div>
             </div>
             <div class="card">
+                <h2 class="text-base font-bold mb-3">Nueva cuenta bancaria</h2>
+                <div class="space-y-3">
+                    <div><label>Banco y nombre de la cuenta</label><input type="text" id="nuevoBancoNombre"></div>
+                    <div><label>Número de cuenta</label><input type="text" id="nuevoBancoNumero"></div>
+                    <div><label>Saldo actual ($)</label><input type="number" id="nuevoBancoSaldo" min="0" step="0.01" value="0"></div>
+                    <button type="button" id="btnCrearBanco" class="btn-outline w-full">Guardar cuenta</button>
+                    <p id="mensajeBanco" class="text-center text-sm"></p>
+                </div>
+            </div>
+            <div class="card">
                 <h2 class="text-base font-bold mb-3">Configuración del Negocio</h2>
                 <div class="space-y-3">
                     <div><label>Nombre en el ticket</label><input type="text" id="cfgNombreTicket" placeholder="Centro de acopio"></div>
@@ -5019,6 +5029,21 @@ try {
             await cargarCentros();
         });
 
+        document.getElementById('btnCrearBanco').addEventListener('click', async () => {
+            const btn = document.getElementById('btnCrearBanco');
+            const msg = document.getElementById('mensajeBanco');
+            btn.disabled = true;
+            const { error } = await supabaseClient.rpc('crear_cuenta_banco', {
+                p_nombre: document.getElementById('nuevoBancoNombre').value,
+                p_numero: document.getElementById('nuevoBancoNumero').value.trim() || null,
+                p_saldo_inicial: parseFloat(document.getElementById('nuevoBancoSaldo').value || 0)
+            });
+            btn.disabled = false;
+            msg.textContent = error ? 'Error: ' + error.message : 'Cuenta bancaria guardada.';
+            msg.className = 'text-center text-sm ' + (error ? 'text-red-500' : 'text-green-600');
+            if (!error) ['nuevoBancoNombre', 'nuevoBancoNumero'].forEach(id => document.getElementById(id).value = '');
+        });
+
         async function cargarAjustes() {
             if (!esAdmin()) return;
             await cargarCentros();
@@ -6156,6 +6181,9 @@ function abrirFormularioEmpleado(emp = null) {
   document.getElementById('empCedula').value = emp?.cedula || '';
   document.getElementById('empSector').value = emp?.sector || 'Obreros';
   document.getElementById('empCargo').value = emp?.cargo || '';
+  document.getElementById('empModalidadPago').value = emp?.modalidad_pago || 'Mensual';
+  document.getElementById('empSueldo').value = emp?.sueldo_app ?? 0;
+  if (typeof actualizarEtiquetaSueldoNomina === 'function') actualizarEtiquetaSueldoNomina();
   document.getElementById('empTelefono').value = emp?.telefono || '';
   document.getElementById('empCorreo').value = emp?.correo || '';
   document.getElementById('empCargas').value = emp?.cargas_familiares ?? 0;
@@ -6211,6 +6239,8 @@ async function guardarEmpleadoSupabase(event) {
     cedula: document.getElementById('empCedula').value.trim(),
     sector: document.getElementById('empSector').value,
     cargo: document.getElementById('empCargo').value.trim(),
+    modalidad_pago: document.getElementById('empModalidadPago').value,
+    sueldo_app: parseFloat(document.getElementById('empSueldo').value) || 0,
     telefono: document.getElementById('empTelefono').value.trim(),
     correo: document.getElementById('empCorreo').value.trim(),
     cargas_familiares: parseInt(document.getElementById('empCargas').value, 10) || 0,

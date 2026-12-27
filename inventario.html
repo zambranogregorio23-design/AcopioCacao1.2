@@ -85,8 +85,8 @@
     <section class="card" id="modulo-inventario">
       <div class="toolbar">
         <label>
-          Centro de acopio (UUID)
-          <input id="centro-id" type="text" placeholder="Pega el UUID del centro" style="min-width: 280px;" />
+          Centro de acopio
+          <select id="centro-id" style="min-width: 280px;"><option value="">Elige un centro</option></select>
         </label>
         <label>
           Cultivo
@@ -135,8 +135,9 @@
       <section class="card">
         <h2 style="margin-top:0; font-size:1.05rem;">Registrar entrada de lote (RPC)</h2>
         <form id="form-entrada" class="grid-2" style="gap:10px;">
-          <label>Empresa ID (UUID) <input name="empresa_id" required /></label>
-          <label>Agricultor ID (UUID, opcional) <input name="agricultor_id" /></label>
+          <input type="hidden" name="empresa_id" />
+          <label>Agricultor (opcional) <select name="agricultor_id"><option value="">Sin agricultor</option></select></label>
+          <label>Variedad <input name="variedad" /></label>
           <label>Código lote <input name="codigo_lote" required placeholder="CAC-2026-001" /></label>
           <label>Cultivo
             <select name="cultivo">
@@ -163,7 +164,7 @@
   import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
   const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_MsRMtEWCDGpa8qoCla54dw_OLQP26HM';
+  const SUPABASE_ANON_KEY = 'sb_publishable_MsRMiEWCDGpa8qoCIa54dw_OLQP26HM';
 
   const formEntrada = document.getElementById('form-entrada');
   const UNIDAD_POR_CULTIVO = {
@@ -189,8 +190,10 @@
     const listaKardexEl = document.getElementById('lista-kardex');
     const loteActivoEl = document.getElementById('lote-activo');
 
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
     function mostrarMensaje(tipo, texto) {
-      mensajeEl.innerHTML = `<div class="${tipo}">${texto}</div>`;
+      mensajeEl.innerHTML = `<div class="${tipo}">${esc(texto)}</div>`;
     }
 
     if (SUPABASE_URL.startsWith('TU_') || SUPABASE_ANON_KEY.startsWith('TU_')) {
@@ -199,8 +202,13 @@
     } else {
       const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+      const { data: centros } = await supabase.from('agencias_bodegas').select('id, nombre').eq('activa', true).neq('tipo', 'TRANSITO').order('nombre');
+      (centros || []).forEach(c => centroInput.add(new Option(c.nombre, c.id)));
+      const { data: agricultores } = await supabase.from('agricultores').select('id, nombre').order('nombre');
+      (agricultores || []).forEach(a => formEntrada.elements.agricultor_id.add(new Option(a.nombre, a.id)));
       const savedCentro = localStorage.getItem('acopiocacao_centro_id') || '';
-      if (savedCentro) centroInput.value = savedCentro;
+      if ((centros || []).some(c => c.id === savedCentro)) centroInput.value = savedCentro;
+      centroInput.addEventListener('change', () => cargarLotes());
 
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
@@ -216,7 +224,7 @@
       async function cargarLotes() {
         const centroId = centroInput.value.trim();
         if (!centroId) {
-          mostrarMensaje('err', 'Ingresa el UUID del centro de acopio para cargar los lotes.');
+          mostrarMensaje('err', 'Elige un centro de acopio para cargar los lotes.');
           return;
         }
 
@@ -250,13 +258,13 @@
         }
 
         tablaLotesEl.innerHTML = data.map(l => `
-          <tr data-lote="${l.id}" data-codigo="${l.codigo_lote}" class="${l.alerta_stock_bajo ? 'fila-alerta' : ''}" style="cursor:pointer;">
-            <td>${l.codigo_lote}</td>
-            <td>${l.cultivo}</td>
-            <td>${l.variedad || '-'}</td>
+          <tr data-lote="${esc(l.id)}" data-codigo="${esc(l.codigo_lote)}" class="${l.alerta_stock_bajo ? 'fila-alerta' : ''}" style="cursor:pointer;">
+            <td>${esc(l.codigo_lote)}</td>
+            <td>${esc(l.cultivo)}</td>
+            <td>${esc(l.variedad || '-')}</td>
             <td>${l.stock_actual} ${l.unidad}</td>
             <td>${l.stock_minimo} ${l.unidad}</td>
-            <td>${l.estado}</td>
+            <td>${esc(l.estado)}</td>
           </tr>
         `).join('');
 
@@ -289,7 +297,7 @@
         }
 
         listaKardexEl.innerHTML = data.map(m =>
-          `<li>${new Date(m.created_at).toLocaleString()} — <strong>${m.tipo_movimiento}</strong>: ${m.cantidad} (${m.stock_anterior} → ${m.stock_posterior})${m.motivo ? ` — ${m.motivo}` : ''}</li>`
+          `<li>${new Date(m.created_at).toLocaleString()} — <strong>${m.tipo_movimiento}</strong>: ${m.cantidad} (${m.stock_anterior} → ${m.stock_posterior})${m.motivo ? ` — ${esc(m.motivo)}` : ''}</li>`
         ).join('');
       }
 
@@ -309,7 +317,7 @@
         const f = e.target.elements;
         const centroId = centroInput.value.trim();
         if (!centroId) {
-          mostrarMensaje('err', 'Primero indica el UUID del centro de acopio arriba.');
+          mostrarMensaje('err', 'Primero elige el centro de acopio arriba.');
           return;
         }
 
