@@ -4211,31 +4211,11 @@ try {
             }
             document.getElementById('contadorAgricultores').textContent = `${agricultores.length} registrados`;
 
-            const { data: facturas } = await supabaseClient.from('facturas').select('id, agricultor_id, fecha, bono_acumulado, total, anulada').eq('centro_id', centroIdActual).eq('anulada', false);
-            const facturasPorAgri = {};
-            const facturasMesPorAgri = {};
             const hoyStr = fechaLocalEcuador(new Date());
             const mesActual = hoyStr.substring(0, 7);
-
-            (facturas || []).forEach(f => {
-                if (!facturasPorAgri[f.agricultor_id]) facturasPorAgri[f.agricultor_id] = [];
-                facturasPorAgri[f.agricultor_id].push(f);
-                const fMes = fechaLocalEcuador(new Date(f.fecha)).substring(0, 7);
-                if (fMes === mesActual) {
-                    if (!facturasMesPorAgri[f.agricultor_id]) facturasMesPorAgri[f.agricultor_id] = [];
-                    facturasMesPorAgri[f.agricultor_id].push(f);
-                }
-            });
-
-            const todasFacturasIds = (facturas || []).map(f => f.id);
-            let itemsPorFactura = {};
-            if (todasFacturasIds.length) {
-                const { data: items } = await supabaseClient.from('compra_items').select('factura_id, producto, peso_neto, total').eq('centro_id', centroIdActual).in('factura_id', todasFacturasIds);
-                (items || []).forEach(it => {
-                    if (!itemsPorFactura[it.factura_id]) itemsPorFactura[it.factura_id] = [];
-                    itemsPorFactura[it.factura_id].push(it);
-                });
-            }
+            // totales por productor desde la base: completos también para el operador
+            const { data: resumen } = await supabaseClient.rpc('resumen_agricultores');
+            const resumenPorAgri = Object.fromEntries((resumen || []).map(r => [r.agricultor_id, r]));
 
             const { data: metaMes } = await supabaseClient.from('metas').select('meta_quintales').eq('centro_id', centroIdActual).eq('mes', mesActual).maybeSingle();
             const metaMensual = metaMes ? parseFloat(metaMes.meta_quintales || 0) : 0;
@@ -4245,25 +4225,10 @@ try {
                 const ha = parseFloat(a.hectareas || 0);
                 const cupoKg = ha * cupoAnualHa;
 
-                const facturasAgri = facturasPorAgri[a.id] || [];
-                let kgCacaoEntregado = 0;
-                let bonoAcumulado = 0;
-                facturasAgri.forEach(f => {
-                    bonoAcumulado += parseFloat(f.bono_acumulado || 0);
-                    const its = itemsPorFactura[f.id] || [];
-                    its.forEach(it => {
-                        if (esProductoCacao(it.producto)) kgCacaoEntregado += parseFloat(it.peso_neto || 0);
-                    });
-                });
-
-                const facturasMesAgri = facturasMesPorAgri[a.id] || [];
-                let kgMes = 0;
-                facturasMesAgri.forEach(f => {
-                    const its = itemsPorFactura[f.id] || [];
-                    its.forEach(it => {
-                        if (esProductoCacao(it.producto)) kgMes += parseFloat(it.peso_neto || 0);
-                    });
-                });
+                const res = resumenPorAgri[a.id] || {};
+                const kgCacaoEntregado = Number(res.kg_cacao || 0);
+                const bonoAcumulado = Number(res.bono || 0);
+                const kgMes = Number(res.kg_cacao_mes || 0);
                 const qqMes = kgMes / kgPorQuintal;
                 const pendiente = metaMensual > 0 ? Math.max(0, metaMensual - qqMes) : 0;
                 const pctCupo = cupoKg > 0 ? Math.min(100, (kgCacaoEntregado / cupoKg) * 100) : 0;
