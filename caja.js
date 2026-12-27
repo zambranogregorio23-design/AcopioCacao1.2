@@ -1,6 +1,6 @@
 // Caja del día: apertura y cierre contando billetes y monedas, y reposición de efectivo
 (() => {
-  const BILLETES = [['b100', 10000], ['b50', 5000], ['b20', 2000], ['b10', 1000], ['b5', 500], ['b1', 100]];
+  const BILLETES = [['b20', 2000], ['b10', 1000], ['b5', 500], ['b1', 100]];
   const MONEDAS = [['m100', 100], ['m50', 50], ['m25', 25], ['m10', 10], ['m5', 5], ['m1', 1]];
   const usd = (n) => '$' + Number(n || 0).toFixed(2);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
