@@ -166,29 +166,87 @@
 
   // ---------- Calidad y lotes ----------
   let estadoLote = '';
+  // [campo, etiqueta, corto, unidad, tipo de límite, paso, máximo]
+  const PARAMETROS = [
+    ['humedad_pct', 'Humedad', 'H', '%', 'max', '0.01', 100],
+    ['impurezas_pct', 'Impurezas', 'Imp', '%', 'max', '0.01', 100],
+    ['rendimiento_pct', 'Rendimiento', 'R', '%', 'min', '0.01', 100],
+    ['fermentacion_pct', 'Bien fermentados', 'Ferm', '%', 'min', '0.01', 100],
+    ['violeta_pct', 'Violetas', 'Viol', '%', 'max', '0.01', 100],
+    ['pizarra_pct', 'Pizarrosos', 'Piz', '%', 'max', '0.01', 100],
+    ['moho_pct', 'Con moho', 'Moho', '%', 'max', '0.01', 100],
+    ['insectos_pct', 'Dañados por insectos', 'Ins', '%', 'max', '0.01', 100],
+    ['granos_100g', 'Granos en 100 g (tamaño de pepa)', 'Granos/100g', '', 'max', '1', null],
+    ['cadmio_mg_kg', 'Cadmio', 'Cd', 'mg/kg', 'max', '0.001', null],
+    ['catacion_puntaje', 'Catación (puntaje)', 'Catación', '', 'min', '0.1', 100],
+  ];
+  const valorTexto = (p, v) => `${num(v, 3)}${p[3] ? (p[3] === '%' ? '%' : ' ' + p[3]) : ''}`;
+  // último valor registrado de cada parámetro (la lista viene del más reciente al más antiguo)
+  function ultimos(analisis) {
+    const u = {};
+    analisis.forEach((a) => PARAMETROS.forEach(([k]) => { if (u[k] == null && a[k] != null) u[k] = Number(a[k]); }));
+    return u;
+  }
+  const fueraDeLimite = (valores, limites) => PARAMETROS.filter(([k, , , , tipo]) => valores[k] != null && limites[k] != null &&
+    (tipo === 'max' ? valores[k] > limites[k] : valores[k] < limites[k]));
+  const leerLimites = async () => (await pedir(db().from('especificaciones_calidad').select('limites')))[0]?.limites || {};
+
   async function calidad(el) {
     let q = db().from('v_lotes').select('*').order('creado_en', { ascending: false }).limit(300);
     if (filtro()) q = q.eq('bodega_id', filtro());
     if (estadoLote) q = q.eq('estado', estadoLote);
-    const lotes = await pedir(q);
+    const [lotes, analisis, limites] = await Promise.all([
+      pedir(q), pedir(db().from('analisis_calidad').select('*').order('fecha', { ascending: false }).limit(2000)), leerLimites(),
+    ]);
+    const de = {};
+    analisis.forEach((a) => (de[a.lote_id] = de[a.lote_id] || []).push(a));
+    const resumen = (l) => ({ humedad_pct: l.humedad_pct, impurezas_pct: l.impurezas_pct, ...ultimos(de[l.id] || []) });
     el.innerHTML = `<div class="mod-titulo"><h2>Calidad y lotes</h2><div class="filtros">
         <select id="fEstado">${opciones(Object.entries(ESTADOS_LOTE).map(([k, v]) => [k, v[0]]), estadoLote, 'Todos los estados')}</select>
+        ${admin() ? '<button class="btn" id="verLimites">Límites de calidad</button>' : ''}
         <button class="btn" id="csvLotes">Exportar CSV</button></div></div>
+      ${admin() ? `<form class="caja campos hidden" id="formLimites">
+        <p class="suave" style="grid-column:1/-1">Ponga lo que exige su comprador o su norma. Deje en blanco lo que no quiera controlar.</p>
+        ${PARAMETROS.map(([k, t, , u, tipo, paso]) => `<div><label>${t} ${u} (${tipo === 'max' ? 'máximo' : 'mínimo'})</label><input name="${k}" type="number" min="0" step="${paso}" value="${limites[k] ?? ''}"></div>`).join('')}
+        <div><button class="btn pri" type="submit">Guardar límites</button></div></form>` : ''}
       <div id="detalleLote"></div>
-      <div class="caja">${tabla(['Lote', 'Sucursal', 'Producto', 'Productor', 'Disponible', 'Humedad', 'Impurezas', 'Estado', ''], lotes.map((l) => `<tr>
+      <div class="caja">${tabla(['Lote', 'Sucursal', 'Producto', 'Productor', 'Disponible', 'Humedad', 'Fermentación', 'Cadmio', 'Límites', 'Estado', ''], lotes.map((l) => {
+        const v = resumen(l);
+        const fuera = fueraDeLimite(v, limites);
+        const celda = (k) => (v[k] == null ? '—' : valorTexto(PARAMETROS.find((p) => p[0] === k), v[k]));
+        return `<tr>
         <td><b>${esc(l.codigo)}</b><br><span class="suave">${fecha(l.creado_en)}</span></td><td>${esc(l.sucursal)}</td><td>${esc(l.producto)}</td><td>${esc(l.productor || '—')}</td>
-        <td>${num(l.disponible)} / ${num(l.cantidad)} ${esc(l.unidad)}</td><td>${l.humedad_pct == null ? '—' : num(l.humedad_pct) + '%'}</td><td>${l.impurezas_pct == null ? '—' : num(l.impurezas_pct) + '%'}</td>
-        <td>${chip(ESTADOS_LOTE, l.estado)}</td><td><button class="btn" data-lote="${l.id}">Abrir</button></td></tr>`), 'No hay lotes. Cada compra crea uno.')}</div>`;
+        <td>${num(l.disponible)} / ${num(l.cantidad)} ${esc(l.unidad)}</td><td>${celda('humedad_pct')}</td><td>${celda('fermentacion_pct')}</td><td>${celda('cadmio_mg_kg')}</td>
+        <td>${fuera.length ? `<span class="chip mal" title="${esc(fuera.map((p) => p[1]).join(', '))}">${fuera.length} fuera</span>` : '—'}</td>
+        <td>${chip(ESTADOS_LOTE, l.estado)}</td><td><button class="btn" data-lote="${l.id}">Abrir</button></td></tr>`; }), 'No hay lotes. Cada compra crea uno.')}</div>`;
     el.querySelector('#fEstado').addEventListener('change', (e) => { estadoLote = e.target.value; abrir('tabCalidad'); });
-    el.querySelector('#csvLotes').addEventListener('click', () => csv('lotes', lotes.map(({ id, bodega_id, ...r }) => r)));
-    el.querySelectorAll('[data-lote]').forEach((b) => b.addEventListener('click', () => detalleLote(el, lotes.find((l) => l.id === b.dataset.lote))));
+    el.querySelector('#csvLotes').addEventListener('click', () => csv('lotes', lotes.map(({ id, bodega_id, ...r }) => {
+      const v = resumen({ ...r, id });
+      return { ...r, ...Object.fromEntries(PARAMETROS.map(([k]) => [k, v[k] ?? null])), fuera_de_limite: fueraDeLimite(v, limites).map((p) => p[1]).join('; ') };
+    })));
+    el.querySelector('#verLimites')?.addEventListener('click', () => el.querySelector('#formLimites').classList.toggle('hidden'));
+    el.querySelector('#formLimites')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const nuevos = Object.fromEntries([...new FormData(ev.target)].filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)]));
+      accion(ev.submitter, async () => {
+        const hay = await pedir(db().from('especificaciones_calidad').select('empresa_id'));
+        await pedir(hay.length
+          ? db().from('especificaciones_calidad').update({ limites: nuevos, actualizado_en: new Date().toISOString() }).eq('empresa_id', hay[0].empresa_id)
+          : db().from('especificaciones_calidad').insert([{ limites: nuevos }]));
+        aviso('Límites guardados.');
+        await abrir('tabCalidad');
+      });
+    });
+    el.querySelectorAll('[data-lote]').forEach((b) => b.addEventListener('click', () => detalleLote(el, lotes.find((l) => l.id === b.dataset.lote), limites)));
   }
 
-  async function detalleLote(el, l) {
+  async function detalleLote(el, l, limites) {
     const [analisis, envios] = await Promise.all([
       pedir(db().from('analisis_calidad').select('*').eq('lote_id', l.id).order('fecha', { ascending: false })),
       pedir(db().from('exportacion_lotes').select('cantidad, exportaciones(codigo, destino, estado)').eq('lote_id', l.id)),
     ]);
+    const valores = ultimos(analisis);
+    const fuera = fueraDeLimite(valores, limites).map((p) => p[0]);
     const z = el.querySelector('#detalleLote');
     z.innerHTML = `<div class="caja" style="margin-bottom:12px"><div class="mod-titulo"><h3>Trazabilidad del lote ${esc(l.codigo)}</h3><button class="btn" data-cerrar>Cerrar</button></div>
       <div class="dos"><div>
@@ -198,15 +256,17 @@
         <div class="fila"><span>Sucursal de ingreso</span><b>${esc(l.sucursal)}</b></div>
         <div class="fila"><span>Costo del lote</span><b>${usd(l.costo_total)}</b></div>
         ${envios.map((x) => `<div class="fila"><span>Embarque ${esc(x.exportaciones?.codigo)} → ${esc(x.exportaciones?.destino || '')}</span><b>${num(x.cantidad)} ${esc(l.unidad)}</b></div>`).join('')}
+        <h3 style="margin-top:12px">Resultados vigentes</h3>
+        ${PARAMETROS.filter(([k]) => valores[k] != null).map((p) => `<div class="fila"><span>${p[1]}</span><b>${valorTexto(p, valores[p[0]])} ${fuera.includes(p[0]) ? '<span class="chip mal">Fuera de límite</span>' : limites[p[0]] != null ? '<span class="chip ok">Cumple</span>' : ''}</b></div>`).join('') || '<p class="suave">Sin resultados.</p>'}
         <h3 style="margin-top:12px">Historial de análisis</h3>
-        ${analisis.map((a) => `<div class="fila"><span>${fechaHora(a.fecha)} · H ${a.humedad_pct ?? '—'}% · I ${a.impurezas_pct ?? '—'}% · R ${a.rendimiento_pct ?? '—'}% ${esc(a.notas || '')}</span>${chip(ESTADOS_LOTE, a.resultado)}</div>`).join('') || '<p class="suave">Sin análisis.</p>'}
+        ${analisis.map((a) => `<div class="fila"><span>${fechaHora(a.fecha)} · ${PARAMETROS.filter(([k]) => a[k] != null).map((p) => `${p[2]} ${valorTexto(p, a[p[0]])}`).join(' · ')} ${esc(a.catacion_notas || '')} ${esc(a.notas || '')}</span>${chip(ESTADOS_LOTE, a.resultado)}</div>`).join('') || '<p class="suave">Sin análisis.</p>'}
       </div>
       ${puedeEditar() && l.estado !== 'ANULADO' ? `<form id="formAnalisis" class="campos">
-        <div><label>Humedad %</label><input name="h" type="number" step="0.01" min="0" max="100"></div>
-        <div><label>Impurezas %</label><input name="i" type="number" step="0.01" min="0" max="100"></div>
-        <div><label>Rendimiento %</label><input name="r" type="number" step="0.01" min="0" max="100"></div>
-        <div><label>Resultado</label><select name="res">${opciones([['APTO', 'Apto para embarque'], ['EN_PROCESO', 'En secado / proceso'], ['OBSERVADO', 'Observado (bloquear)']], 'APTO')}</select></div>
-        <div style="grid-column:1/-1"><label>Notas</label><input name="n"></div>
+        <p class="suave" style="grid-column:1/-1">Llene solo lo que midió. Los resultados de laboratorio (cadmio) se pueden registrar después.</p>
+        ${PARAMETROS.map(([k, t, , u, , paso, max]) => `<div><label>${t} ${u}</label><input name="${k}" type="number" step="${paso}" min="0" ${max ? `max="${max}"` : ''}></div>`).join('')}
+        <div style="grid-column:1/-1"><label>Notas de catación (aroma, sabor)</label><input name="catacion_notas"></div>
+        <div><label>Resultado</label><select name="res">${opciones([['APTO', 'Apto para embarque'], ['EN_PROCESO', 'En secado / proceso'], ['OBSERVADO', 'Observado (bloquear)']], ['APTO', 'EN_PROCESO', 'OBSERVADO'].includes(l.estado) ? l.estado : 'EN_PROCESO')}</select></div>
+        <div style="grid-column:1/-1"><label>Observaciones</label><input name="n"></div>
         <div><button class="btn pri" type="submit">Registrar análisis</button></div></form>` : '<div></div>'}
       </div></div>`;
     z.querySelector('[data-cerrar]').addEventListener('click', () => { z.innerHTML = ''; });
@@ -214,8 +274,14 @@
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));
       const n = (v) => (v === '' ? null : Number(v));
+      const medidos = Object.fromEntries(PARAMETROS.filter(([k]) => d[k] !== '').map(([k]) => [k, Number(d[k])]));
+      const granos = ['fermentacion_pct', 'violeta_pct', 'pizarra_pct', 'moho_pct'].reduce((a, k) => a + (medidos[k] || 0), 0);
+      if (granos > 100.01) return aviso('Fermentados, violetas, pizarrosos y moho suman más de 100%.', true);
+      const malos = fueraDeLimite({ ...valores, ...medidos }, limites);
+      if (d.res === 'APTO' && malos.length && !d.n.trim()) return aviso(`Fuera de límite: ${malos.map((p) => p[1]).join(', ')}. Para marcarlo apto, explique por qué en Observaciones.`, true);
+      const { humedad_pct, impurezas_pct, rendimiento_pct, ...extra } = medidos;
       accion(ev.submitter, async () => {
-        await pedir(db().rpc('registrar_analisis', { p_lote: l.id, p_resultado: d.res, p_humedad: n(d.h), p_impurezas: n(d.i), p_rendimiento: n(d.r), p_notas: d.n || null }));
+        await pedir(db().rpc('registrar_analisis', { p_lote: l.id, p_resultado: d.res, p_humedad: n(d.humedad_pct), p_impurezas: n(d.impurezas_pct), p_rendimiento: n(d.rendimiento_pct), p_notas: d.n || null, p_extra: { ...extra, catacion_notas: d.catacion_notas || null } }));
         aviso('Análisis registrado.');
         await abrir('tabCalidad');
       });
