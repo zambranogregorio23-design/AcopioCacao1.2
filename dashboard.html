@@ -1897,14 +1897,8 @@
                 <div><p class="text-xs text-gray-500">Balance (neto - gastos)</p><p class="text-lg font-bold" id="cajaBalance">$0,00</p></div>
             </div>
             <div class="card" id="cardCuadre">
-                <h3 class="text-base font-bold mb-3">Cuadre de caja de hoy</h3>
-                <label>Efectivo inicial</label>
-                <input type="number" step="0.01" id="efectivoInicial" class="mb-3">
-                <label>Efectivo contado al cierre</label>
-                <input type="number" step="0.01" id="efectivoContado" class="mb-3">
-                <div class="flex justify-between text-sm mb-3"><span class="text-gray-500">Efectivo esperado</span><span id="efectivoEsperado" class="font-semibold">$0,00</span></div>
-                <div class="flex justify-between text-sm mb-3"><span class="text-gray-500">Diferencia</span><span id="diferenciaCierre" class="font-semibold">—</span></div>
-                <button id="btnGuardarCierre" class="btn-primary w-full py-2.5">Guardar cierre</button>
+                <h3 class="text-base font-bold mb-2">Caja de hoy</h3>
+                <p class="text-sm text-gray-500">Cargando…</p>
             </div>
 
             <div class="card">
@@ -4761,11 +4755,7 @@ try {
             document.getElementById('transPendientes').textContent = `${transP.c} · $${transP.m.toFixed(2)}`;
             document.getElementById('transSinRealizar').textContent = `${transS.c} · $${transS.m.toFixed(2)}`;
 
-            if (periodoCaja === 'diario') {
-                // lo que de verdad entró y salió hoy de la caja: compras, gastos, anticipos y traspasos
-                const { data: movimiento, error: errMov } = await supabaseClient.rpc('caja_movimiento_hoy');
-                actualizarCuadre(!errMov && movimiento !== null ? Number(movimiento) : -(ef + totalGastos));
-            }
+            await window.cajaEfectivo?.cargar();
 
             dibujarGraficoTendencia(facturasPeriodo || []);
 
@@ -4911,23 +4901,6 @@ try {
         }
 
         // efectivoHoy es el movimiento neto de la caja (negativo cuando salió dinero)
-        function actualizarCuadre(efectivoHoy) {
-            efectivoDelDia = efectivoHoy;
-            const inicial = parseFloat(document.getElementById('efectivoInicial').value || 0);
-            const contado = parseFloat(document.getElementById('efectivoContado').value || 0);
-            const esperado = inicial + efectivoDelDia;
-            document.getElementById('efectivoEsperado').textContent = `$${esperado.toFixed(2)}`;
-            if (!isNaN(contado) && contado > 0) {
-                const dif = contado - esperado;
-                const el = document.getElementById('diferenciaCierre');
-                el.textContent = `${dif >= 0 ? '+' : ''}$${dif.toFixed(2)}`;
-                el.className = dif >= 0 ? 'font-semibold text-green-600' : 'font-semibold text-red-600';
-            }
-        }
-
-        ['efectivoInicial','efectivoContado'].forEach(id => {
-            document.getElementById(id).addEventListener('input', () => actualizarCuadre(efectivoDelDia));
-        });
         function mostrarPestana(idSeccion, botonActivo) {
   // 1. Ocultar TODAS las secciones del dashboard (ajusta los IDs a los tuyos)
   const paneles = document.querySelectorAll('.tab-panel, .seccion-tab, #seccion-kardex, #seccion-tesoreria');
@@ -4973,23 +4946,6 @@ try {
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v } } } }
             });
         }
-
-        document.getElementById('btnGuardarCierre').addEventListener('click', async () => {
-            if (!centroValido()) return;
-            if (rolUsuario === 'consulta') { alert('Rol consulta no puede guardar cierres.'); return; }
-            const inicial = parseFloat(document.getElementById('efectivoInicial').value);
-            const contado = parseFloat(document.getElementById('efectivoContado').value);
-            if (isNaN(inicial) || isNaN(contado)) { alert('Ingresa valores válidos'); return; }
-              if (navigator.onLine === false) { alert('Sin conexión: el cierre de caja requiere Internet.'); return; }
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const { error } = await supabaseClient.from('cierres_caja').insert([{
-                fecha: fechaLocalEcuador(new Date()),
-                efectivo_inicial: inicial, efectivo_contado: contado, creado_por: user.id,
-                centro_id: centroIdActual
-            }]);
-            if (error) alert('Error: ' + error.message);
-            else { alert('Cierre guardado con éxito'); cargarControl(); }
-        });
 
         // --- ALERTAS ---
         async function cargarAlertas() {
@@ -6560,6 +6516,7 @@ function renderizarNominaSectorizada() {
     <script src="./contratos.js"></script>
     <script src="./cuentas.js"></script>
     <script src="./firma.js"></script>
+    <script src="./caja.js"></script>
     <script src="./modulos.js"></script>
     <!-- ====================================== -->
       <script>
