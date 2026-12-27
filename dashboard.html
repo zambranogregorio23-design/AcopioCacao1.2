@@ -2791,8 +2791,8 @@ async function verificarLicenciaDashboard(perfil) {
   if (!resultado) { console.warn('[Fase4] Sin red ni caché de licencia. Se permite operar.'); return true; }
   if (resultado.valida === false) {
     if (navigator.onLine !== false) {
-      mostrarOverlayLicencia(resultado.mensaje || 'Licencia inválida.', resultado.empresa || '');
-      return false;
+      mostrarBannerSoloConsulta(resultado.mensaje || 'Licencia inválida.');
+      return true;
     } else {
       mostrarBannerLicencia('⚠️ Sin conexión: el último estado de licencia era inválido. Operando en modo offline.');
       return true;
@@ -2802,6 +2802,16 @@ async function verificarLicenciaDashboard(perfil) {
     mostrarBannerLicencia(`⏰ Tu suscripción vence en ${resultado.dias_restantes} días. Renueva para evitar bloqueos.`);
   }
   return true;
+}
+
+function mostrarBannerSoloConsulta(mensaje) {
+  mostrarBannerLicencia(`🔒 ${mensaje} Modo solo consulta: puedes ver y descargar tu información, pero no registrar cambios. `);
+  const a = document.createElement('a');
+  a.href = `https://wa.me/${WA_SOPORTE}?text=${encodeURIComponent('Hola, quiero reactivar mi suscripción de AcopioCacao.')}`;
+  a.target = '_blank';
+  a.style.textDecoration = 'underline';
+  a.textContent = 'Contactar para reactivar';
+  document.getElementById('bannerLicencia')?.appendChild(a);
 }
 
 function mostrarOverlayLicencia(mensaje, empresa) {

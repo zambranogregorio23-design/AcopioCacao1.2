@@ -617,7 +617,7 @@
                 <div class="card">
                     ${pagos.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay pagos registrados.</p>' : `
                         <table>
-                            <thead><tr><th>Fecha</th><th>Empresa</th><th>Monto</th><th>Método</th><th>Estado</th><th>Referencia</th></tr></thead>
+                            <thead><tr><th>Fecha</th><th>Empresa</th><th>Monto</th><th>Método</th><th>Estado</th><th>Referencia</th><th>Renovó</th></tr></thead>
                             <tbody>${pagos.map(p => {
                                 const sus = suscripciones.find(s => s.id === p.suscripcion_id);
                                 return `<tr>
@@ -627,6 +627,7 @@
                                     <td class="text-white/60">${esc(p.metodo || '—')}</td>
                                     <td><span class="badge ${p.estado === 'pagado' ? 'badge-green' : p.estado === 'rechazado' ? 'badge-red' : 'badge-gold'}">${esc(p.estado)}</span></td>
                                     <td class="text-white/50">${esc(p.referencia || '—')}</td>
+                                    <td class="text-white/60">${p.meses ? p.meses * 30 + ' días' : p.estado === 'pendiente' ? `<button onclick="marcarPagado('${p.id}')" class="btn-outline">Marcar pagado</button>` : '—'}</td>
                                 </tr>`;
                             }).join('')}
                             </tbody>
@@ -637,13 +638,14 @@
         function formPago() {
             const opts = suscripciones.map(s => `<option value="${s.id}">${esc(empresaName(s.empresa_id))} - ${fmtMoney(s.monto)}</option>`).join('');
             openModal('Registrar pago', `
-                <label>Suscripción*</label><select id="p_sus">${opts || '<option value="">(sin suscripciones)</option>'}</select>
-                <label>Monto ($)</label><input id="p_monto" type="number" step="0.01" value="0">
+                <label>Suscripción*</label><select id="p_sus" onchange="document.getElementById('p_monto').value = suscripciones.find(s => s.id === this.value)?.monto || 0">${opts || '<option value="">(sin suscripciones)</option>'}</select>
+                <label>Monto ($)</label><input id="p_monto" type="number" step="0.01" value="${suscripciones[0]?.monto || 0}">
+                <p class="text-white/40 text-xs">Con el pago completo se renuevan 30 días (el doble del monto, 60).</p>
                 <label>Método</label>
                 <select id="p_metodo"><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option><option value="paypal">PayPal</option><option value="stripe">Stripe</option></select>
                 <label>Referencia</label><input id="p_ref" placeholder="Ej: TXN-12345">
                 <label>Estado</label>
-                <select id="p_estado"><option value="pendiente">Pendiente</option><option value="pagado">Pagado</option><option value="rechazado">Rechazado</option></select>
+                <select id="p_estado"><option value="pagado">Pagado</option><option value="pendiente">Pendiente</option><option value="rechazado">Rechazado</option></select>
             `, `<button onclick="closeModal()" class="btn-outline">Cancelar</button><button onclick="savePago()" class="btn-primary">Registrar</button>`);
         }
         async function savePago() {
@@ -657,10 +659,23 @@
                 estado: document.getElementById('p_estado').value,
                 referencia: document.getElementById('p_ref').value.trim() || null
             };
-            const { error } = await sb.from('pagos').insert([payload]);
+            const { data, error } = await sb.from('pagos').insert([payload]).select().single();
             if (error) return toast('Error: ' + error.message, 'error');
             closeModal();
-            toast('Pago registrado', 'success');
+            toast(avisoPago(data), 'success');
+            await loadAll();
+            renderSection();
+        }
+
+        function avisoPago(p) {
+            if (p.meses) return `Pago registrado: suscripción renovada ${p.meses * 30} días`;
+            return p.estado === 'pagado' ? 'Pago registrado. No renovó: es menor que la mensualidad' : 'Pago registrado como ' + p.estado;
+        }
+        async function marcarPagado(id) {
+            if (!confirm('¿Confirmas que este pago ya fue recibido?')) return;
+            const { data, error } = await sb.from('pagos').update({ estado: 'pagado' }).eq('id', id).select().single();
+            if (error) return toast('Error: ' + error.message, 'error');
+            toast(avisoPago(data), 'success');
             await loadAll();
             renderSection();
         }
