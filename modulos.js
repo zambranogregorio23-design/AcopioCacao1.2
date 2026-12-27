@@ -443,6 +443,9 @@
     ]);
     const cliente = (id) => clientesL.find((c) => c.id === id)?.razon_social || '—';
     const margen = (e) => Number(e.ingreso_usd) - e.exportacion_lotes.reduce((a, x) => a + Number(x.costo), 0) - e.exportacion_costos.reduce((a, x) => a + Number(x.monto), 0);
+    const bf = window.buscarFechas;
+    const campo = bf.por('embarques', 'fecha_embarque');
+    const ver = lista.filter((x) => bf.dentro('embarques', x[campo]));
     el.innerHTML = `<div class="mod-titulo"><h2>Exportaciones y despachos</h2><button class="btn" id="csvExp">Exportar CSV</button></div>
       ${admin() ? `<form class="caja campos" id="formExp">
         <div><label>Código del embarque</label><input name="codigo" required placeholder="EXP-2027-001"></div>
@@ -451,8 +454,10 @@
         <div><label>Valor de venta (USD)</label><input name="ingreso_usd" type="number" min="0" step="0.01" value="0"></div>
         <div><button class="btn pri" type="submit">Crear embarque</button></div></form>` : ''}
       <div id="detalleExp"></div>
-      <div class="caja">${tabla(['Embarque', 'Cliente', 'Destino', 'ETA', 'Venta', 'Margen', 'Estado', ''], lista.map((e) => `<tr><td><b>${esc(e.codigo)}</b></td><td>${esc(cliente(e.cliente_id))}</td><td>${esc(e.destino || '—')}</td><td>${fecha(e.eta)}</td><td>${usd(e.ingreso_usd)}</td><td>${e.estado === 'ANULADO' ? '—' : usd(margen(e))}</td><td>${chip(ESTADOS_EXP, e.estado)}</td><td><button class="btn" data-exp="${e.id}">Abrir</button></td></tr>`), 'Aún no hay embarques.')}</div>`;
-    el.querySelector('#csvExp').addEventListener('click', () => csv('exportaciones', lista.map((e) => ({ codigo: e.codigo, cliente: cliente(e.cliente_id), destino: e.destino, estado: e.estado, fecha_embarque: e.fecha_embarque, eta: e.eta, venta: Number(e.ingreso_usd), margen: margen(e) }))));
+      ${bf.html('embarques', `${ver.length} embarque(s) · venta ${usd(ver.filter((x) => x.estado !== 'ANULADO').reduce((a, x) => a + Number(x.ingreso_usd), 0))}. Los que no tienen la fecha elegida no aparecen al buscar.`, [['fecha_embarque', 'Fecha de embarque'], ['eta', 'Llegada estimada (ETA)'], ['creado_en', 'Fecha de registro']])}
+      <div class="caja">${tabla(['Embarque', 'Cliente', 'Destino', 'ETA', 'Venta', 'Margen', 'Estado', ''], ver.map((e) => `<tr><td><b>${esc(e.codigo)}</b></td><td>${esc(cliente(e.cliente_id))}</td><td>${esc(e.destino || '—')}</td><td>${fecha(e.eta)}</td><td>${usd(e.ingreso_usd)}</td><td>${e.estado === 'ANULADO' ? '—' : usd(margen(e))}</td><td>${chip(ESTADOS_EXP, e.estado)}</td><td><button class="btn" data-exp="${e.id}">Abrir</button></td></tr>`), bf.activo('embarques') ? 'No hay embarques en esas fechas.' : 'Aún no hay embarques.')}</div>`;
+    bf.conectar(el, 'embarques', () => abrir('tabExportaciones'));
+    el.querySelector('#csvExp').addEventListener('click', () => csv('exportaciones', ver.map((e) => ({ codigo: e.codigo, cliente: cliente(e.cliente_id), destino: e.destino, estado: e.estado, fecha_embarque: e.fecha_embarque, eta: e.eta, venta: Number(e.ingreso_usd), margen: margen(e) }))));
     el.querySelector('#formExp')?.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));

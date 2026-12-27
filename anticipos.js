@@ -32,15 +32,20 @@
   }
 
   window.moduloAnticipos = async function moduloAnticipos(el) {
+    const bf = window.buscarFechas;
+    const { desde, hasta } = bf.rango('anticipos');
+    let historial = db().from('movimientos_tesoreria').select('id, fecha, tercero_id, monto, forma_pago, referencia_documento, concepto, estado').eq('tipo_movimiento', 'ANTICIPO_PRODUCTOR');
+    if (desde) historial = historial.gte('fecha', `${desde}T00:00:00-05:00`);
+    if (hasta) historial = historial.lte('fecha', `${hasta}T23:59:59.999-05:00`);
     const [agricultores, movimientos] = await Promise.all([
       pedir(db().from('agricultores').select('id, nombre, cedula, codigo_finca, saldo_anticipos, activo').eq('centro_id', centroIdActual).order('nombre')),
-      pedir(db().from('movimientos_tesoreria').select('id, fecha, tercero_id, monto, forma_pago, referencia_documento, concepto, estado').eq('tipo_movimiento', 'ANTICIPO_PRODUCTOR').order('fecha', { ascending: false }).limit(100)),
+      pedir(historial.order('fecha', { ascending: false }).limit(bf.activo('anticipos') ? 1000 : 100)),
     ]);
     const de = (id) => agricultores.find((a) => a.id === id);
     const conSaldo = agricultores.filter((a) => Number(a.saldo_anticipos) > 0);
     const propios = movimientos.filter((m) => de(m.tercero_id));
     el.innerHTML = `<div class="mod-titulo"><h2>Anticipos a agricultores</h2></div>
-      <div class="kpis"><div class="kpi"><span>Por descontar</span><b>${usd(conSaldo.reduce((s, a) => s + Number(a.saldo_anticipos), 0))}</b><small>${conSaldo.length} agricultor(es)</small></div></div>
+      <div class="kpis"><div class="kpi"><span>Por descontar</span><b>${usd(conSaldo.reduce((s, a) => s + Number(a.saldo_anticipos), 0))}</b><small>${conSaldo.length} agricultor(es)</small></div>${bf.activo('anticipos') ? `<div class="kpi"><span>Entregado en las fechas</span><b>${usd(propios.filter((m) => m.estado !== 'ANULADO').reduce((s, m) => s + Number(m.monto), 0))}</b><small>${propios.filter((m) => m.estado !== 'ANULADO').length} anticipo(s)</small></div>` : ''}</div>
       ${rolUsuario !== 'consulta' ? `<form class="caja campos" id="formAnticipo">
         <div><label>Agricultor</label><select name="tercero" required><option value="">Elija un agricultor</option>${agricultores.filter((a) => a.activo !== false).map((a) => `<option value="${esc(a.id)}">${esc(a.nombre)} · ${esc(a.codigo_finca)}</option>`).join('')}</select></div>
         <div><label>Monto (USD)</label><input name="monto" type="number" min="0.01" step="0.01" required></div>
@@ -48,9 +53,11 @@
         <div><label>Concepto / voucher</label><input name="nota"></div>
         <div><button class="btn pri" type="submit">Entregar anticipo</button></div></form>` : ''}
       <div class="caja"><h3>Saldos por descontar</h3>${conSaldo.length ? conSaldo.map((a) => `<div class="fila"><span><b>${esc(a.nombre)}</b> <span class="suave">${esc(a.codigo_finca)}</span></span><b>${usd(a.saldo_anticipos)}</b></div>`).join('') : '<p class="suave">Nadie tiene anticipos pendientes.</p>'}</div>
+      ${bf.html('anticipos', 'Filtra el historial. Los saldos por descontar son siempre los actuales.')}
       <div class="caja"><h3>Historial</h3>${propios.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Agricultor</th><th>Monto</th><th>Forma</th><th>Concepto</th><th></th></tr></thead><tbody>${propios.map((m) => `<tr>
         <td>${fecha(m.fecha)}</td><td>${esc(de(m.tercero_id).nombre)}</td><td>${usd(m.monto)}</td><td>${m.forma_pago === 'EFECTIVO' ? 'Efectivo' : 'Transferencia'}</td><td>${esc(m.concepto)}</td>
-        <td>${m.estado === 'ANULADO' ? '<span class="chip mal">Anulado</span>' : `<button type="button" class="btn" data-imprimir="${esc(m.id)}">Comprobante</button> ${esAdmin() ? `<button type="button" class="btn peligro" data-anular="${esc(m.id)}">Anular</button>` : ''}`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="suave">Aún no hay anticipos.</p>'}</div>`;
+        <td>${m.estado === 'ANULADO' ? '<span class="chip mal">Anulado</span>' : `<button type="button" class="btn" data-imprimir="${esc(m.id)}">Comprobante</button> ${esAdmin() ? `<button type="button" class="btn peligro" data-anular="${esc(m.id)}">Anular</button>` : ''}`}</td></tr>`).join('')}</tbody></table></div>` : `<p class="suave">${bf.activo('anticipos') ? 'No hay anticipos en esas fechas.' : 'Aún no hay anticipos.'}</p>`}</div>`;
+    bf.conectar(el, 'anticipos', () => moduloAnticipos(el));
 
     el.querySelector('#formAnticipo')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();

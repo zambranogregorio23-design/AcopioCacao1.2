@@ -48,7 +48,9 @@
     const cliente = (id) => clientes.find((c) => c.id === id)?.razon_social || '—';
     const hoy = fechaLocalEcuador();
     const productos = Array.from(document.querySelectorAll('#gridProductos .prod-btn')).map((b) => b.dataset.prod);
-    const abiertos = contratos.filter((c) => c.estado === 'ABIERTO');
+    const bf = window.buscarFechas;
+    const ver = contratos.filter((c) => (bf.por('contratos', 'entrega') === 'entrega' ? bf.dentro('contratos', c.entrega_desde, c.entrega_hasta) : bf.dentro('contratos', c.creado_en)));
+    const abiertos = ver.filter((c) => c.estado === 'ABIERTO');
     const porEntregar = abiertos.reduce((a, c) => a + Math.max(0, Number(c.toneladas) - avance(c, embarques).despachado), 0);
     el.innerHTML = `<div class="mod-titulo"><h2>Contratos de venta</h2></div>
       <div class="kpis"><div class="kpi"><span>Contratos abiertos</span><b>${abiertos.length}</b></div><div class="kpi"><span>Por despachar</span><b>${num(porEntregar)} t</b><small>${num((porEntregar * 1000) / KG_QQ, 0)} qq</small></div></div>
@@ -66,14 +68,16 @@
         <div><label>Entrega desde</label><input name="entrega_desde" type="date"></div>
         <div><label>Entrega hasta</label><input name="entrega_hasta" type="date"></div>
         <div><button class="btn pri" type="submit">Crear contrato</button></div></form>` : ''}
-      <div class="caja">${contratos.length ? `<div class="tabla"><table><thead><tr><th>Contrato</th><th>Producto</th><th>Precio</th><th>Entrega</th><th>Avance</th><th>Estado</th><th></th></tr></thead><tbody>${contratos.map((c) => {
+      ${bf.html('contratos', 'Las cifras de arriba y la lista siguen la búsqueda.', [['entrega', 'Plazo de entrega'], ['creado', 'Fecha de registro']])}
+      <div class="caja">${ver.length ? `<div class="tabla"><table><thead><tr><th>Contrato</th><th>Producto</th><th>Precio</th><th>Entrega</th><th>Avance</th><th>Estado</th><th></th></tr></thead><tbody>${ver.map((c) => {
         const a = avance(c, embarques);
         const atrasado = c.estado === 'ABIERTO' && c.entrega_hasta && c.entrega_hasta < hoy && a.despachado < Number(c.toneladas);
         return `<tr><td><b>${esc(c.codigo)}</b><br><span class="suave">${esc(cliente(c.cliente_id))}</span></td><td>${esc(c.producto)}<br><span class="suave">${num(c.toneladas)} t · ${esc(c.incoterm || '')}</span></td>
           <td>${esc(precioTexto(c))}</td><td>${fecha(c.entrega_desde)} – ${fecha(c.entrega_hasta)} ${atrasado ? chip('Atrasado', 'mal') : ''}</td>
           <td><progress value="${a.despachado}" max="${Number(c.toneladas)}" style="width:110px"></progress><br><span class="suave">${num(a.despachado)} t despachadas · ${num(a.preparado)} t en preparación</span></td>
           <td>${chip(...ESTADOS[c.estado])}</td><td>${esAdmin() && c.estado === 'ABIERTO' ? `${c.tipo_precio === 'DIFERENCIAL' ? `<button type="button" class="btn" data-fijar="${c.id}">Fijar precio</button> ` : ''}<button type="button" class="btn" data-cerrar="${c.id}">Cerrar</button> <button type="button" class="btn peligro" data-anular="${c.id}">Anular</button>` : ''}</td></tr>`;
-      }).join('')}</tbody></table></div>` : '<p class="suave">Aún no hay contratos. Registre antes el cliente en "Proveedores y clientes".</p>'}</div>`;
+      }).join('')}</tbody></table></div>` : `<p class="suave">${bf.activo('contratos') ? 'No hay contratos en esas fechas.' : 'Aún no hay contratos. Registre antes el cliente en "Proveedores y clientes".'}</p>`}</div>`;
+    bf.conectar(el, 'contratos', () => moduloContratos(el));
 
     const f = el.querySelector('#formContrato');
     const recargar = () => moduloContratos(el);
