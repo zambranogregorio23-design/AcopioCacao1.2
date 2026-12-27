@@ -259,6 +259,7 @@
         <button type="button" id="tabAlertas">Alertas</button>
         <div class="grupo">Calidad e inventario</div>
         <button type="button" id="tabCalidad">Calidad y lotes</button>
+        <button type="button" id="tabTrazabilidad">Trazabilidad</button>
         <button type="button" id="tabBodega">Bodega</button>
         <button type="button" id="tabKardex">Kárdex y traslados</button>
         <div class="grupo">Exportación</div>
@@ -3943,6 +3944,8 @@ try {
             const hectareas = parseFloat(document.getElementById('hectareasInput').value || 0) || null;
             const telefono = document.getElementById('telefonoInput').value.trim() || null;
             const gps = document.getElementById('gpsInput').value.trim() || null;
+            const estadoFinca = document.getElementById('estadoFincaInput').value;
+            const certificaciones = estadoFinca === 'certificada' ? Array.from(document.querySelectorAll('.chk-cert:checked')).map(c => c.value) : [];
             const btn = document.getElementById('btnGuardar');
             const msg = document.getElementById('mensajeForm');
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
@@ -3958,6 +3961,8 @@ try {
                         hectareas,
                         telefono,
                         gps,
+                        estado_finca: estadoFinca,
+                        certificaciones,
                         activo: true,
                         centro_id: centroIdActual
                     }, { id: agriId });
@@ -3976,6 +3981,7 @@ try {
 
             const { data: creado, error } = await supabaseClient.from('agricultores').insert([{
                 nombre, cedula, codigo_finca: codigoFinca, hectareas, telefono, gps,
+                estado_finca: estadoFinca, certificaciones,
                 activo: true, centro_id: centroIdActual
             }]).select('codigo_finca').single();
             if (!error && creado) window.fincas?.mostrarNuevo({ nombre, cedula, codigo_finca: creado.codigo_finca });
@@ -4114,6 +4120,7 @@ try {
                     <p><span class="text-gray-500">Hectáreas de cacao:</span> <span class="font-semibold">${a.hectareas ?? '—'}</span></p>
                     <p><span class="text-gray-500">Teléfono:</span> <span class="font-semibold">${a.telefono || '—'}</span></p>
                     <p><span class="text-gray-500">GPS:</span> <span class="font-semibold">${a.gps || '—'}</span></p>
+                    <p><span class="text-gray-500">Certificación:</span> <span class="font-semibold">${a.estado_finca === 'certificada' ? ((a.certificaciones || []).join(', ') || 'Certificada') : 'Sin certificar'}</span></p>
                     <p><span class="text-gray-500">Estado:</span> <span class="font-semibold">${a.activo === false ? 'Inactivo' : 'Activo'}</span></p>
                 </div>`;
             modal.classList.remove('hidden');
@@ -5554,21 +5561,6 @@ function enlazarCertificacionAgricultor() {
         selEstado.addEventListener('change', toggle);
         toggle();
     }
-
-    const formAg = document.getElementById('formAgricultor');
-    if (formAg && !formAg.dataset.certHook) {
-        formAg.dataset.certHook = '1';
-        formAg.addEventListener('submit', () => {
-            const estado = document.getElementById('estadoFincaInput')?.value || 'sin_certificar';
-            const siglas = Array.from(document.querySelectorAll('.chk-cert:checked')).map(c => c.value);
-            const ced = (document.getElementById('cedula')?.value || '').trim();
-            const nom = (document.getElementById('nombre')?.value || '').trim();
-            const keyTemp = ced || nom || ('tmp_' + Date.now());
-            const localMap = JSON.parse(localStorage.getItem('acopiocacao_cert_agricultores') || '{}');
-            localMap[keyTemp] = { estado_finca: estado, siglas };
-            localStorage.setItem('acopiocacao_cert_agricultores', JSON.stringify(localMap));
-        });
-    }
 }
 
 document.addEventListener('DOMContentLoaded', enlazarCertificacionAgricultor);
@@ -6370,6 +6362,7 @@ function renderizarNominaSectorizada() {
     </script>
     <script src="./offline.js" defer></script>
     <script src="./fincas.js"></script>
+    <script src="./trazabilidad.js"></script>
     <script src="./modulos.js"></script>
     <!-- ====================================== -->
       <script>
