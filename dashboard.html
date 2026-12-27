@@ -1767,7 +1767,7 @@
                 <h2 class="text-base font-bold mb-1">Importar agricultores</h2>
                 <p class="text-xs text-gray-500 mb-3">Sube un archivo Excel, CSV, TXT, DOCX o RTF con nombre, cédula, código de finca y hectáreas de cacao.</p>
                 <input type="file" id="archivoImportar" accept=".csv,.txt,.xlsx,.xls,.docx,.rtf" class="mb-2">
-                <p class="text-xs text-gray-500">Formatos recomendados: CSV/TSV (columnas: nombre, cedula, codigo_finca, hectareas, telefono, gps). En Excel guarda como CSV UTF-8.</p>
+                <p class="text-xs text-gray-500">Formatos recomendados: CSV/TSV (columnas: nombre, cedula, codigo_finca, hectareas, telefono, gps, recinto, zona, fecha_ingreso como 2026-03-15). En Excel guarda como CSV UTF-8.</p>
                 <p id="mensajeImportar" class="text-center mt-2 text-sm hidden"></p>
             </div>
 
@@ -1780,6 +1780,9 @@
                     <input type="number" step="0.01" id="hectareasInput" placeholder="Hectáreas de cacao">
                     <input type="tel" id="telefonoInput" placeholder="Teléfono (ej: 0991234567)">
                     <input type="text" id="gpsInput" placeholder="Coordenadas GPS (lat, lng)">
+                    <input type="text" id="recintoInput" placeholder="Recinto">
+                    <input type="text" id="zonaInput" placeholder="Zona">
+                    <label class="text-xs text-gray-600">Fecha de ingreso al programa<input type="date" id="ingresoProgramaInput"></label>
                     <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-2">
   <label class="font-semibold text-gray-700">Estado de certificación de la finca</label>
   <select id="estadoFincaInput">
@@ -3882,7 +3885,11 @@ try {
                     codigo_finca: (idxFinca >= 0 ? cols[idxFinca] : cols[2]) || null,
                     hectareas: (idxHa >= 0 ? parseFloat(cols[idxHa]) : parseFloat(cols[3])) || null,
                     telefono: (idxTel >= 0 ? cols[idxTel] : cols[4]) || null,
-                    gps: (idxGps >= 0 ? cols[idxGps] : cols[5]) || null
+                    gps: (idxGps >= 0 ? cols[idxGps] : cols[5]) || null,
+                    // solo se envían si el archivo trae la columna, para no borrar lo ya registrado
+                    ...Object.fromEntries([['recinto', 'recinto'], ['zona', 'zona'], ['fecha_ingreso_programa', 'ingreso']]
+                        .map(([campo, clave]) => [campo, cols[cabecera.findIndex(c => c.includes(clave))]])
+                        .filter(([campo, v]) => v && (campo !== 'fecha_ingreso_programa' || /^\d{4}-\d{2}-\d{2}$/.test(v))))
                 };
             }).filter(r => r.nombre && r.cedula);
         }
@@ -3911,6 +3918,7 @@ try {
             msg.className = 'text-center mt-2 text-sm text-gray-600';
 
             const payload = filas.map(f => ({
+                ...f,
                 nombre: f.nombre,
                 cedula: f.cedula,
                 codigo_finca: f.codigo_finca,
@@ -3921,7 +3929,13 @@ try {
                 centro_id: centroIdActual
             }));
 
-            const { error } = await supabaseClient.from('agricultores').upsert(payload, { onConflict: 'centro_id,cedula' });
+            // un envío por cada combinación de columnas: en un mismo envío, lo que falta en una fila se guardaría vacío
+            const grupos = Object.values(payload.reduce((g, r) => { (g[Object.keys(r).sort()] ||= []).push(r); return g; }, {}));
+            let error = null;
+            for (const grupo of grupos) {
+                ({ error } = await supabaseClient.from('agricultores').upsert(grupo, { onConflict: 'centro_id,cedula' }));
+                if (error) break;
+            }
             if (error) {
                 msg.textContent = 'Error al importar: ' + error.message;
                 msg.className = 'text-center mt-2 text-sm text-red-500';
@@ -3963,6 +3977,11 @@ try {
             const hectareas = parseFloat(document.getElementById('hectareasInput').value || 0) || null;
             const telefono = document.getElementById('telefonoInput').value.trim() || null;
             const gps = document.getElementById('gpsInput').value.trim() || null;
+            const programa = {
+                recinto: document.getElementById('recintoInput').value.trim() || null,
+                zona: document.getElementById('zonaInput').value.trim() || null,
+                fecha_ingreso_programa: document.getElementById('ingresoProgramaInput').value || null,
+            };
             const estadoFinca = document.getElementById('estadoFincaInput').value;
             const certificaciones = estadoFinca === 'certificada' ? Array.from(document.querySelectorAll('.chk-cert:checked')).map(c => c.value) : [];
             const btn = document.getElementById('btnGuardar');
@@ -3982,6 +4001,7 @@ try {
                         gps,
                         estado_finca: estadoFinca,
                         certificaciones,
+                        ...programa,
                         activo: true,
                         centro_id: centroIdActual
                     }, { id: agriId });
@@ -4000,7 +4020,7 @@ try {
 
             const { data: creado, error } = await supabaseClient.from('agricultores').insert([{
                 nombre, cedula, codigo_finca: codigoFinca, hectareas, telefono, gps,
-                estado_finca: estadoFinca, certificaciones,
+                estado_finca: estadoFinca, certificaciones, ...programa,
                 activo: true, centro_id: centroIdActual
             }]).select('codigo_finca').single();
             if (!error && creado) window.fincas?.mostrarNuevo({ nombre, cedula, codigo_finca: creado.codigo_finca });
@@ -5458,15 +5478,7 @@ document.getElementById('btnDescargarItems').addEventListener('click', async () 
     descargarCSV(`AcopioCacao_Items_${fechaLocalEcuador(new Date())}.csv`, csv);
 });
 
-document.getElementById('btnDescargarAgricultores').addEventListener('click', async () => {
-    const { data } = await supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre');
-    if (!data || !data.length) { alert('No hay agricultores para exportar'); return; }
-    let csv = 'Nombre,Cedula,Codigo finca,Hectareas,Telefono,GPS,Activo\n';
-    data.forEach(a => {
-        csv += `"${a.nombre}",${a.cedula || ''},${a.codigo_finca || ''},${a.hectareas || ''},${a.telefono || ''},"${a.gps || ''}",${a.activo !== false}\n`;
-    });
-    descargarCSV(`AcopioCacao_Agricultores_${fechaLocalEcuador(new Date())}.csv`, csv);
-});
+document.getElementById('btnDescargarAgricultores').addEventListener('click', () => window.exportarProductores());
 
 document.getElementById('btnDescargarGastos').addEventListener('click', async () => {
     const { data } = await supabaseClient.from('gastos').select('*').eq('centro_id', centroIdActual).order('fecha', { ascending: false });
@@ -6339,6 +6351,7 @@ function renderizarNominaSectorizada() {
     <script src="./anticipos.js"></script>
     <script src="./contratos.js"></script>
     <script src="./cuentas.js"></script>
+    <script src="./apoyos.js"></script>
     <script src="./firma.js"></script>
     <script src="./caja.js"></script>
     <script src="./control.js"></script>

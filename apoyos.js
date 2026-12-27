@@ -1,0 +1,201 @@
+// Apoyo a productores: padrón filtrable (certificación, recinto, zona, ubicación), apoyos entregados y exportación
+(() => {
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const usd = (v) => '$' + Number(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fecha = (v) => (v ? String(v).slice(0, 10).split('-').reverse().join('/') : '—');
+  const APOYOS = { CAPACITACION: 'Capacitación', VISITA_TECNICA: 'Visita técnica', INSUMO: 'Insumos entregados', PRIMA: 'Prima por certificación', BIENESTAR: 'Bienestar social', OTRO: 'Otro' };
+  const SIGLAS = { RFA: 'Rainforest Alliance', ORG: 'Orgánico', FT: 'Fairtrade' };
+  const filtros = { cert: '', recinto: '', zona: '', geo: '', km: '5', punto: '', texto: '' };
+
+  // "lat, lng" o, si solo hay polígono, su centro
+  function coordenadas(a) {
+    const p = String(a.gps || '').split(/[,;\s]+/).filter(Boolean).map(Number);
+    if (p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180) return p;
+    if (Array.isArray(a.poligono) && a.poligono.length) return [0, 1].map((i) => a.poligono.reduce((s, x) => s + Number(x[i]), 0) / a.poligono.length);
+    return null;
+  }
+  const textoCoord = (p) => (p ? `${p[0].toFixed(6)}, ${p[1].toFixed(6)}` : '');
+  function km(a, b) {
+    const r = Math.PI / 180;
+    const h = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+  const certificacion = (a) => (a.estado_finca === 'certificada' ? (a.certificaciones || []).join(', ') || 'Certificada' : 'Sin certificación');
+
+  // columnas que pide el programa, usadas en todas las exportaciones
+  const CABECERA = 'agricultor,cedula,codigo_finca,hectareas_cacao,coordenadas,tipo_certificacion,fecha_ingreso_programa,recinto,zona';
+  const columnas = (a) => [a?.nombre, a?.cedula, a?.codigo_finca, a?.hectareas, textoCoord(a && coordenadas(a)), a && certificacion(a), a?.fecha_ingreso_programa, a?.recinto, a?.zona];
+  const celda = (v) => { let t = String(v ?? ''); if (/^[=+@]/.test(t) || /^-(?![\d.])/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const archivo = (nombre, cabecera, filas) => descargarCSV(`${nombre}_${fechaLocalEcuador()}.csv`, [cabecera, ...filas.map((f) => f.map(celda).join(','))].join('\n'));
+
+  function aviso(texto, mal) {
+    const a = document.getElementById('modAviso');
+    a.textContent = texto;
+    a.className = mal ? 'mal' : '';
+    setTimeout(() => { if (a.textContent === texto) a.textContent = ''; }, 7000);
+  }
+  async function pedir(consulta) {
+    const { data, error } = await consulta;
+    if (error) throw new Error(error.message);
+    return data;
+  }
+  const tabla = (cab, filas, vacio) => (filas.length ? `<div class="tabla"><table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table></div>` : `<p class="suave">${esc(vacio)}</p>`);
+  const leerAgricultores = () => pedir(supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre'));
+
+  window.moduloApoyos = async function moduloApoyos(el) {
+    const [agricultores, apoyos] = await Promise.all([
+      leerAgricultores(),
+      pedir(supabaseClient.from('apoyos_productor').select('*').order('fecha', { ascending: false }).limit(1000)),
+    ]);
+    const de = (id) => agricultores.find((a) => a.id === id);
+    const unicos = (campo) => [...new Set(agricultores.map((a) => (a[campo] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    const siglas = [...new Set([...Object.keys(SIGLAS), ...agricultores.flatMap((a) => a.certificaciones || [])])];
+    const opcion = (v, t, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`;
+    const edita = rolUsuario !== 'consulta';
+
+    el.innerHTML = `<div class="mod-titulo"><h2>Apoyo a productores</h2><div class="filtros"><button type="button" class="btn pri" data-exp-padron>Exportar productores</button><button type="button" class="btn" data-exp-apoyos>Exportar apoyos</button></div></div>
+      <form class="caja campos" data-filtros>
+        <div><label>Certificación</label><select name="cert">${opcion('', 'Todas', filtros.cert)}${opcion('si', 'Cualquier certificación', filtros.cert)}${opcion('no', 'Sin certificación', filtros.cert)}${siglas.map((s) => opcion('s:' + s, SIGLAS[s] ? `${s} · ${SIGLAS[s]}` : s, filtros.cert)).join('')}</select></div>
+        <div><label>Recinto</label><select name="recinto">${opcion('', 'Todos', filtros.recinto)}${unicos('recinto').map((v) => opcion(v, v, filtros.recinto)).join('')}</select></div>
+        <div><label>Zona</label><select name="zona">${opcion('', 'Todas', filtros.zona)}${unicos('zona').map((v) => opcion(v, v, filtros.zona)).join('')}</select></div>
+        <div><label>Geolocalización</label><select name="geo">${[['', 'Todos'], ['con', 'Con coordenadas'], ['sin', 'Sin coordenadas'], ['cerca', 'Cerca de un punto']].map(([v, t]) => opcion(v, t, filtros.geo)).join('')}</select></div>
+        <div data-cerca><label>Punto (latitud, longitud)</label><input name="punto" value="${esc(filtros.punto)}" placeholder="-0.253000, -79.175000"></div>
+        <div data-cerca><label>Distancia máxima (km)</label><input name="km" type="number" min="0.1" step="0.1" value="${esc(filtros.km)}"></div>
+        <div data-cerca><button type="button" class="btn" data-ubicacion>Usar mi ubicación</button></div>
+        <div><label>Nombre, cédula o código</label><input name="texto" type="search" value="${esc(filtros.texto)}"></div>
+      </form>
+      <div class="kpis" data-kpis></div>
+      <div class="caja"><h3>Productores</h3><div data-padron></div></div>
+      <div data-ficha></div>
+      ${edita ? `<form class="caja campos" data-nuevo><h3 style="grid-column:1/-1">Registrar apoyo</h3><div><label>Agricultor</label><select name="tercero_id" required></select></div>
+        <div><label>Tipo</label><select name="tipo">${Object.entries(APOYOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
+        <div><label>Detalle</label><input name="descripcion" required></div><div><label>Valor (USD, opcional)</label><input name="valor" type="number" min="0" step="0.01"></div>
+        <div><label>Fecha</label><input name="fecha" type="date" value="${fechaLocalEcuador()}" required></div><div><button class="btn pri" type="submit">Registrar</button></div></form>
+        <p class="suave">Este registro no mueve dinero de la caja. Si paga algo, anótelo también como gasto.</p>` : ''}
+      <div class="caja"><h3>Apoyos entregados</h3><div data-apoyos></div></div>`;
+
+    const form = el.querySelector('[data-filtros]');
+    const recargar = () => moduloApoyos(el);
+    let ver = [];
+    let verApoyos = [];
+
+    function pintar() {
+      Object.assign(filtros, Object.fromEntries(new FormData(form)));
+      form.querySelectorAll('[data-cerca]').forEach((d) => { d.style.display = filtros.geo === 'cerca' ? '' : 'none'; });
+      const centro = filtros.geo === 'cerca' ? coordenadas({ gps: filtros.punto }) : null;
+      const distancia = (a) => (centro && coordenadas(a) ? km(centro, coordenadas(a)) : null);
+      const texto = filtros.texto.trim().toLowerCase();
+      ver = agricultores.filter((a) => {
+        const certificada = a.estado_finca === 'certificada';
+        if (filtros.cert === 'si' && !certificada) return false;
+        if (filtros.cert === 'no' && certificada) return false;
+        if (filtros.cert.startsWith('s:') && !(certificada && (a.certificaciones || []).includes(filtros.cert.slice(2)))) return false;
+        if (filtros.recinto && (a.recinto || '').trim() !== filtros.recinto) return false;
+        if (filtros.zona && (a.zona || '').trim() !== filtros.zona) return false;
+        if (filtros.geo === 'con' && !coordenadas(a)) return false;
+        if (filtros.geo === 'sin' && coordenadas(a)) return false;
+        if (centro && !(distancia(a) !== null && distancia(a) <= Number(filtros.km || 0))) return false;
+        return !texto || [a.nombre, a.cedula, a.codigo_finca].join(' ').toLowerCase().includes(texto);
+      });
+      if (centro) ver.sort((a, b) => distancia(a) - distancia(b));
+      const ids = new Set(ver.map((a) => a.id));
+      verApoyos = apoyos.filter((x) => ids.has(x.tercero_id));
+
+      el.querySelector('[data-kpis]').innerHTML = `<div class="kpi"><span>Productores</span><b>${ver.length}</b><small>de ${agricultores.length}</small></div>
+        <div class="kpi"><span>Hectáreas de cacao</span><b>${ver.reduce((s, a) => s + Number(a.hectareas || 0), 0).toLocaleString('es-EC', { maximumFractionDigits: 2 })}</b></div>
+        <div class="kpi"><span>Apoyos</span><b>${verApoyos.length}</b><small>${usd(verApoyos.reduce((s, x) => s + Number(x.valor || 0), 0))} entregado</small></div>`;
+
+      el.querySelector('[data-padron]').innerHTML = tabla(['Agricultor', 'Cédula', 'Código de finca', 'ha cacao', 'Coordenadas', 'Certificación', 'Ingreso al programa', 'Recinto / zona', ''], ver.map((a) => {
+        const p = coordenadas(a);
+        return `<tr><td><b>${esc(a.nombre)}</b></td><td>${esc(a.cedula || '—')}</td><td>${esc(a.codigo_finca || '—')}</td><td>${a.hectareas ?? '—'}</td>
+          <td>${p ? `<a href="https://www.google.com/maps?q=${p[0]},${p[1]}" target="_blank" rel="noopener">${textoCoord(p)}</a>` : '—'}${centro && p ? `<br><span class="suave">a ${distancia(a).toFixed(2)} km</span>` : ''}</td>
+          <td>${esc(certificacion(a))}</td><td>${fecha(a.fecha_ingreso_programa)}</td><td>${esc([a.recinto, a.zona].filter(Boolean).join(' · ') || '—')}</td>
+          <td>${edita ? `<button type="button" class="btn" data-editar="${esc(a.id)}">Editar</button>` : ''}</td></tr>`;
+      }), centro || filtros.geo !== 'cerca' ? 'Ningún productor coincide con los filtros.' : 'Escriba un punto o use su ubicación.');
+
+      el.querySelector('[data-apoyos]').innerHTML = tabla(['Fecha', 'Agricultor', 'Tipo', 'Detalle', 'Valor', ''], verApoyos.map((x) => `<tr><td>${fecha(x.fecha)}</td><td>${esc(de(x.tercero_id)?.nombre || '—')}</td><td>${APOYOS[x.tipo]}</td><td>${esc(x.descripcion)}</td><td>${x.valor == null ? '—' : usd(x.valor)}</td><td>${esAdmin() ? `<button type="button" class="btn peligro" data-borrar="${esc(x.id)}">Borrar</button>` : ''}</td></tr>`), 'No hay apoyos de estos productores.');
+
+      const sel = el.querySelector('[data-nuevo] select[name="tercero_id"]');
+      if (sel) {
+        const previo = sel.value;
+        sel.innerHTML = '<option value="">Elija un agricultor</option>' + ver.map((a) => opcion(a.id, `${a.nombre} · ${a.codigo_finca || ''}`, previo)).join('');
+      }
+    }
+
+    function editar(a) {
+      const zona = el.querySelector('[data-ficha]');
+      zona.innerHTML = `<form class="caja campos"><h3 style="grid-column:1/-1">Datos del programa: ${esc(a.nombre)}</h3>
+        <div><label>Recinto</label><input name="recinto" list="listaRecintos" value="${esc(a.recinto || '')}"><datalist id="listaRecintos">${unicos('recinto').map((v) => `<option value="${esc(v)}">`).join('')}</datalist></div>
+        <div><label>Zona</label><input name="zona" list="listaZonas" value="${esc(a.zona || '')}"><datalist id="listaZonas">${unicos('zona').map((v) => `<option value="${esc(v)}">`).join('')}</datalist></div>
+        <div><label>Fecha de ingreso al programa</label><input name="fecha_ingreso_programa" type="date" value="${esc(a.fecha_ingreso_programa || '')}"></div>
+        <div><label>Hectáreas de cacao</label><input name="hectareas" type="number" min="0" step="0.01" value="${esc(a.hectareas ?? '')}"></div>
+        <div><label>Coordenadas (latitud, longitud)</label><input name="gps" value="${esc(a.gps || '')}"></div>
+        <div><label>Certificaciones</label><span class="checks filtros">${siglas.map((s) => `<label><input type="checkbox" name="certificaciones" value="${esc(s)}" ${a.estado_finca === 'certificada' && (a.certificaciones || []).includes(s) ? 'checked' : ''}> ${esc(s)}</label>`).join('')}</span></div>
+        <div class="filtros"><button class="btn pri" type="submit">Guardar</button><button type="button" class="btn" data-cerrar>Cancelar</button></div></form>`;
+      const f = zona.querySelector('form');
+      f.querySelector('[data-cerrar]').addEventListener('click', () => { zona.innerHTML = ''; });
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const d = new FormData(f);
+        const gps = d.get('gps').trim();
+        if (gps && !coordenadas({ gps })) return aviso('Las coordenadas deben ser "latitud, longitud".', true);
+        const marcadas = d.getAll('certificaciones');
+        const cambio = {
+          recinto: d.get('recinto').trim() || null, zona: d.get('zona').trim() || null,
+          fecha_ingreso_programa: d.get('fecha_ingreso_programa') || null,
+          hectareas: d.get('hectareas') === '' ? null : Number(d.get('hectareas')), gps: gps || null,
+          certificaciones: marcadas, estado_finca: marcadas.length ? 'certificada' : 'sin_certificar',
+        };
+        try {
+          await pedir(supabaseClient.from('agricultores').update(cambio).eq('id', a.id));
+          await recargar();
+          aviso('Datos del productor guardados.');
+        } catch (err) { aviso(err.message, true); }
+      });
+      zona.scrollIntoView({ block: 'center' });
+    }
+
+    form.addEventListener('submit', (e) => e.preventDefault());
+    form.addEventListener('input', pintar);
+    form.querySelector('[data-ubicacion]').addEventListener('click', () => {
+      if (!navigator.geolocation) return aviso('Este dispositivo no tiene GPS.', true);
+      navigator.geolocation.getCurrentPosition((pos) => { form.elements.punto.value = textoCoord([pos.coords.latitude, pos.coords.longitude]); pintar(); },
+        () => aviso('No se pudo obtener la ubicación. Revise el permiso del navegador.', true), { enableHighAccuracy: true, timeout: 15000 });
+    });
+    el.querySelector('[data-padron]').addEventListener('click', (e) => { const b = e.target.closest('[data-editar]'); if (b) editar(de(b.dataset.editar)); });
+    el.querySelector('[data-apoyos]').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-borrar]');
+      if (!b || !confirm('¿Borrar este registro?')) return;
+      try { await pedir(supabaseClient.from('apoyos_productor').delete().eq('id', b.dataset.borrar)); await recargar(); } catch (err) { aviso(err.message, true); }
+    });
+    el.querySelector('[data-nuevo]')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const d = Object.fromEntries(new FormData(f));
+      const boton = f.querySelector('[type="submit"]');
+      boton.disabled = true;
+      try {
+        await pedir(supabaseClient.from('apoyos_productor').insert([{ ...d, valor: d.valor === '' ? null : Number(d.valor) }]));
+        await recargar();
+        aviso('Apoyo registrado.');
+      } catch (err) { boton.disabled = false; aviso(err.message, true); }
+    });
+    el.querySelector('[data-exp-padron]').addEventListener('click', () => {
+      if (!ver.length) return aviso('No hay productores para exportar.', true);
+      archivo('productores', CABECERA, ver.map(columnas));
+    });
+    el.querySelector('[data-exp-apoyos]').addEventListener('click', () => {
+      if (!verApoyos.length) return aviso('No hay apoyos para exportar.', true);
+      archivo('apoyos', CABECERA + ',fecha_apoyo,tipo_apoyo,detalle,valor', verApoyos.map((x) => [...columnas(de(x.tercero_id)), x.fecha, APOYOS[x.tipo], x.descripcion, x.valor]));
+    });
+    pintar();
+  };
+
+  window.exportarProductores = async () => {
+    try {
+      const lista = await leerAgricultores();
+      if (!lista.length) return alert('No hay agricultores para exportar');
+      archivo('AcopioCacao_Agricultores', CABECERA + ',telefono,activo', lista.map((a) => [...columnas(a), a.telefono, a.activo !== false ? 'si' : 'no']));
+    } catch (err) { alert('No se pudo exportar: ' + err.message); }
+  };
+})();

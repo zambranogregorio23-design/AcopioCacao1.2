@@ -1,4 +1,4 @@
-// Cuentas por pagar (compras), cuentas por cobrar (embarques), labores por lote y apoyo a productores.
+// Cuentas por pagar (compras), cuentas por cobrar (embarques), labores por lote.
 (function () {
   'use strict';
 
@@ -146,36 +146,6 @@
       await pedir(db().rpc('registrar_labor', { p_lote: lote.id, p: d }));
       aviso('Labor registrada.');
       await recargar();
-    });
-  };
-
-  // ---------- Apoyo a productores ----------
-  const APOYOS = { CAPACITACION: 'Capacitación', VISITA_TECNICA: 'Visita técnica', INSUMO: 'Insumos entregados', PRIMA: 'Prima por certificación', BIENESTAR: 'Bienestar social', OTRO: 'Otro' };
-  window.moduloApoyos = async function moduloApoyos(el) {
-    const [agricultores, apoyos] = await Promise.all([
-      pedir(db().from('agricultores').select('id, nombre, codigo_finca').eq('centro_id', centroIdActual).order('nombre')),
-      pedir(db().from('apoyos_productor').select('*').order('fecha', { ascending: false }).limit(500)),
-    ]);
-    const de = (id) => agricultores.find((a) => a.id === id);
-    el.innerHTML = `<div class="mod-titulo"><h2>Apoyo a productores</h2><button type="button" class="btn" data-csv>Exportar CSV</button></div>
-      <div class="kpis"><div class="kpi"><span>Apoyos registrados</span><b>${apoyos.length}</b><small>${new Set(apoyos.map((a) => a.tercero_id)).size} agricultor(es)</small></div><div class="kpi"><span>Valor entregado</span><b>${usd(apoyos.reduce((s, a) => s + Number(a.valor || 0), 0))}</b></div></div>
-      ${rolUsuario !== 'consulta' ? `<form class="caja campos"><div><label>Agricultor</label><select name="tercero_id" required><option value="">Elija un agricultor</option>${agricultores.map((a) => `<option value="${a.id}">${esc(a.nombre)} · ${esc(a.codigo_finca)}</option>`).join('')}</select></div>
-        <div><label>Tipo</label><select name="tipo">${Object.entries(APOYOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
-        <div><label>Detalle</label><input name="descripcion" required></div><div><label>Valor (USD, opcional)</label><input name="valor" type="number" min="0" step="0.01"></div>
-        <div><label>Fecha</label><input name="fecha" type="date" value="${hoy()}" required></div><div><button class="btn pri" type="submit">Registrar</button></div></form>
-        <p class="suave">Este registro no mueve dinero de la caja. Si paga algo, anótelo también como gasto.</p>` : ''}
-      <div class="caja">${tabla(['Fecha', 'Agricultor', 'Tipo', 'Detalle', 'Valor', ''], apoyos.map((a) => `<tr><td>${fecha(a.fecha)}</td><td>${esc(de(a.tercero_id)?.nombre || '—')}</td><td>${APOYOS[a.tipo]}</td><td>${esc(a.descripcion)}</td><td>${a.valor == null ? '—' : usd(a.valor)}</td><td>${esAdmin() ? `<button type="button" class="btn peligro" data-borrar="${a.id}">Borrar</button>` : ''}</td></tr>`), 'Aún no hay apoyos registrados.')}</div>`;
-    const recargar = () => moduloApoyos(el);
-    alEnviar(el.querySelector('form'), async (d) => {
-      await pedir(db().from('apoyos_productor').insert([{ ...d, valor: d.valor === '' ? null : Number(d.valor) }]));
-      aviso('Apoyo registrado.');
-      await recargar();
-    });
-    el.querySelectorAll('[data-borrar]').forEach((b) => b.addEventListener('click', () => { if (confirm('¿Borrar este registro?')) enviar(b, async () => { await pedir(db().from('apoyos_productor').delete().eq('id', b.dataset.borrar)); await recargar(); }); }));
-    el.querySelector('[data-csv]').addEventListener('click', () => {
-      if (!apoyos.length) return aviso('No hay datos para exportar.', true);
-      const celda = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-      descargarCSV(`apoyos_${hoy()}.csv`, ['fecha,agricultor,codigo_finca,tipo,detalle,valor', ...apoyos.map((a) => [a.fecha, de(a.tercero_id)?.nombre, de(a.tercero_id)?.codigo_finca, APOYOS[a.tipo], a.descripcion, a.valor].map(celda).join(','))].join('\n'));
     });
   };
 })();
