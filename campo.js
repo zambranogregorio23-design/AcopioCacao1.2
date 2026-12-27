@@ -55,6 +55,7 @@
         <form class="campos" style="margin-top:10px">
           <div><label>Nombre completo</label><input name="nombre" required></div>
           <div><label>Cédula o RUC</label><input name="cedula" inputmode="numeric" required></div>
+          <div><label>Foto (opcional)</label><input type="file" name="archivo" accept="image/*"></div>
           <div><label>Teléfono</label><input name="telefono" inputmode="tel"></div>
           <div><label>Recinto</label><input name="recinto"></div>
           <div><label>Zona</label><input name="zona"></div>
@@ -91,6 +92,8 @@
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(form));
+      delete d.archivo;
+      const archivo = form.elements.archivo.files[0];
       Object.keys(d).forEach((k) => { d[k] = d[k].trim() || null; });
       if (!d.nombre || !d.cedula) return alert('Escribe el nombre y la cédula.');
       const fila = { ...d, activo: true, centro_id: centroIdActual };
@@ -98,16 +101,18 @@
       try {
         if (navigator.onLine === false) {
           const id = crypto.randomUUID();
+          if (archivo) alert('Sin conexión: se guarda sin foto. Podrá agregarse después en la oficina.');
           await window.offline.encolar('agricultor', { id, ...fila }, { id });
           alert('Sin conexión: el agricultor quedó guardado para sincronizar.');
           form.reset();
           return;
         }
+        if (archivo) fila.foto = await window.fotos.subir(archivo);
         const { data: creado, error: mal } = await supabaseClient.from('agricultores').insert([fila]).select('codigo_finca').single();
         if (mal) return alert(mal.code === '23505' ? 'Ya hay un agricultor con esa cédula.' : mal.message);
         alert('Agricultor registrado. Código de finca: ' + creado.codigo_finca);
         await cargar(el);
-      } finally { ev.submitter.disabled = false; }
+      } catch (e) { alert(e.message); } finally { ev.submitter.disabled = false; }
     });
   }
 
