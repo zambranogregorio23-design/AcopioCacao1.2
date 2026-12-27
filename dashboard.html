@@ -182,21 +182,21 @@
     line-height: 1.35 !important;
   }  
     </style>
+    <link rel="stylesheet" href="./shell.css">
 </head>
 <body class="min-h-screen pb-10">
 
-    <header class="bg-white border-b border-gray-200 px-3 py-2 flex items-center justify-between sticky top-0 z-40">
-        <div class="flex items-center space-x-2 min-w-0">
-            <img src="logo.png" alt="Logo" class="w-10 h-10 rounded-lg object-contain border border-gray-200 flex-shrink-0" onerror="this.style.display='none'">
-            <div class="min-w-0">
-                <h1 class="text-base font-bold verde-oliva-text truncate">AcopioCacao</h1>
-                <p class="text-[10px] text-gray-500 truncate">Centro de acopio</p>
-            </div>
+    <header id="appHeader">
+        <div class="hdr-izq">
+            <button id="btnMenu" type="button" aria-label="Abrir menú">☰</button>
+            <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+            <div class="hdr-titulo"><h1>AcopioCacao</h1><p>Gestión multisede y exportación</p></div>
         </div>
-        <div class="flex items-center space-x-2 flex-shrink-0">
-            <span id="rolBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">—</span>
-            <span class="text-[10px] text-gray-500 whitespace-nowrap">Balanza: manual</span>
-            <button id="btnLogout" class="btn-outline px-2.5 py-1 text-[11px] font-semibold">Salir</button>
+        <div class="hdr-der">
+            <select id="verSucursal" aria-label="Sucursal que se muestra"><option value="">Todas las sucursales</option></select>
+            <span id="estadoRed">● En línea</span>
+            <span id="rolBadge" class="solo-ancho text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">—</span>
+            <button id="btnLogout">Salir</button>
         </div>
     </header>
     <!-- ===== BARRA OFFLINE / SYNC (3B.7) ===== -->
@@ -249,25 +249,35 @@
     };
     </script>
     <!-- ========================================== -->
-    <nav class="bg-white border-b border-gray-200 px-2 py-2 overflow-x-auto sticky top-[56px] z-30">
-        <div class="flex space-x-1.5 min-w-max">
-            <button id="tabControl" class="px-3 py-1.5 text-xs font-semibold tab-active">Control</button>
-            <button id="tabComprar" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Comprar</button>
-            <button id="tabAgricultores" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Agricultores</button>
-            <button id="tabFacturas" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Facturas</button>
-            <button id="tabCaja" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Caja</button>
-            <button id="tabAlertas" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Alertas</button>
-            <button id="tabAsistente" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Asistente</button>
-            <button id="tabAjustes" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Ajustes</button>
-            <button type="button" id="tabNomina" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Nómina</button>
-            <button type="button" id="tabActivos" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Activos</button>
-            <button type="button" id="tabKardex" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Kárdex / Transf.</button>
-            <button type="button" id="tabTesoreriaNomina" class="px-3 py-1.5 text-xs font-semibold tab-inactive">Tesorería / Nómina</button>
-
-        </div>
+    <nav id="appNav">
+        <button type="button" id="tabPanel">Panel consolidado</button>
+        <button type="button" id="tabControl">Control del día</button>
+        <div class="grupo">Compras y acopio</div>
+        <button type="button" id="tabComprar">Nueva compra</button>
+        <button type="button" id="tabFacturas">Facturas</button>
+        <button type="button" id="tabAgricultores">Agricultores</button>
+        <button type="button" id="tabAlertas">Alertas</button>
+        <div class="grupo">Calidad e inventario</div>
+        <button type="button" id="tabCalidad">Calidad y lotes</button>
+        <button type="button" id="tabKardex">Inventario y traslados</button>
+        <div class="grupo">Exportación</div>
+        <button type="button" id="tabExportaciones">Embarques</button>
+        <button type="button" id="tabClientes">Clientes</button>
+        <div class="grupo">Finanzas</div>
+        <button type="button" id="tabCaja">Caja</button>
+        <button type="button" id="tabTesoreriaNomina">Tesorería y nómina</button>
+        <button type="button" id="tabNomina">Empleados</button>
+        <button type="button" id="tabActivos">Activos</button>
+        <div class="grupo">Matriz</div>
+        <button type="button" id="tabSucursales">Sucursales y usuarios</button>
+        <button type="button" id="tabReportes">Reportes y auditoría</button>
+        <button type="button" id="tabAjustes">Ajustes</button>
+        <button type="button" id="tabAsistente">Asistente</button>
     </nav>
+    <div id="velo"></div>
+    <div id="modAviso" role="status"></div>
 
-    <div class="p-3 max-w-4xl mx-auto space-y-3">
+    <div id="appMain" class="space-y-3">
        <!-- ================= KÁRDEX Y TRANSFERENCIAS (SUPABASE) ================= -->
 <section id="seccionKardex" class="hidden space-y-3">
   <!-- Stock actual por bodega y producto -->
@@ -6364,6 +6374,7 @@ function renderizarNominaSectorizada() {
 
     </script>
     <script src="./offline.js" defer></script>
+    <script src="./modulos.js"></script>
     <!-- ====================================== -->
       <script>
 document.getElementById('btnLogout').onclick = async () => {
@@ -6372,10 +6383,6 @@ document.getElementById('btnLogout').onclick = async () => {
 };
 </script>
       <script>
-if (location.protocol === 'file:') {
-  document.querySelector('header').style.paddingTop = '36px';
-  document.querySelector('nav').style.top = '84px';
-}
 </script>
 </body>
 </html>
