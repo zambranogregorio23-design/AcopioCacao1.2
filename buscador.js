@@ -4,7 +4,7 @@
   const ACCIONES = [
     ['tabComprar', 'Hacer una compra', 'nueva compra comprar pesar factura ticket cacao maracuya cafe pimienta', '#buscarAgricultor'],
     ['tabFacturas', 'Buscar facturas', 'factura fecha corregir anular contabilidad sri', '#fbDesde'],
-    ['tabFacturas', 'Descargar facturas en CSV', 'exportar excel archivo', '#fbCsv'],
+    ['tabFacturas', 'Descargar facturas en Excel', 'exportar excel archivo', '#fbCsv'],
     ['tabAgricultores', 'Registrar agricultor', 'nuevo productor cedula codigo finca', '#nombre'],
     ['tabAgricultores', 'Importar agricultores', 'subir archivo csv lista', '#archivoImportar'],
     ['tabCaja', 'Abrir o cerrar caja', 'cuadre billetes monedas efectivo arqueo ingresar dinero', '#cardCuadre'],

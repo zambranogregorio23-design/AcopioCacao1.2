@@ -227,7 +227,7 @@
     el.innerHTML = `<div class="mod-titulo"><h2>Calidad y lotes</h2><div class="filtros">
         <select id="fEstado">${opciones(Object.entries(ESTADOS_LOTE).map(([k, v]) => [k, v[0]]), estadoLote, 'Todos los estados')}</select>
         ${admin() ? '<button class="btn" id="verLimites">Límites de calidad</button>' : ''}
-        <button class="btn" id="csvLotes">Exportar CSV</button></div></div>
+        <button class="btn" id="csvLotes">Exportar Excel</button></div></div>
       ${admin() ? `<form class="caja campos hidden" id="formLimites">
         <p class="suave" style="grid-column:1/-1">Ponga lo que exige su comprador o su norma. Deje en blanco lo que no quiera controlar.</p>
         ${PARAMETROS.map(([k, t, , u, tipo, paso]) => `<div><label>${t} ${u} (${tipo === 'max' ? 'máximo' : 'mínimo'})</label><input name="${k}" type="number" min="0" step="${paso}" value="${limites[k] ?? ''}"></div>`).join('')}
@@ -345,7 +345,7 @@
         <input id="bBuscar" placeholder="Buscar producto" style="width:180px">
         ${puedeEditar() ? '<button class="btn" data-mov-libre>Entrada / salida</button>' : ''}
         ${admin() ? '<button class="btn pri" data-nuevo>+ Producto</button>' : ''}
-        <button class="btn" data-csv-stock>CSV</button></div></div>
+        <button class="btn" data-csv-stock>Excel</button></div></div>
       <div class="kpis"><div class="kpi"><span>Valor almacenado (al costo)</span><b>${usd(valorTotal)}</b></div><div class="kpi"><span>Productos con existencias</span><b>${stock.filter((s) => Number(s.cantidad_actual) > 0).length}</b></div></div>
       <div id="bForm"></div>
       <div class="caja"><h3>Existencias</h3>${tabla(['Producto', 'Cantidad', 'Costo unitario', 'Valor', 'Precio venta', ''], filas.map((p) => {
@@ -446,7 +446,7 @@
     const bf = window.buscarFechas;
     const campo = bf.por('embarques', 'fecha_embarque');
     const ver = lista.filter((x) => bf.dentro('embarques', x[campo]));
-    el.innerHTML = `<div class="mod-titulo"><h2>Exportaciones y despachos</h2><button class="btn" id="csvExp">Exportar CSV</button></div>
+    el.innerHTML = `<div class="mod-titulo"><h2>Exportaciones y despachos</h2><button class="btn" id="csvExp">Exportar Excel</button></div>
       ${admin() ? `<form class="caja campos" id="formExp">
         <div><label>Código del embarque</label><input name="codigo" required placeholder="EXP-2027-001"></div>
         <div><label>Cliente</label><select name="cliente_id">${opciones(clientesL.map((c) => [c.id, c.razon_social]), '', 'Sin asignar')}</select></div>
@@ -590,11 +590,11 @@
       return `${esc(nombre)}${cambios ? `<br><span class="suave">Cambió: ${esc(cambios)}</span>` : ''}`;
     };
     el.innerHTML = `<div class="mod-titulo"><h2>Reportes y auditoría</h2><div class="filtros"><input type="date" id="rDesde" value="${desde}"><input type="date" id="rHasta" value="${hasta}"></div></div>
-      <div class="caja"><div class="mod-titulo"><h3>Cierre del periodo por sucursal</h3><div class="filtros"><button class="btn" data-csv="resumen">Resumen CSV</button><button class="btn" data-csv="compras">Compras CSV</button><button class="btn" data-csv="gastos">Gastos CSV</button></div></div>
+      <div class="caja"><div class="mod-titulo"><h3>Cierre del periodo por sucursal</h3><div class="filtros"><button class="btn" data-csv="resumen">Resumen Excel</button><button class="btn" data-csv="compras">Compras Excel</button><button class="btn" data-csv="gastos">Gastos Excel</button></div></div>
         ${tabla(['Sucursal', 'Compras', 'Total pagado', 'Retenciones', 'Gastos', 'Anuladas'], porSucursal.map((r) => `<tr><td><b>${esc(r.sucursal)}</b></td><td>${r.compras}</td><td>${usd(r.total)}</td><td>${usd(r.retenciones)}</td><td>${usd(r.gastos)}</td><td>${r.anuladas}</td></tr>`), 'Sin sucursales.')}
         ${docs.length === 1000 || gastos.length === 1000 ? '<p class="suave">Se muestran los primeros 1.000 registros; acorta el periodo.</p>' : ''}</div>
-      <div class="caja"><div class="mod-titulo"><h3>Compras por producto en el periodo</h3><button class="btn" data-csv="productos">Productos CSV</button></div><div class="overflow-x-auto">${window.controlReporte.tablaProductos(compradas)}</div></div>
-      <div class="caja"><div class="mod-titulo"><h3>Bitácora de auditoría (últimos 200 del periodo)</h3><button class="btn" data-csv="auditoria">Auditoría CSV</button></div>
+      <div class="caja"><div class="mod-titulo"><h3>Compras por producto en el periodo</h3><button class="btn" data-csv="productos">Productos Excel</button></div><div class="overflow-x-auto">${window.controlReporte.tablaProductos(compradas)}</div></div>
+      <div class="caja"><div class="mod-titulo"><h3>Bitácora de auditoría (últimos 200 del periodo)</h3><button class="btn" data-csv="auditoria">Auditoría Excel</button></div>
         ${tabla(['Fecha', 'Usuario', 'Acción', 'Registro', 'Detalle', 'Sucursal'], registro.map((r) => `<tr><td>${fechaHora(r.fecha)}</td><td>${esc(quien(r.usuario_id))}</td><td>${ACCIONES[r.accion] || r.accion}</td><td>${esc(TABLAS[r.tabla] || r.tabla)}</td><td>${detalle(r)}</td><td>${esc(r.bodega_id ? nombreSucursal(r.bodega_id) : '—')}</td></tr>`), 'Sin movimientos en el periodo.')}</div>`;
     el.querySelector('#rDesde').addEventListener('change', (e) => { desde = e.target.value; abrir('tabReportes'); });
     el.querySelector('#rHasta').addEventListener('change', (e) => { hasta = e.target.value; abrir('tabReportes'); });

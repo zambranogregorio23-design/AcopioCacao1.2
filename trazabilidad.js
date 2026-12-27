@@ -294,7 +294,7 @@
           <td>${x.f ? `<b>${esc(x.f.codigo_finca)}</b><br><span class="suave">${esc(x.f.nombre)}</span>` : '—'}</td>
           <td>${x.f ? geoTexto(x.f) : '—'}</td><td>${x.f ? esc(certTexto(x.f)) : '—'}</td>
           <td>${x.falta.length ? `<span class="suave">${esc(x.falta.join(', '))}</span>` : chip('Nada', 'ok')}</td></tr>`).join('')}</tbody></table></div>
-        <div class="filtros" style="margin-top:8px"><button type="button" class="btn" id="oCsv">Descargar CSV</button><button type="button" class="btn" id="oGeo">Descargar GeoJSON de las fincas</button></div>`;
+        <div class="filtros" style="margin-top:8px"><button type="button" class="btn" id="oCsv">Descargar Excel</button><button type="button" class="btn" id="oGeo">Descargar GeoJSON de las fincas</button></div>`;
       detalle.querySelector('#oCsv').addEventListener('click', () => bajarCSV(`origen_${e.codigo}`, filas.map((x) => ({
         embarque: e.codigo, lote: x.l.codigo, producto: x.l.productos?.nombre, quintales: x.cantidad, codigo_finca: x.f?.codigo_finca,
         agricultor: x.f?.nombre, cedula: x.f?.cedula, hectareas: x.f?.hectareas, gps: x.f?.gps, certificacion: x.f ? certTexto(x.f) : '',

@@ -46,7 +46,7 @@
       <div class="card"><h3 class="text-base font-bold mb-2">Compras por producto</h3><div class="overflow-x-auto" data-productos></div></div>
       <div class="card"><h3 class="text-base font-bold mb-1">Compras por fecha y producto (quintales)</h3><p class="text-xs text-gray-500 mb-2" data-titulo-fecha></p><div style="height:280px"><canvas data-g="fecha"></canvas></div></div>
       <div class="card"><h3 class="text-base font-bold mb-1">Qué vendió cada agricultor (quintales)</h3><p class="text-xs text-gray-500 mb-2">Los 10 que más vendieron en el período; cada color es un producto.</p><div style="height:360px"><canvas data-g="agricultor"></canvas></div><div class="overflow-x-auto mt-3" data-agricultores></div></div>
-      <div class="card"><div class="flex justify-between items-center gap-2 mb-2"><h3 class="text-base font-bold">Detalle de compras</h3><button type="button" class="btn-outline px-3 py-1.5 text-xs" data-csv>Exportar CSV</button></div><div class="overflow-x-auto" data-detalle></div></div>`;
+      <div class="card"><div class="flex justify-between items-center gap-2 mb-2"><h3 class="text-base font-bold">Detalle de compras</h3><button type="button" class="btn-outline px-3 py-1.5 text-xs" data-csv>Exportar Excel</button></div><div class="overflow-x-auto" data-detalle></div></div>`;
 
     zona.querySelectorAll('[data-rango]').forEach((b) => b.addEventListener('click', () => {
       [zona.querySelector('[data-f="desde"]').value, zona.querySelector('[data-f="hasta"]').value] = rango(b.dataset.rango);
@@ -143,7 +143,7 @@
 
     zona.querySelector('[data-detalle]').innerHTML = tabla(['Fecha', 'Agricultor', 'Producto', 'Cantidad', 'Quintales', 'Precio', 'Total', 'Centro'], visibles.slice(0, 200).map((f) => fila([
       `${fechaCorta(diaEc(f.fecha))} ${hora(f.fecha)}<br><span class="text-gray-500">${esc(f.numero || '')}</span>`, esc(f.agricultor || '—'), esc(f.producto), cantidad(f), num(qq(f)), `${usd(f.precio)} / ${esc(f.unidad || 'lb')}`, usd(f.total), esc(f.sucursal)])))
-      + (visibles.length > 200 ? '<p class="text-xs text-gray-500 mt-1">Se muestran las 200 más recientes. El archivo CSV incluye todas.</p>' : '');
+      + (visibles.length > 200 ? '<p class="text-xs text-gray-500 mt-1">Se muestran las 200 más recientes. El archivo de Excel incluye todas.</p>' : '');
 
     renderizarGraficoConversion([{ items: visibles.map((f) => ({ producto: f.producto, peso_neto: f.kg })) }]);
   }

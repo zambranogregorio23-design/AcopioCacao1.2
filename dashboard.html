@@ -1869,7 +1869,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2 mt-2">
                     <p class="text-xs text-gray-600" id="fbResumen"></p>
                     <button type="button" class="btn-outline px-3 py-1.5 text-xs" id="fbLimpiar">Quitar búsqueda</button>
-                    <button type="button" class="btn-primary px-3 py-1.5 text-xs" id="fbCsv">Descargar CSV</button>
+                    <button type="button" class="btn-primary px-3 py-1.5 text-xs" id="fbCsv">Descargar Excel</button>
                 </div>
             </div>
             <div id="contenedorFacturas" class="space-y-3"><p class="text-gray-400 text-center">Cargando facturas...</p></div>
@@ -5483,7 +5483,9 @@ function imprimirTicketConMacGuardada(textoTicket) {
 
     // --- EXPORTACIONES ---
 function descargarCSV(nombreArchivo, contenido) {
-    const blob = new Blob(["\uFEFF" + contenido], { type: 'text/csv;charset=utf-8;' });
+    // se entrega como Excel (.xlsx) para que cada dato quede en su celda
+    const blob = window.crearExcel(contenido);
+    nombreArchivo = nombreArchivo.replace(/\.csv$/, '.xlsx');
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -6412,6 +6414,7 @@ function renderizarNominaSectorizada() {
     <script src="./trazabilidad.js"></script>
     <script src="./anticipos.js"></script>
     <script src="./contratos.js"></script>
+    <script src="./excel.js"></script>
     <script src="./fechas.js"></script>
     <script src="./buscador.js"></script>
     <script src="./facturas-csv.js"></script>
