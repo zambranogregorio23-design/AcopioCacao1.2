@@ -99,11 +99,42 @@
     await cargarSucursales();
     const usuarios = await pedir(db().rpc('listar_usuarios'));
     el.querySelector('[data-zona]').innerHTML = `
-      <div class="caja"><h3>Sucursales y centros de acopio</h3>${tabla(['Nombre', 'Tipo', 'Ubicación', 'Usuarios'], sucursales.map((s) => `<tr><td><b>${esc(s.nombre)}</b></td><td>${esc(s.tipo)}</td><td>${esc(s.ubicacion || '—')}</td><td>${usuarios.filter((u) => u.bodega_id === s.id).length}</td></tr>`), 'Aún no hay sucursales.')}</div>
+      <div id="editorSuc"></div>
+      <div class="caja"><h3>Sucursales y centros de acopio</h3>${tabla(['Nombre', 'Tipo', 'Ubicación', 'Usuarios', ''], sucursales.map((s) => `<tr><td><b>${esc(s.nombre)}</b></td><td>${esc(s.tipo)}</td><td>${esc(s.ubicacion || '—')}</td><td>${usuarios.filter((u) => u.bodega_id === s.id).length}</td>
+        <td style="white-space:nowrap"><button class="btn" data-editar-s="${s.id}">Editar</button> <button class="btn peligro" data-borrar-s="${s.id}">Eliminar</button></td></tr>`), 'Aún no hay sucursales.')}</div>
       <div class="caja"><h3>Usuarios y permisos</h3><p class="suave">El operador con sucursal asignada ve solo las compras, lotes, gastos y cierres de esa sucursal.</p>${tabla(['Correo', 'Rol', 'Sucursal', ''], usuarios.map((u) => u.rol === 'superadmin'
         ? `<tr><td>${esc(u.correo)}</td><td>Propietario</td><td>${esc(nombreSucursal(u.bodega_id))}</td><td></td></tr>`
         : `<tr data-u="${u.id}"><td>${esc(u.correo)}</td><td><select data-rol>${opciones([['admin', 'Administrador'], ['operador', 'Operador'], ['consulta', 'Solo consulta']], u.rol)}</select></td>
            <td><select data-suc>${opciones(sucursales.map((s) => [s.id, s.nombre]), u.bodega_id, 'Sin asignar')}</select></td><td><button class="btn" data-guardar-u>Guardar</button></td></tr>`), 'No hay usuarios.')}</div>`;
+    el.querySelectorAll('[data-editar-s]').forEach((b) => b.addEventListener('click', () => {
+      const s = sucursales.find((x) => x.id === b.dataset.editarS);
+      const z = el.querySelector('#editorSuc');
+      z.innerHTML = `<form class="caja campos" style="margin-bottom:12px">
+        <div><label>Nombre</label><input name="nombre" value="${esc(s.nombre)}" required></div>
+        <div><label>Ubicación</label><input name="ubicacion" value="${esc(s.ubicacion)}"></div>
+        <div><label>Tipo</label><select name="tipo">${opciones([['ACOPIO', 'Centro de acopio'], ['PLANTA', 'Planta'], ['INSUMOS', 'Bodega de insumos']], s.tipo)}</select></div>
+        <div><button class="btn pri" type="submit">Guardar cambios</button> <button class="btn" type="button" data-cerrar>Cancelar</button></div></form>`;
+      z.querySelector('[data-cerrar]').addEventListener('click', () => { z.innerHTML = ''; });
+      z.querySelector('form').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const d = Object.fromEntries(new FormData(ev.target));
+        accion(ev.submitter, async () => {
+          await pedir(db().rpc('editar_sucursal', { p_id: s.id, p_nombre: d.nombre, p_ubicacion: d.ubicacion || null, p_tipo: d.tipo }));
+          aviso('Sucursal actualizada.');
+          await abrir('tabSucursales');
+        });
+      });
+      z.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    el.querySelectorAll('[data-borrar-s]').forEach((b) => b.addEventListener('click', () => {
+      const s = sucursales.find((x) => x.id === b.dataset.borrarS);
+      if (!confirm(`¿Eliminar "${s.nombre}"? Si tiene historial se archivará para conservar los registros.`)) return;
+      accion(b, async () => {
+        const r = await pedir(db().rpc('eliminar_sucursal', { p_id: s.id }));
+        aviso(r === 'archivada' ? 'Sucursal archivada: su historial se conserva.' : 'Sucursal eliminada.');
+        await abrir('tabSucursales');
+      });
+    }));
     el.querySelectorAll('[data-guardar-u]').forEach((b) => b.addEventListener('click', () => accion(b, async () => {
       const fila = b.closest('tr');
       await pedir(db().rpc('actualizar_usuario', { p_usuario: fila.dataset.u, p_rol: fila.querySelector('[data-rol]').value, p_bodega: fila.querySelector('[data-suc]').value || null }));
@@ -190,6 +221,127 @@
       });
     });
     z.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---------- Bodega ----------
+  const UNIDADES = [['UND', 'Unidad'], ['SACO', 'Saco'], ['QQ', 'Quintal'], ['KG', 'Kilo'], ['LB', 'Libra'], ['LT', 'Litro']];
+  const MOVIMIENTOS = { COMPRA: 'Compra', VENTA: 'Venta / despacho', TRANSF_ENTRADA: 'Traslado (entra)', TRANSF_SALIDA: 'Traslado (sale)', CONSUMO_PROCESO: 'Consumo en proceso', INGRESO_PROCESO: 'Ingreso de proceso', AJUSTE_MERMA: 'Merma / anulación', ENTRADA_MANUAL: 'Entrada', SALIDA_MANUAL: 'Salida', AJUSTE_ENTRADA: 'Ajuste (+)', AJUSTE_SALIDA: 'Ajuste (−)', AJUSTE_PRECIO: 'Ajuste de precio' };
+  let bodegaVista = null;
+
+  async function bodega(el) {
+    await cargarSucursales();
+    if (!sucursales.length) { el.innerHTML = '<div class="caja"><p>Primero crea una sucursal en "Sucursales y usuarios".</p></div>'; return; }
+    if (filtro()) bodegaVista = filtro();
+    if (!sucursales.some((s) => s.id === bodegaVista)) {
+      const { data } = await db().auth.getUser();
+      const perfil = await pedir(db().from('perfiles').select('bodega_id').eq('id', data.user.id).single());
+      bodegaVista = sucursales.some((s) => s.id === perfil?.bodega_id) ? perfil.bodega_id : sucursales[0].id;
+    }
+    const [productos, stock, precios, categorias, movs] = await Promise.all([
+      pedir(db().from('productos').select('id, nombre, descripcion, unidad_base, categoria_id, empresa_id, activo').order('nombre')),
+      pedir(db().from('stock_bodega').select('producto_id, cantidad_actual, costo_promedio, valor_total').eq('bodega_id', bodegaVista)),
+      pedir(db().from('precios_producto').select('producto_id, precio_venta')),
+      pedir(db().from('categorias_producto').select('id, nombre').order('nombre')),
+      pedir(db().from('kardex_movimientos').select('fecha, producto_id, tipo_movimiento, documento_referencia, entrada_cantidad, salida_cantidad, costo_unitario_mov, saldo_cantidad, observacion').eq('bodega_id', bodegaVista).order('fecha', { ascending: false }).limit(100)),
+    ]);
+    const existencia = Object.fromEntries(stock.map((s) => [s.producto_id, s]));
+    const venta = Object.fromEntries(precios.map((p) => [p.producto_id, Number(p.precio_venta)]));
+    const porId = Object.fromEntries(productos.map((p) => [p.id, p]));
+    const filas = productos.filter((p) => (p.activo && (p.empresa_id || Number(existencia[p.id]?.cantidad_actual) > 0)) || Number(existencia[p.id]?.cantidad_actual) > 0);
+    const valorTotal = stock.reduce((a, s) => a + Number(s.valor_total || 0), 0);
+
+    el.innerHTML = `<div class="mod-titulo"><h2>Bodega</h2><div class="filtros">
+        <select id="bBodega">${opciones(sucursales.map((s) => [s.id, s.nombre]), bodegaVista)}</select>
+        <input id="bBuscar" placeholder="Buscar producto" style="width:180px">
+        ${puedeEditar() ? '<button class="btn" data-mov-libre>Entrada / salida</button>' : ''}
+        ${admin() ? '<button class="btn pri" data-nuevo>+ Producto</button>' : ''}
+        <button class="btn" data-csv-stock>CSV</button></div></div>
+      <div class="kpis"><div class="kpi"><span>Valor almacenado (al costo)</span><b>${usd(valorTotal)}</b></div><div class="kpi"><span>Productos con existencias</span><b>${stock.filter((s) => Number(s.cantidad_actual) > 0).length}</b></div></div>
+      <div id="bForm"></div>
+      <div class="caja"><h3>Existencias</h3>${tabla(['Producto', 'Cantidad', 'Costo unitario', 'Valor', 'Precio venta', ''], filas.map((p) => {
+        const s = existencia[p.id] || {};
+        return `<tr data-nombre="${esc((p.nombre + ' ' + (p.descripcion || '')).toLowerCase())}"><td><b>${esc(p.nombre)}</b><br><span class="suave">${esc(p.descripcion || '')}</span></td>
+          <td>${num(s.cantidad_actual, 4)} ${esc(p.unidad_base)}</td><td>${usd(s.costo_promedio)}</td><td>${usd(s.valor_total)}</td><td>${venta[p.id] == null ? '—' : usd(venta[p.id])}</td>
+          <td style="white-space:nowrap">${puedeEditar() ? `<button class="btn" data-a="ENTRADA" data-p="${p.id}">Entrada</button> <button class="btn" data-a="SALIDA" data-p="${p.id}">Salida</button>` : ''}
+          ${admin() ? ` <button class="btn" data-a="CONTEO" data-p="${p.id}">Ajustar stock</button> <button class="btn" data-a="PRECIO" data-p="${p.id}">Ajustar precio</button>${p.empresa_id ? ` <button class="btn" data-a="EDITAR" data-p="${p.id}">Editar</button>` : ''}` : ''}</td></tr>`;
+      }), 'Aún no hay productos en esta bodega. Usa "+ Producto" o registra una entrada.')}</div>
+      <div class="caja"><h3>Ingresos y salidas (últimos 100)</h3>${tabla(['Fecha', 'Producto', 'Movimiento', 'Entra', 'Sale', 'Saldo', 'Costo unit.', 'Detalle'], movs.map((k) => `<tr><td>${fechaHora(k.fecha)}</td><td>${esc(porId[k.producto_id]?.nombre || '—')}</td><td>${esc(MOVIMIENTOS[k.tipo_movimiento] || k.tipo_movimiento)}</td><td>${Number(k.entrada_cantidad) ? num(k.entrada_cantidad, 4) : ''}</td><td>${Number(k.salida_cantidad) ? num(k.salida_cantidad, 4) : ''}</td><td>${num(k.saldo_cantidad, 4)}</td><td>${usd(k.costo_unitario_mov)}</td><td>${esc(k.observacion || k.documento_referencia)}</td></tr>`), 'Sin movimientos.')}</div>`;
+
+    const zona = el.querySelector('#bForm');
+    const recargar = () => abrir('tabBodega');
+    el.querySelector('#bBodega').addEventListener('change', (e) => { bodegaVista = e.target.value; verSel.value = ''; recargar(); });
+    el.querySelector('#bBuscar').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      el.querySelectorAll('tr[data-nombre]').forEach((tr) => tr.classList.toggle('hidden', !tr.dataset.nombre.includes(q)));
+    });
+    el.querySelector('[data-csv-stock]').addEventListener('click', () => csv('existencias', filas.map((p) => ({ bodega: nombreSucursal(bodegaVista), producto: p.nombre, descripcion: p.descripcion, unidad: p.unidad_base, cantidad: Number(existencia[p.id]?.cantidad_actual || 0), costo_unitario: Number(existencia[p.id]?.costo_promedio || 0), valor: Number(existencia[p.id]?.valor_total || 0), precio_venta: venta[p.id] ?? '' }))));
+
+    // formulario en la parte superior para la acción elegida
+    function formulario(titulo, campos, enviar) {
+      zona.innerHTML = `<form class="caja" style="margin-bottom:12px"><h3>${esc(titulo)}</h3><div class="campos">${campos}
+        <div><button class="btn pri" type="submit">Guardar</button> <button class="btn" type="button" data-cerrar>Cancelar</button></div></div></form>`;
+      zona.querySelector('[data-cerrar]').addEventListener('click', () => { zona.innerHTML = ''; });
+      zona.querySelector('form').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const d = Object.fromEntries(new FormData(ev.target));
+        accion(ev.submitter, async () => { await enviar(d); aviso('Guardado.'); await recargar(); });
+      });
+      zona.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    const n = (v) => (v === '' || v == null ? null : Number(v));
+    const campo = (nombre, etiqueta, extra = '') => `<div><label>${etiqueta}</label><input name="${nombre}" ${extra}></div>`;
+    const cantidad = (nombre, etiqueta, extra = '') => campo(nombre, etiqueta, `type="number" step="0.0001" min="0" ${extra}`);
+    const categoriaBase = categorias.find((c) => c.nombre === 'Balanceados e Insumos')?.id || categorias[0]?.id;
+
+    function formProducto(p) {
+      formulario(p ? 'Editar producto' : 'Nuevo producto',
+        campo('nombre', 'Nombre', `required value="${esc(p?.nombre)}"`) + campo('descripcion', 'Descripción', `value="${esc(p?.descripcion)}"`) +
+        `<div><label>Unidad</label><select name="unidad" ${p ? 'disabled' : ''}>${opciones(UNIDADES, p?.unidad_base || 'UND')}</select></div>
+         <div><label>Categoría</label><select name="categoria">${opciones(categorias.map((c) => [c.id, c.nombre]), p?.categoria_id || categoriaBase)}</select></div>` +
+        (p ? `<div><label>Estado</label><select name="activo">${opciones([['1', 'Activo'], ['0', 'Inactivo']], p.activo ? '1' : '0')}</select></div>`
+          : cantidad('cantidad', 'Cantidad inicial') + campo('costo', 'Costo por unidad ($)', 'type="number" step="0.0001" min="0"') + campo('venta', 'Precio de venta ($, opcional)', 'type="number" step="0.01" min="0"')),
+        async (d) => {
+          if (!p && n(d.cantidad) > 0 && n(d.costo) == null) throw new Error('Indica el costo por unidad.');
+          const id = await pedir(db().rpc('guardar_producto', { p_id: p?.id || null, p_nombre: d.nombre, p_descripcion: d.descripcion || null, p_unidad: p?.unidad_base || d.unidad, p_categoria: d.categoria, p_activo: p ? d.activo === '1' : true }));
+          if (p) return;
+          if (n(d.cantidad) > 0) await pedir(db().rpc('movimiento_bodega', { p_bodega: bodegaVista, p_producto: id, p_tipo: 'ENTRADA', p_cantidad: n(d.cantidad), p_costo: n(d.costo), p_nota: 'Saldo inicial' }));
+          if (n(d.venta) != null) await pedir(db().rpc('ajustar_precio', { p_bodega: bodegaVista, p_producto: id, p_costo: null, p_venta: n(d.venta), p_motivo: 'Precio inicial' }));
+        });
+    }
+    function formAccion(tipo, p) {
+      const s = existencia[p.id] || {};
+      const hay = `${num(s.cantidad_actual, 4)} ${p.unidad_base}`;
+      const base = { p_bodega: bodegaVista, p_producto: p.id };
+      if (tipo === 'ENTRADA' || tipo === 'SALIDA') {
+        formulario(`${tipo === 'ENTRADA' ? 'Entrada' : 'Salida'} de ${p.nombre} (hay ${hay})`,
+          cantidad('cantidad', 'Cantidad', 'required') + (tipo === 'ENTRADA' ? campo('costo', 'Costo por unidad ($)', `type="number" step="0.0001" min="0" required value="${Number(s.costo_promedio || 0) || ''}"`) : '') +
+          campo('nota', tipo === 'ENTRADA' ? 'Detalle (proveedor, factura)' : 'Motivo / destino', tipo === 'SALIDA' ? 'required' : ''),
+          (d) => pedir(db().rpc('movimiento_bodega', { ...base, p_tipo: tipo, p_cantidad: n(d.cantidad), p_costo: n(d.costo), p_nota: d.nota || null })));
+      } else if (tipo === 'CONTEO') {
+        formulario(`Ajuste de inventario: ${p.nombre} (el sistema dice ${hay})`,
+          cantidad('contado', 'Cantidad contada', 'required') + campo('motivo', 'Motivo', 'required'),
+          (d) => pedir(db().rpc('ajustar_inventario', { ...base, p_contado: n(d.contado), p_motivo: d.motivo })));
+      } else {
+        formulario(`Ajuste de precio: ${p.nombre} (costo actual ${usd(s.costo_promedio)})`,
+          campo('costo', 'Nuevo costo por unidad ($)', 'type="number" step="0.0001" min="0"') + campo('venta', 'Nuevo precio de venta ($)', `type="number" step="0.01" min="0" placeholder="${venta[p.id] ?? ''}"`) + campo('motivo', 'Motivo', 'required'),
+          (d) => pedir(db().rpc('ajustar_precio', { ...base, p_costo: n(d.costo), p_venta: n(d.venta), p_motivo: d.motivo })));
+      }
+    }
+    el.querySelector('[data-nuevo]')?.addEventListener('click', () => formProducto(null));
+    el.querySelector('[data-mov-libre]')?.addEventListener('click', () => {
+      // permite mover cualquier producto, aunque todavía no tenga existencias aquí
+      zona.innerHTML = `<div class="caja campos" style="margin-bottom:12px"><div><label>Producto</label><select id="bProd">${opciones(productos.filter((p) => p.activo).map((p) => [p.id, p.nombre]), '', 'Elige…')}</select></div>
+        <div><button class="btn pri" type="button" data-t="ENTRADA">Entrada</button> <button class="btn" type="button" data-t="SALIDA">Salida</button></div></div>`;
+      zona.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
+        const p = porId[zona.querySelector('#bProd').value];
+        if (!p) return aviso('Elige un producto.', true);
+        formAccion(b.dataset.t, p);
+      }));
+    });
+    el.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => {
+      const p = porId[b.dataset.p];
+      if (b.dataset.a === 'EDITAR') formProducto(p); else formAccion(b.dataset.a, p);
+    }));
   }
 
   // ---------- Exportaciones ----------
@@ -310,7 +462,7 @@
   }
 
   // ---------- Reportes y auditoría ----------
-  const TABLAS = { documentos_comerciales: 'Compra', gastos: 'Gasto', cierres_caja: 'Cierre de caja', movimientos_tesoreria: 'Movimiento de dinero', lotes: 'Lote', analisis_calidad: 'Análisis de calidad', exportaciones: 'Embarque', exportacion_lotes: 'Lote en embarque', exportacion_costos: 'Costo de exportación', guias_transferencia: 'Traslado', agencias_bodegas: 'Sucursal', perfiles: 'Usuario', terceros_socios: 'Productor / cliente' };
+  const TABLAS = { productos: 'Producto', precios_producto: 'Precio de venta', documentos_comerciales: 'Compra', gastos: 'Gasto', cierres_caja: 'Cierre de caja', movimientos_tesoreria: 'Movimiento de dinero', lotes: 'Lote', analisis_calidad: 'Análisis de calidad', exportaciones: 'Embarque', exportacion_lotes: 'Lote en embarque', exportacion_costos: 'Costo de exportación', guias_transferencia: 'Traslado', agencias_bodegas: 'Sucursal', perfiles: 'Usuario', terceros_socios: 'Productor / cliente' };
   const ACCIONES = { INSERT: 'Creó', UPDATE: 'Editó', DELETE: 'Borró' };
   let desde = null;
   let hasta = null;
@@ -357,7 +509,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabExportaciones: exportaciones, tabReportes: reportes };
+  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
