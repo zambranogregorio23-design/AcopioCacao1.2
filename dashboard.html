@@ -1439,6 +1439,81 @@
   </div>
 </section>  
         <script>
+  // los activos se enlazan una sola vez
+  document.addEventListener('DOMContentLoaded', () => {
+  // ================= LÓGICA DE ACTIVOS FIJOS =================
+  const formActivo = document.getElementById('formActivo');
+  const tablaActivosBody = document.getElementById('tablaActivosBody');
+  const STORAGE_KEY_ACTIVOS = 'acopio_activos_fijos'; // solo para subir lo que quedó en este equipo
+  const escA = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const filaActivos = (texto) => `<tr><td colspan="7" class="py-4 text-center text-gray-400">${texto}</td></tr>`;
+  let subidaActivos = null;
+
+  async function subirActivosLocales() {
+    let locales = [];
+    try { locales = JSON.parse(localStorage.getItem(STORAGE_KEY_ACTIVOS)) || []; } catch { return; }
+    if (!locales.length) return;
+    const { error } = await supabaseClient.from('activos_fijos').insert(locales.map((a) => ({
+      categoria: a.categoria || 'Otros', nombre: a.nombre || 'Sin nombre', codigo: a.codigo || null, valor: Number(a.valor) || 0,
+      fecha: a.fecha || null, responsable: a.responsable || null, estado: a.estado || 'Activo'
+    })));
+    if (!error) localStorage.removeItem(STORAGE_KEY_ACTIVOS);
+  }
+
+  async function renderizarActivos() {
+    if (!tablaActivosBody) return;
+    subidaActivos = subidaActivos || subirActivosLocales().finally(() => { subidaActivos = null; });
+    await subidaActivos;
+    const { data, error } = await supabaseClient.from('activos_fijos').select('*').order('creado_en');
+    if (error) { tablaActivosBody.innerHTML = filaActivos('No se pudieron cargar los activos. Revisa tu conexión.'); return; }
+    if (!data.length) { tablaActivosBody.innerHTML = filaActivos('Sin activos registrados aún.'); return; }
+    tablaActivosBody.innerHTML = data.map((item) => `
+      <tr class="hover:bg-gray-50">
+        <td class="py-2 pr-2 font-medium">${escA(item.categoria)}</td>
+        <td class="py-2 px-2">${escA(item.nombre)}</td>
+        <td class="py-2 px-2 text-gray-600">${escA(item.codigo || '-')}</td>
+        <td class="py-2 px-2">${escA(item.responsable || '-')}</td>
+        <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full text-[11px] bg-gray-100 text-gray-700">${escA(item.estado)}</span></td>
+        <td class="py-2 px-2 text-right font-semibold">$${Number(item.valor).toFixed(2)}</td>
+        <td class="py-2 pl-2 text-right"><button type="button" data-eliminar-activo="${escA(item.id)}" class="text-red-600 hover:text-red-800 text-xs font-medium">Eliminar</button></td>
+      </tr>
+    `).join('');
+  }
+
+  if (formActivo) {
+    formActivo.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const boton = formActivo.querySelector('[type=submit]');
+      boton.disabled = true;
+      const { error } = await supabaseClient.from('activos_fijos').insert([{
+        categoria: document.getElementById('activoCategoria').value,
+        nombre: document.getElementById('activoNombre').value.trim(),
+        codigo: document.getElementById('activoCodigo').value.trim() || null,
+        valor: parseFloat(document.getElementById('activoValor').value) || 0,
+        fecha: document.getElementById('activoFecha').value || null,
+        responsable: document.getElementById('activoResponsable').value.trim() || null,
+        estado: document.getElementById('activoEstado').value
+      }]);
+      boton.disabled = false;
+      if (error) return alert('No se guardó el activo (necesita Internet): ' + error.message);
+      formActivo.reset();
+      await renderizarActivos();
+    });
+  }
+
+  if (tablaActivosBody) {
+    tablaActivosBody.addEventListener('click', async (e) => {
+      const btnEliminar = e.target.closest('[data-eliminar-activo]');
+      if (!btnEliminar || !confirm('¿Eliminar este activo?')) return;
+      const { data, error } = await supabaseClient.from('activos_fijos').delete().eq('id', btnEliminar.dataset.eliminarActivo).select('id');
+      if (error || !data?.length) return alert('No se pudo eliminar. Solo un administrador puede hacerlo.');
+      await renderizarActivos();
+    });
+  }
+
+  document.getElementById('tabActivos')?.addEventListener('click', renderizarActivos);
+  });
+
   document.addEventListener('DOMContentLoaded', () => {
     const nav = document.querySelector('nav');
     if (!nav) return;
@@ -1484,97 +1559,6 @@
       }
     }
 
-  // ================= LÓGICA DE ACTIVOS FIJOS =================
-  const formActivo = document.getElementById('formActivo');
-  const tablaActivosBody = document.getElementById('tablaActivosBody');
-  const STORAGE_KEY_ACTIVOS = 'acopio_activos_fijos';
-
-  function cargarActivos() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY_ACTIVOS)) || [];
-    } catch {
-      return [];
-    }
-  }
-
-  function guardarActivos(lista) {
-    localStorage.setItem(STORAGE_KEY_ACTIVOS, JSON.stringify(lista));
-  }
-
-  function renderizarActivos() {
-    if (!tablaActivosBody) return;
-    const activos = cargarActivos();
-
-    if (activos.length === 0) {
-      tablaActivosBody.innerHTML = `
-        <tr>
-          <td colspan="7" class="py-4 text-center text-gray-400">Sin activos registrados aún.</td>
-        </tr>
-      `;
-      return;
-    }
-
-    tablaActivosBody.innerHTML = activos.map((item, idx) => `
-      <tr class="hover:bg-gray-50">
-        <td class="py-2 pr-2 font-medium">${item.categoria}</td>
-        <td class="py-2 px-2">${item.nombre}</td>
-        <td class="py-2 px-2 text-gray-600">${item.codigo || '-'}</td>
-        <td class="py-2 px-2">${item.responsable || '-'}</td>
-        <td class="py-2 px-2">
-          <span class="px-2 py-0.5 rounded-full text-[11px] bg-gray-100 text-gray-700">
-            ${item.estado}
-          </span>
-        </td>
-        <td class="py-2 px-2 text-right font-semibold">$${Number(item.valor).toFixed(2)}</td>
-        <td class="py-2 pl-2 text-right">
-          <button
-            type="button"
-            data-eliminar-activo="${idx}"
-            class="text-red-600 hover:text-red-800 text-xs font-medium"
-          >
-            Eliminar
-          </button>
-        </td>
-      </tr>
-    `).join('');
-  }
-
-  if (formActivo) {
-    formActivo.addEventListener('submit', (e) => {
-      e.preventDefault();
-
-      const nuevoActivo = {
-        categoria: document.getElementById('activoCategoria').value,
-        nombre: document.getElementById('activoNombre').value.trim(),
-        codigo: document.getElementById('activoCodigo').value.trim(),
-        valor: parseFloat(document.getElementById('activoValor').value) || 0,
-        fecha: document.getElementById('activoFecha').value,
-        responsable: document.getElementById('activoResponsable').value.trim(),
-        estado: document.getElementById('activoEstado').value
-      };
-
-      const activos = cargarActivos();
-      activos.push(nuevoActivo);
-      guardarActivos(activos);
-      formActivo.reset();
-      renderizarActivos();
-    });
-  }
-
-  if (tablaActivosBody) {
-    tablaActivosBody.addEventListener('click', (e) => {
-      const btnEliminar = e.target.closest('[data-eliminar-activo]');
-      if (!btnEliminar) return;
-
-      const idx = Number(btnEliminar.dataset.eliminarActivo);
-      const activos = cargarActivos();
-      activos.splice(idx, 1);
-      guardarActivos(activos);
-      renderizarActivos();
-    });
-  }
-
-  renderizarActivos();
 
         
     });
@@ -2618,10 +2602,16 @@ function _aplicarConfig(cfg) {
   rucCentro            = (cfg.ruc || '').trim();
   telefonoCentro       = (cfg.telefono || '').trim();
   cargarLogoCentroActual();
+  zonasEnBase = !!cfg.zonas_rendimiento;
+  if (zonasEnBase) {
+    localStorage.setItem('acopiocacao_zonas_rendimiento_v1', JSON.stringify(cfg.zonas_rendimiento));
+    if (typeof poblarSelectorZonas === 'function') poblarSelectorZonas();
+  }
 }
 // El logo se guarda en la base por sucursal; este equipo solo conserva una copia para usar sin internet
 const LS_LOGO_KEY = 'cache_logo_sucursal';
 let sucursalLogoId = null;
+let zonasEnBase = false;
 
 function cargarLogoCentroActual() {
   ['ticketLogo', 'cfgLogoPreview'].forEach(id => {
@@ -2670,6 +2660,10 @@ async function migrarDatosLocales() {
   if (viejo && sucursalLogoId) {
     if (logoCentroDataUrl) localStorage.removeItem(claveLogo);
     else if (!(await guardarLogoSucursal(await reducirImagen(viejo)))) localStorage.removeItem(claveLogo);
+  }
+  // zonas de rendimiento que solo estaban en este equipo
+  if (!zonasEnBase && localStorage.getItem('acopiocacao_zonas_rendimiento_v1') && typeof obtenerEstadoZonas === 'function') {
+    await subirZonas(obtenerEstadoZonas());
   }
   const claveExtra = `acopiocacao_extra_${centroIdActual}`;
   const extra = JSON.parse(localStorage.getItem(claveExtra) || 'null');
@@ -5110,14 +5104,15 @@ try {
                 return;
             }
 
-            const leidasLocales = JSON.parse(localStorage.getItem('notifLeidas') || '{}');
+            const leidas = await cargarLeidas(notifs);
+            idsAvisos = notifs.map(n => String(n.id));
             let html = '';
             notifs.forEach(n => {
                 const msg = n.mensaje || n.texto || n.descripcion || '';
                 const fechaTxt = n.fecha ? new Date(n.fecha).toLocaleString('es-ES') : '';
                 const esTransf = n.tipo === 'transferencia' || (msg || '').toLowerCase().includes('transferencia');
                 const punto = esTransf ? '' : '';
-                const leida = n.leida || leidasLocales[n.id] || leidasLocales.all || false;
+                const leida = n.leida || leidas.has(String(n.id));
                 const estadoTxt = n.estado ? ` · ${n.estado}` : (leida ? ' · Leída' : ' · Pendiente');
 
                 html += `
@@ -5132,16 +5127,34 @@ try {
             cont.innerHTML = html;
         }
 
+        let idsAvisos = [];
+
+        async function guardarLeidas(ids) {
+            if (!ids.length) return true;
+            const { error } = await supabaseClient.from('notificaciones_leidas')
+                .upsert(ids.map(id => ({ notif_id: String(id) })), { onConflict: 'centro_id,notif_id', ignoreDuplicates: true });
+            return !error;
+        }
+
+        async function cargarLeidas(notifs) {
+            // subir una vez lo que estaba marcado solo en este equipo
+            const local = JSON.parse(localStorage.getItem('notifLeidas') || 'null');
+            if (local) {
+                const ids = local.all ? notifs.map(n => n.id) : Object.keys(local);
+                if (await guardarLeidas(ids)) localStorage.removeItem('notifLeidas');
+            }
+            const { data } = await supabaseClient.from('notificaciones_leidas').select('notif_id').order('leida_en', { ascending: false }).limit(1000);
+            return new Set((data || []).map(x => x.notif_id));
+        }
+
         window.marcarNotificacionLeida = async (id) => {
-            const leidasLocales = JSON.parse(localStorage.getItem('notifLeidas') || '{}');
-            leidasLocales[id] = true;
-            localStorage.setItem('notifLeidas', JSON.stringify(leidasLocales));
+            if (!(await guardarLeidas([id]))) alert('No se pudo marcar. Revisa tu conexión.');
             try { await supabaseClient.from('notificaciones').update({ leida: true }).eq('id', id).eq('centro_id', centroIdActual); } catch (e) {}
             await cargarListaNotificaciones();
         };
 
         document.getElementById('btnMarcarLeidas').addEventListener('click', async () => {
-            localStorage.setItem('notifLeidas', JSON.stringify({ all: true }));
+            if (!(await guardarLeidas(idsAvisos))) alert('No se pudo marcar. Revisa tu conexión.');
             try { await supabaseClient.from('notificaciones').update({ leida: true }).eq('leida', false).eq('centro_id', centroIdActual); } catch (e) {}
             await cargarListaNotificaciones();
         });
@@ -6254,6 +6267,14 @@ function obtenerEstadoZonas() {
 
 function guardarEstadoZonas(estado) {
   localStorage.setItem(CLAVE_ZONAS_RENDIMIENTO, JSON.stringify(estado));
+  subirZonas(estado);
+}
+
+async function subirZonas(estado) {
+  const { data, error } = await supabaseClient.from('configuracion_centro')
+    .update({ zonas_rendimiento: estado }).eq('centro_id', centroIdActual).select('centro_id');
+  if (error || !data?.length) alert('Las zonas quedaron solo en este equipo. Revisa tu conexión y vuelve a guardar.');
+  else zonasEnBase = true;
 }
 
 function formatearPreviewFactor(relVal) {
