@@ -42,6 +42,38 @@
   const tabla = (cab, filas, vacio) => (filas.length ? `<div class="tabla"><table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table></div>` : `<p class="suave">${esc(vacio)}</p>`);
   const leerAgricultores = () => pedir(supabaseClient.from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre'));
 
+  // ---------- evidencia: una foto o un PDF por apoyo, en almacenamiento privado ----------
+  const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+  // las fotos del teléfono se reducen antes de subirlas
+  async function reducir(archivo) {
+    if (!archivo.type.startsWith('image/')) return archivo;
+    const url = URL.createObjectURL(archivo);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const lienzo = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+      const ctx = lienzo.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      return await new Promise((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.82));
+    } catch {
+      throw new Error('No se pudo leer la imagen. Use una foto JPG o PNG, o un PDF.');
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function subir(archivo, apoyoId) {
+    const listo = await reducir(archivo);
+    if (!EXT[listo.type]) throw new Error('La evidencia debe ser una foto (JPG, PNG) o un PDF.');
+    if (listo.size > 5 * 1024 * 1024) throw new Error('El archivo pasa de 5 MB.');
+    const ruta = `${centroIdActual}/${apoyoId}/${crypto.randomUUID()}.${EXT[listo.type]}`;
+    const { error } = await supabaseClient.storage.from('evidencias').upload(ruta, listo, { contentType: listo.type });
+    if (error) throw new Error('No se pudo subir la evidencia: ' + error.message);
+    return ruta;
+  }
+  const quitarArchivo = (ruta) => ruta && supabaseClient.storage.from('evidencias').remove([ruta]);
+
   window.moduloApoyos = async function moduloApoyos(el) {
     const [agricultores, apoyos] = await Promise.all([
       leerAgricultores(),
@@ -70,9 +102,9 @@
       ${edita ? `<form class="caja campos" data-nuevo><h3 style="grid-column:1/-1">Registrar apoyo</h3><div><label>Agricultor</label><select name="tercero_id" required></select></div>
         <div><label>Tipo</label><select name="tipo">${Object.entries(APOYOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
         <div><label>Detalle</label><input name="descripcion" required></div><div><label>Valor (USD, opcional)</label><input name="valor" type="number" min="0" step="0.01"></div>
-        <div><label>Fecha</label><input name="fecha" type="date" value="${fechaLocalEcuador()}" required></div><div><button class="btn pri" type="submit">Registrar</button></div></form>
+        <div><label>Fecha</label><input name="fecha" type="date" value="${fechaLocalEcuador()}" required></div><div><label>Evidencia (foto o PDF, opcional)</label><input name="evidencia" type="file" accept="image/*,application/pdf"></div><div><button class="btn pri" type="submit">Registrar</button></div></form>
         <p class="suave">Este registro no mueve dinero de la caja. Si paga algo, anótelo también como gasto.</p>` : ''}
-      <div class="caja"><h3>Apoyos entregados</h3><div data-apoyos></div></div>`;
+      <div class="caja"><h3>Apoyos entregados</h3><div data-visor></div><div data-apoyos></div><input type="file" data-archivo accept="image/*,application/pdf" style="display:none"></div>`;
 
     const form = el.querySelector('[data-filtros]');
     const recargar = () => moduloApoyos(el);
@@ -113,7 +145,7 @@
           <td>${edita ? `<button type="button" class="btn" data-editar="${esc(a.id)}">Editar</button>` : ''}</td></tr>`;
       }), centro || filtros.geo !== 'cerca' ? 'Ningún productor coincide con los filtros.' : 'Escriba un punto o use su ubicación.');
 
-      el.querySelector('[data-apoyos]').innerHTML = tabla(['Fecha', 'Agricultor', 'Tipo', 'Detalle', 'Valor', ''], verApoyos.map((x) => `<tr><td>${fecha(x.fecha)}</td><td>${esc(de(x.tercero_id)?.nombre || '—')}</td><td>${APOYOS[x.tipo]}</td><td>${esc(x.descripcion)}</td><td>${x.valor == null ? '—' : usd(x.valor)}</td><td>${esAdmin() ? `<button type="button" class="btn peligro" data-borrar="${esc(x.id)}">Borrar</button>` : ''}</td></tr>`), 'No hay apoyos de estos productores.');
+      el.querySelector('[data-apoyos]').innerHTML = tabla(['Fecha', 'Agricultor', 'Tipo', 'Detalle', 'Valor', 'Evidencia', ''], verApoyos.map((x) => `<tr><td>${fecha(x.fecha)}</td><td>${esc(de(x.tercero_id)?.nombre || '—')}</td><td>${APOYOS[x.tipo]}</td><td>${esc(x.descripcion)}</td><td>${x.valor == null ? '—' : usd(x.valor)}</td><td style="white-space:nowrap">${x.evidencia ? `<button type="button" class="btn" data-ver="${esc(x.id)}">Ver</button>` : '<span class="suave">Sin evidencia</span>'} ${edita && (!x.evidencia || esAdmin()) ? `<button type="button" class="btn" data-adjuntar="${esc(x.id)}">${x.evidencia ? 'Cambiar' : 'Agregar'}</button>` : ''}</td><td>${esAdmin() ? `<button type="button" class="btn peligro" data-borrar="${esc(x.id)}">Borrar</button>` : ''}</td></tr>`), 'No hay apoyos de estos productores.');
 
       const sel = el.querySelector('[data-nuevo] select[name="tercero_id"]');
       if (sel) {
@@ -163,10 +195,43 @@
         () => aviso('No se pudo obtener la ubicación. Revise el permiso del navegador.', true), { enableHighAccuracy: true, timeout: 15000 });
     });
     el.querySelector('[data-padron]').addEventListener('click', (e) => { const b = e.target.closest('[data-editar]'); if (b) editar(de(b.dataset.editar)); });
+    let destino = null; // apoyo al que se le va a poner evidencia
+    async function mostrar(x) {
+      const zona = el.querySelector('[data-visor]');
+      const { data, error } = await supabaseClient.storage.from('evidencias').createSignedUrl(x.evidencia, 600);
+      if (error) return aviso('No se pudo abrir la evidencia: ' + error.message, true);
+      const url = esc(data.signedUrl);
+      zona.innerHTML = `<div class="caja" style="margin-bottom:12px"><p><b>${esc(de(x.tercero_id)?.nombre || '')}</b> · ${fecha(x.fecha)} · ${esc(x.descripcion)}</p>
+        ${x.evidencia.endsWith('.pdf') ? '' : `<img src="${url}" alt="Evidencia del apoyo" style="max-width:100%;max-height:420px;border-radius:8px">`}
+        <div class="filtros"><a class="btn" href="${url}" target="_blank" rel="noopener">Abrir archivo</a><button type="button" class="btn" data-ocultar>Cerrar</button></div></div>`;
+      zona.querySelector('[data-ocultar]').addEventListener('click', () => { zona.innerHTML = ''; });
+      zona.scrollIntoView({ block: 'center' });
+    }
     el.querySelector('[data-apoyos]').addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-borrar]');
-      if (!b || !confirm('¿Borrar este registro?')) return;
-      try { await pedir(supabaseClient.from('apoyos_productor').delete().eq('id', b.dataset.borrar)); await recargar(); } catch (err) { aviso(err.message, true); }
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.ver) return mostrar(apoyos.find((x) => x.id === b.dataset.ver));
+      if (b.dataset.adjuntar) { destino = apoyos.find((x) => x.id === b.dataset.adjuntar); return el.querySelector('[data-archivo]').click(); }
+      if (!b.dataset.borrar || !confirm('¿Borrar este registro y su evidencia?')) return;
+      try {
+        const x = apoyos.find((y) => y.id === b.dataset.borrar);
+        await pedir(supabaseClient.from('apoyos_productor').delete().eq('id', x.id));
+        await quitarArchivo(x.evidencia);
+        await recargar();
+      } catch (err) { aviso(err.message, true); }
+    });
+    el.querySelector('[data-archivo]').addEventListener('change', async (e) => {
+      const archivo = e.target.files[0];
+      e.target.value = '';
+      if (!archivo || !destino) return;
+      aviso('Subiendo evidencia…');
+      try {
+        const ruta = await subir(archivo, destino.id);
+        await pedir(supabaseClient.from('apoyos_productor').update({ evidencia: ruta }).eq('id', destino.id));
+        await quitarArchivo(destino.evidencia);
+        await recargar();
+        aviso('Evidencia guardada.');
+      } catch (err) { aviso(err.message, true); }
     });
     el.querySelector('[data-nuevo]')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -174,11 +239,15 @@
       const d = Object.fromEntries(new FormData(f));
       const boton = f.querySelector('[type="submit"]');
       boton.disabled = true;
+      let ruta = null;
       try {
-        await pedir(supabaseClient.from('apoyos_productor').insert([{ ...d, valor: d.valor === '' ? null : Number(d.valor) }]));
+        const id = crypto.randomUUID();
+        // primero el archivo: si no sube, no se registra el apoyo a medias
+        if (d.evidencia?.size) ruta = await subir(d.evidencia, id);
+        await pedir(supabaseClient.from('apoyos_productor').insert([{ ...d, id, evidencia: ruta, valor: d.valor === '' ? null : Number(d.valor) }]));
         await recargar();
         aviso('Apoyo registrado.');
-      } catch (err) { boton.disabled = false; aviso(err.message, true); }
+      } catch (err) { boton.disabled = false; await quitarArchivo(ruta); aviso(err.message, true); }
     });
     el.querySelector('[data-exp-padron]').addEventListener('click', () => {
       if (!ver.length) return aviso('No hay productores para exportar.', true);
@@ -186,7 +255,7 @@
     });
     el.querySelector('[data-exp-apoyos]').addEventListener('click', () => {
       if (!verApoyos.length) return aviso('No hay apoyos para exportar.', true);
-      archivo('apoyos', CABECERA + ',fecha_apoyo,tipo_apoyo,detalle,valor', verApoyos.map((x) => [...columnas(de(x.tercero_id)), x.fecha, APOYOS[x.tipo], x.descripcion, x.valor]));
+      archivo('apoyos', CABECERA + ',fecha_apoyo,tipo_apoyo,detalle,valor,tiene_evidencia', verApoyos.map((x) => [...columnas(de(x.tercero_id)), x.fecha, APOYOS[x.tipo], x.descripcion, x.valor, x.evidencia ? 'si' : 'no']));
     });
     pintar();
   };
