@@ -98,6 +98,7 @@
         <div class="kpi"><span>Exportado este mes</span><b>${usd(p.exportado_mes)}</b><small>${(p.exportaciones || []).length} embarque(s) en curso</small></div>
       </div>
       <div class="caja"><div class="mod-titulo"><h3>Compras por producto</h3><div class="filtros"><label>Desde <input type="date" data-pdesde value="${panelDesde || inicioMesEcuador()}"></label><label>Hasta <input type="date" data-phasta value="${panelHasta || fechaLocalEcuador()}"></label></div></div><div data-pproducto><p class="suave">Cargando…</p></div></div>
+      <div class="caja"><div class="mod-titulo"><h3>Rendimiento por centro${filtro() ? '' : ' y consolidado'}</h3><button type="button" class="btn" data-exp-centros>Exportar Excel</button></div><p class="suave">Mismas fechas de arriba. Los quintales secos de cacao usan el rendimiento de la zona activa.</p><div class="overflow-x-auto" data-pcentros></div></div>
       <div class="caja"><h3>Sucursales</h3>${tabla(['Sucursal', 'Compras hoy', 'qq mes', 'Total mes', 'Stock qq', 'Caja', 'Gastos mes'], s.map((x) => `<tr>
         <td><b>${esc(x.nombre)}</b><br><span class="suave">${esc(x.tipo === 'PLANTA' ? 'Planta' : x.ubicacion || 'Acopio')}</span></td>
         <td>${x.compras_hoy}</td><td>${num(x.qq_mes)}</td><td>${usd(x.total_mes)}</td><td>${num(x.stock)}</td><td>${usd(x.caja)}</td><td>${usd(x.gastos_mes)}</td></tr>`), 'Aún no hay sucursales. Créalas en "Sucursales y usuarios".')}</div>
@@ -106,6 +107,31 @@
         <div class="caja"><h3>Stock por estado</h3>${(p.estados || []).length ? p.estados.map((e) => `<div class="fila"><span>${esc(e.producto)} ${chip(ESTADOS_LOTE, e.estado)}</span><b>${num(e.cantidad)} qq</b></div>`).join('') : '<p class="suave">Sin lotes disponibles.</p>'}</div>
         <div class="caja"><h3>Embarques en curso</h3>${(p.exportaciones || []).length ? p.exportaciones.map((e) => `<div class="fila"><span><b>${esc(e.codigo)}</b> ${esc(e.destino || '')} <span class="suave">ETA ${fecha(e.eta)}</span></span>${chip(ESTADOS_EXP, e.estado)}</div>`).join('') : '<p class="suave">No hay embarques en curso.</p>'}</div>
       </div>`;
+    let filasCentros = [];
+    async function porCentro(lista, desdeP, hastaP) {
+      const gastos = await pedir(db().from('gastos').select('bodega_id, monto').gte('fecha', rangoDiaEcuadorUTC(desdeP).inicio).lte('fecha', rangoDiaEcuadorUTC(hastaP).fin));
+      const { valores } = obtenerSnapshotRendimientoActual();
+      const centros = sucursales.filter((x) => !filtro() || x.id === filtro());
+      const total = lista.reduce((a, f) => a + Number(f.total || 0), 0);
+      const medir = (nombre, compras, gasto) => {
+        const qq = compras.reduce((a, f) => a + Number(f.kg || 0) / 45.359237, 0);
+        const valor = compras.reduce((a, f) => a + Number(f.total || 0), 0);
+        const secos = compras.reduce((a, f) => {
+          const k = claveProductoConversion(f.producto);
+          return ['seco', 'semiseco', 'escurrido', 'baba', 'monilla'].includes(k) ? a + Number(f.kg || 0) / 45.359237 / Math.max(Number(valores[k]) || 1, 1) : a;
+        }, 0);
+        return { centro: nombre, compras: new Set(compras.map((f) => f.id)).size, agricultores: new Set(compras.map((f) => f.agricultor_id)).size, quintales: qq.toFixed(2), quintales_secos_cacao: secos.toFixed(2),
+          valor_compras: valor.toFixed(2), promedio_por_qq: qq ? (valor / qq).toFixed(2) : '0.00', gastos: gasto.toFixed(2), parte_del_total_pct: total ? ((valor / total) * 100).toFixed(1) : '0.0' };
+      };
+      const suma = (l) => l.reduce((a, g) => a + Number(g.monto || 0), 0);
+      filasCentros = centros.map((c) => medir(c.nombre, lista.filter((f) => f.sucursal === c.nombre), suma(gastos.filter((g) => g.bodega_id === c.id))));
+      if (!filtro()) filasCentros.push(medir('CONSOLIDADO', lista, suma(gastos)));
+      el.querySelector('[data-pcentros]').innerHTML = tabla(['Centro', 'Compras', 'Agricultores', 'Quintales', 'qq secos cacao', 'Valor compras', 'Promedio por qq', 'Gastos', '% del total'], filasCentros.map((r) => {
+        const n = r.centro === 'CONSOLIDADO' ? 'b' : 'span';
+        return `<tr>${[esc(r.centro), r.compras, r.agricultores, num(r.quintales), num(r.quintales_secos_cacao), usd(r.valor_compras), usd(r.promedio_por_qq), usd(r.gastos), `${num(r.parte_del_total_pct, 1)}%`].map((v) => `<td><${n}>${v}</${n}></td>`).join('')}</tr>`;
+      }), 'Sin centros.');
+    }
+    el.querySelector('[data-exp-centros]').addEventListener('click', () => csv('rendimiento_por_centro', filasCentros));
     const porProducto = async () => {
       const zona = el.querySelector('[data-pproducto]');
       const desdeP = el.querySelector('[data-pdesde]').value;
@@ -114,6 +140,7 @@
       try {
         const lista = await window.controlReporte.consultar(desdeP, hastaP, filtro());
         zona.innerHTML = window.controlReporte.barras(lista, desdeP, hastaP) + `<div class="overflow-x-auto">${window.controlReporte.tablaProductos(lista)}</div>`;
+        await porCentro(lista, desdeP, hastaP);
       } catch (e) { zona.innerHTML = `<p class="suave">No se pudo cargar: ${esc(e.message)}</p>`; }
     };
     el.querySelector('[data-pdesde]').addEventListener('change', (e) => { panelDesde = e.target.value; porProducto(); });
@@ -679,7 +706,10 @@
     const ir = e.target.closest('[data-ir]');
     if (ir) document.getElementById(ir.dataset.ir).click();
   });
-  verSel.addEventListener('change', () => { marcarSucursal(); if (actual) abrir(actual); else document.getElementById('tabPanel').click(); });
+  verSel.addEventListener('change', () => {
+    marcarSucursal();
+    if (actual) abrir(actual); else nav.querySelector('[aria-current="page"]')?.click(); // recarga la pantalla en la que se está
+  });
 
   document.getElementById('btnMenu').addEventListener('click', () => document.body.classList.toggle('menu-abierto'));
   document.getElementById('velo').addEventListener('click', () => document.body.classList.remove('menu-abierto'));

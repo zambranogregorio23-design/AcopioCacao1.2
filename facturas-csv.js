@@ -27,8 +27,7 @@
 
     const facturas = (await todas(() => {
       let q = supabaseClient.from('facturas')
-        .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, bono_acumulado, descuento_anticipos, agricultor_id, agricultores(nombre)')
-        .eq('centro_id', centroIdActual);
+        .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, bono_acumulado, descuento_anticipos, agricultor_id, agricultores(nombre)').match(delCentro());
       if (desde) q = q.gte('fecha', rangoDiaEcuadorUTC(desde).inicio);
       if (hasta) q = q.lte('fecha', rangoDiaEcuadorUTC(hasta).fin);
       return q.order('fecha').order('id');

@@ -2529,6 +2529,12 @@ let logoCentroDataUrl = '';
             return fechaLocalEcuador(date).substring(0, 7) + '-01';
         }
 
+        // lo que se consulta: la empresa completa o el centro elegido arriba
+        function delCentro() {
+            const elegido = document.getElementById('verSucursal')?.value;
+            return elegido ? { centro_id: centroIdActual, bodega_id: elegido } : { centro_id: centroIdActual };
+        }
+
         function rangoDiaEcuadorUTC(dateStr) {
             return {
                 inicio: new Date(`${dateStr}T00:00:00-05:00`).toISOString(),
@@ -2974,14 +2980,14 @@ return true;
             document.getElementById('ctrlNuevosMes').textContent = nuevosMes || 0;
 
             const rangoHoy = rangoDiaEcuadorUTC(hoyStr);
-            const { data: facturasHoy } = await supabaseClient.from('facturas').select('id, total, neto, efectivo').eq('centro_id', centroIdActual).gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
+            const { data: facturasHoy } = await supabaseClient.from('facturas').select('id, total, neto, efectivo').match(delCentro()).gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
             let ingHoy = 0, efHoy = 0;
             (facturasHoy || []).forEach(f => { ingHoy += parseFloat(f.total || 0); efHoy += parseFloat(f.efectivo || 0); });
             document.getElementById('ctrlIngresosHoy').textContent = `$${ingHoy.toFixed(2)}`;
             document.getElementById('ctrlEfectivoHoy').textContent = `$${efHoy.toFixed(2)}`;
 
             const rangoMesInicio = rangoDiaEcuadorUTC(inicioMesStr).inicio;
-            const { data: facturasMes } = await supabaseClient.from('facturas').select('id, total').eq('centro_id', centroIdActual).gte('fecha', rangoMesInicio).eq('anulada', false);
+            const { data: facturasMes } = await supabaseClient.from('facturas').select('id, total').match(delCentro()).gte('fecha', rangoMesInicio).eq('anulada', false);
             let ingMes = 0;
             (facturasMes || []).forEach(f => { ingMes += parseFloat(f.total || 0); });
             document.getElementById('ctrlIngresosMes').textContent = `$${ingMes.toFixed(2)}`;
@@ -2992,8 +2998,8 @@ return true;
             const qqMes = await sumarQuintalesPorFacturas((facturasMes || []).map(f => f.id));
             document.getElementById('ctrlQqMes').textContent = qqMes.toFixed(2);
 
-            const { data: cierreHoy } = await supabaseClient.from('cierres_caja').select('*').eq('centro_id', centroIdActual).eq('fecha', hoyStr).maybeSingle();
-            document.getElementById('ctrlSaldoCaja').textContent = cierreHoy ? `$${parseFloat(cierreHoy.efectivo_contado || 0).toFixed(2)}` : 'Sin cierre hoy';
+            const { data: cierresHoy } = await supabaseClient.from('cierres_caja').select('*').match(delCentro()).eq('fecha', hoyStr);
+            document.getElementById('ctrlSaldoCaja').textContent = cierresHoy?.length ? `$${cierresHoy.reduce((a, c) => a + parseFloat(c.efectivo_contado || 0), 0).toFixed(2)}` : 'Sin cierre hoy';
 
             const mesActual = hoyStr.substring(0, 7);
             const { data: metaMes } = await supabaseClient.from('metas').select('*').eq('centro_id', centroIdActual).eq('mes', mesActual).maybeSingle();
@@ -3003,13 +3009,15 @@ return true;
                 document.getElementById('ctrlMeta').textContent = 'Sin meta';
             }
 
-            const { data: gastosMes } = await supabaseClient.from('gastos').select('monto').eq('centro_id', centroIdActual).gte('fecha', rangoMesInicio);
+            const { data: gastosMes } = await supabaseClient.from('gastos').select('monto').match(delCentro()).gte('fecha', rangoMesInicio);
             let totalGastosMes = 0;
             (gastosMes || []).forEach(g => totalGastosMes += parseFloat(g.monto || 0));
             document.getElementById('ctrlGastosMes').textContent = `$${totalGastosMes.toFixed(2)}`;
             document.getElementById('ctrlBalanceMes').textContent = `$${(ingMes - totalGastosMes).toFixed(2)}`;
 
             await cargarMetasCentro(mesActual, qqMes, ingMes);
+            // las metas son de toda la empresa: no se comparan contra un solo centro
+            if (delCentro().bodega_id) document.getElementById('ctrlMeta').textContent = 'Ver consolidado';
             await window.controlReporte?.cargar();
         }
         async function sumarQuintalesPorFacturas(idsFacturas) {
@@ -4213,8 +4221,7 @@ try {
   if (navigator.onLine !== false) {
     try {
       const { data, error } = await supabaseClient.from('facturas')
-       .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, codigo_finca, bono_acumulado, agricultor_id, estado_contable, estado_sri, alerta_uafe, motivo_alerta_uafe, agricultores(nombre)')
-        .eq('centro_id', centroIdActual)
+       .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, codigo_finca, bono_acumulado, agricultor_id, estado_contable, estado_sri, alerta_uafe, motivo_alerta_uafe, agricultores(nombre)').match(delCentro())
         .order('fecha', { ascending: false });
       if (!error && data) remotas = data;
       else if (error) console.warn('[cargarFacturas] error Supabase:', error.message);
@@ -4583,8 +4590,7 @@ try {
             if (!centroValido()) return;
             const { inicio, fin } = rangoFechas(periodoCaja);
             const { data: facturasPeriodo } = await supabaseClient.from('facturas')
-                .select('id, neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha, con_factura, anulada')
-                .eq('centro_id', centroIdActual)
+                .select('id, neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha, con_factura, anulada').match(delCentro())
                 .gte('fecha', inicio).lte('fecha', fin).eq('anulada', false);
 
             let brutas = 0, ret = 0, neto = 0, ef = 0, tr = 0;
@@ -4610,7 +4616,7 @@ try {
             });
 
             const { data: gastosPeriodo } = await supabaseClient.from('gastos')
-                .select('monto').eq('centro_id', centroIdActual).gte('fecha', inicio).lte('fecha', fin);
+                .select('monto').match(delCentro()).gte('fecha', inicio).lte('fecha', fin);
             let totalGastos = 0;
             (gastosPeriodo || []).forEach(g => totalGastos += parseFloat(g.monto || 0));
 
@@ -4660,7 +4666,7 @@ try {
             const hasta = document.getElementById('gbHasta').value;
             const categoria = document.getElementById('gbCategoria').value;
             const buscando = desde || hasta || categoria;
-            let consulta = supabaseClient.from('gastos').select('*').eq('centro_id', centroIdActual);
+            let consulta = supabaseClient.from('gastos').select('*').match(delCentro());
             if (desde) consulta = consulta.gte('fecha', rangoDiaEcuadorUTC(desde).inicio);
             if (hasta) consulta = consulta.lte('fecha', rangoDiaEcuadorUTC(hasta).fin);
             if (categoria) consulta = consulta.eq('categoria', categoria);
@@ -4857,8 +4863,7 @@ try {
 
             if (!notifs.length) {
                 const { data: facturas } = await supabaseClient.from('facturas')
-                    .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, agricultor_id, agricultores(nombre, cedula)')
-                    .eq('centro_id', centroIdActual)
+                    .select('id, fecha, total, retencion, neto, efectivo, transferencia, con_factura, anulada, estado_transferencia, voucher, agricultor_id, agricultores(nombre, cedula)').match(delCentro())
                     .order('fecha', { ascending: false })
                     .limit(40);
                 const facturasArr = facturas || [];
@@ -5010,7 +5015,7 @@ try {
             const rangoHoy = rangoDiaEcuadorUTC(hoyStr);
 
             if (q.includes('cuánto cacao') || q.includes('cuanto cacao') || q.includes('comprado hoy')) {
-                const { data: facturasHoy } = await supabaseClient.from('facturas').select('id').eq('centro_id', centroIdActual).gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
+                const { data: facturasHoy } = await supabaseClient.from('facturas').select('id').match(delCentro()).gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
                 const ids = (facturasHoy || []).map(f => f.id);
                 let kg = 0;
                 if (ids.length) {
@@ -5019,7 +5024,7 @@ try {
                 }
                 resp.textContent = `Hoy se han comprado ${kg.toFixed(2)} kg de cacao (${(kg/kgPorQuintal).toFixed(2)} quintales).`;
             } else if (q.includes('ingresó hoy') || q.includes('ingreso')) {
-                const { data } = await supabaseClient.from('facturas').select('total').eq('centro_id', centroIdActual).gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
+                const { data } = await supabaseClient.from('facturas').select('total').match(delCentro()).gte('fecha', rangoHoy.inicio).lte('fecha', rangoHoy.fin).eq('anulada', false);
                 let total = 0; (data || []).forEach(f => total += parseFloat(f.total || 0));
                 resp.textContent = `Los ingresos de hoy son $${total.toFixed(2)}.`;
             } else if (q.includes('meta')) {
@@ -5035,7 +5040,7 @@ try {
                 resp.textContent = data.length ? `Agricultores registrados recientemente: ${data.map(a => a.nombre).join(', ')}.` : 'No hay agricultores registrados.';
             } else if (q.includes('gasto')) {
                 const rangoMes = rangoDiaEcuadorUTC(hoyStr.substring(0, 7) + '-01').inicio;
-                const { data } = await supabaseClient.from('gastos').select('monto').eq('centro_id', centroIdActual).gte('fecha', rangoMes);
+                const { data } = await supabaseClient.from('gastos').select('monto').match(delCentro()).gte('fecha', rangoMes);
                 let t = 0; (data || []).forEach(g => t += parseFloat(g.monto || 0));
                 resp.textContent = `Los gastos del mes suman $${t.toFixed(2)}.`;
             } else {
@@ -5498,7 +5503,7 @@ function descargarCSV(nombreArchivo, contenido) {
 }
 
 document.getElementById('btnDescargarExcel').addEventListener('click', async () => {
-    const { data } = await supabaseClient.from('facturas').select('id, fecha, total, retencion, neto, efectivo, transferencia, agricultores(nombre, cedula)').eq('centro_id', centroIdActual).order('fecha', { ascending: false });
+    const { data } = await supabaseClient.from('facturas').select('id, fecha, total, retencion, neto, efectivo, transferencia, agricultores(nombre, cedula)').match(delCentro()).order('fecha', { ascending: false });
     if (!data || !data.length) { alert('No hay facturas para exportar'); return; }
     let csv = 'Factura,Fecha,Agricultor,Cedula,Total bruto,Retencion,Neto,Efectivo,Transferencia\n';
     data.forEach(f => {
@@ -5523,7 +5528,7 @@ document.getElementById('btnDescargarItems').addEventListener('click', async () 
 document.getElementById('btnDescargarAgricultores').addEventListener('click', () => window.exportarProductores());
 
 document.getElementById('btnDescargarGastos').addEventListener('click', async () => {
-    const { data } = await supabaseClient.from('gastos').select('*').eq('centro_id', centroIdActual).order('fecha', { ascending: false });
+    const { data } = await supabaseClient.from('gastos').select('*').match(delCentro()).order('fecha', { ascending: false });
     if (!data || !data.length) { alert('No hay gastos para exportar'); return; }
     let csv = 'Fecha,Categoria,Descripcion,Monto\n';
     data.forEach(g => {
@@ -5537,8 +5542,8 @@ document.getElementById('btnDescargarResumen').addEventListener('click', async (
     const mesActual = fechaLocalEcuador(hoy).substring(0, 7);
     const inicioMes = rangoDiaEcuadorUTC(mesActual + '-01').inicio;
 
-    const { data: facturas } = await supabaseClient.from('facturas').select('id, total, retencion, neto, efectivo, transferencia, con_factura').eq('centro_id', centroIdActual).gte('fecha', inicioMes).eq('anulada', false);
-    const { data: gastos } = await supabaseClient.from('gastos').select('monto, categoria').eq('centro_id', centroIdActual).gte('fecha', inicioMes);
+    const { data: facturas } = await supabaseClient.from('facturas').select('id, total, retencion, neto, efectivo, transferencia, con_factura').match(delCentro()).gte('fecha', inicioMes).eq('anulada', false);
+    const { data: gastos } = await supabaseClient.from('gastos').select('monto, categoria').match(delCentro()).gte('fecha', inicioMes);
 
     let totalBruto = 0, totalRet = 0, totalNeto = 0, totalEf = 0, totalTr = 0;
     (facturas || []).forEach(f => {
