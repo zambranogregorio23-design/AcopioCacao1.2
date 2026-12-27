@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi finca · AcopioCacao</title>
+<meta name="theme-color" content="#1b5e20">
+<link rel="manifest" href="./agricultor-manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f2f5f1; color: #17251a; font: 15px/1.4 system-ui, 'Segoe UI', sans-serif; }
+  header { background: #1b5e20; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  header b { font-size: 17px; display: block; }
+  header small { opacity: .85; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px 16px 40px; }
+  .caja { background: #fff; border: 1px solid #dde5da; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  label { display: block; font-size: 12px; color: #586a5a; margin-bottom: 8px; }
+  input, select { display: block; width: 100%; margin-top: 3px; padding: 10px; font: inherit; border: 1px solid #c7d3c3; border-radius: 8px; background: #fff; color: inherit; }
+  button { font: inherit; border: 1px solid #c7d3c3; background: #fff; color: inherit; border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+  button.pri { background: #2e7d32; border-color: #2e7d32; color: #fff; font-weight: 700; width: 100%; }
+  header button { background: transparent; color: #fff; border-color: #ffffff66; }
+  .fila { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #edf1eb; }
+  .fila:last-child { border-bottom: 0; }
+  .fila small, .suave { color: #6a7a6c; font-size: 12px; display: block; }
+  .fila > :last-child { text-align: right; white-space: nowrap; }
+  .total { font-weight: 700; font-size: 17px; }
+  .bien { color: #1b7a35; } .mal { color: #b42318; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  [hidden] { display: none !important; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 5px 4px; border-bottom: 1px solid #edf1eb; }
+  th:first-child, td:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<header><div><b id="titulo">Mi finca</b><small id="sub">App del agricultor</small></div><button type="button" id="salir" hidden>Salir</button></header>
+<main>
+  <section id="acceso">
+    <form class="caja" id="fEntrar">
+      <h2>Entrar</h2>
+      <label>Número de cédula<input name="cedula" inputmode="numeric" autocomplete="username" required></label>
+      <label data-codigo hidden>Código que le entregó el centro de acopio<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <label><span data-etq>Clave</span><input name="clave" type="password" autocomplete="current-password" required></label>
+      <button class="pri" type="submit">Entrar</button>
+      <p class="mal" data-mensaje></p>
+      <button type="button" data-modo style="width:100%">Es mi primera vez / olvidé mi clave</button>
+      <p class="suave" data-ayuda hidden>Pida su código en el centro de acopio donde vende. Sirve por 7 días. Cree una clave de al menos 6 caracteres y no la comparta.</p>
+    </form>
+  </section>
+
+  <section id="panel" hidden>
+    <label>Mes<input type="month" id="mes"></label>
+    <div class="caja"><h2>Resultado del mes</h2><div id="resultado"></div></div>
+    <div class="caja"><h2>Lo que vendió</h2><div id="productos"></div>
+      <details><summary class="suave" style="cursor:pointer;margin-top:8px">Ver cada venta</summary><div id="ventas"></div></details></div>
+    <div class="caja"><h2>Jornales y gastos de la finca</h2>
+      <form id="fGasto">
+        <label>Tipo<select name="tipo"><option value="jornal">Jornales (trabajo en la finca)</option><option value="quimico">Productos químicos y abonos</option><option value="material">Materiales y herramientas</option><option value="otro">Otro gasto</option></select></label>
+        <label>Trabajo realizado o producto comprado<input name="detalle" maxlength="200" placeholder="Ej: poda, cosecha, urea" required></label>
+        <div class="dos"><label><span data-cant>Número de jornales</span><input name="cantidad" type="number" min="0.01" step="0.01" required></label>
+          <label><span data-val>Pago por jornal ($)</span><input name="valor" type="number" min="0" step="0.01" required></label></div>
+        <label>Fecha<input name="fecha" type="date" required></label>
+        <button class="pri" type="submit">Agregar gasto</button>
+      </form>
+      <div id="gastos" style="margin-top:10px"></div></div>
+    <div class="caja"><h2>Mi año</h2><div id="anual"></div></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const db = supabase.createClient('https://tjbdegjktmemdovbzaez.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE', { auth: { persistSession: false, autoRefreshToken: false } });
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const usd = (n) => (Number(n) < 0 ? '−$' : '$') + Math.abs(Number(n || 0)).toFixed(2);
+  const num = (n) => Number(n || 0).toLocaleString('es-EC', { maximumFractionDigits: 2 });
+  const fecha = (f) => f.split('-').reverse().join('/');
+  const TIPOS = { jornal: 'Jornales', quimico: 'Químicos y abonos', material: 'Materiales', otro: 'Otros' };
+  const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
+  const fila = (a, b, clase = '') => `<div class="fila ${clase}"><span>${a}</span><span>${b}</span></div>`;
+
+  let token = null;
+  try { token = localStorage.getItem('mifinca_sesion'); } catch { /* sin almacenamiento */ }
+  const guardarToken = (t) => { token = t; try { t ? localStorage.setItem('mifinca_sesion', t) : localStorage.removeItem('mifinca_sesion'); } catch { /* sin almacenamiento */ } };
+
+  async function llamar(fn, args) {
+    const { data, error } = await db.rpc(fn, args);
+    if (error) throw new Error(navigator.onLine === false ? 'Sin conexión a internet.' : error.message);
+    return data;
+  }
+
+  function mostrarAcceso() {
+    $('panel').hidden = true; $('salir').hidden = true; $('acceso').hidden = false;
+    $('titulo').textContent = 'Mi finca'; $('sub').textContent = 'App del agricultor';
+  }
+
+  const fe = $('fEntrar');
+  let primera = false;
+  fe.querySelector('[data-modo]').addEventListener('click', (e) => {
+    primera = !primera;
+    fe.querySelector('[data-codigo]').hidden = !primera;
+    fe.querySelector('[data-ayuda]').hidden = !primera;
+    fe.elements.codigo.required = primera;
+    fe.querySelector('[data-etq]').textContent = primera ? 'Cree su clave (mínimo 6)' : 'Clave';
+    fe.querySelector('h2').textContent = primera ? 'Crear mi acceso' : 'Entrar';
+    e.target.textContent = primera ? 'Ya tengo clave' : 'Es mi primera vez / olvidé mi clave';
+    fe.querySelector('[data-mensaje]').textContent = '';
+  });
+  fe.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = fe.querySelector('[data-mensaje]');
+    const boton = e.submitter;
+    boton.disabled = true; msg.textContent = '';
+    try {
+      const r = await llamar('agricultor_entrar', { p_cedula: fe.elements.cedula.value.trim(), p_clave: fe.elements.clave.value, p_codigo: primera ? fe.elements.codigo.value.trim() : null });
+      if (!r.ok) msg.textContent = r.mensaje;
+      else { guardarToken(r.token); fe.reset(); await cargar(); }
+    } catch (err) { msg.textContent = err.message; }
+    boton.disabled = false;
+  });
+
+  async function cargar() {
+    if (!token) return mostrarAcceso();
+    const mes = $('mes').value;
+    let d;
+    try { d = await llamar('agricultor_datos', { p_token: token, p_mes: mes }); }
+    catch (e) { alert(e.message); return; }
+    if (!d.ok) { guardarToken(null); return mostrarAcceso(); }
+    $('acceso').hidden = true; $('panel').hidden = false; $('salir').hidden = false;
+    $('titulo').textContent = d.nombre;
+    $('sub').textContent = [d.centro, d.finca && 'Finca ' + d.finca, d.hectareas && num(d.hectareas) + ' ha'].filter(Boolean).join(' · ');
+
+    const porTipo = {};
+    d.gastos.forEach((g) => { porTipo[g.tipo] = (porTipo[g.tipo] || 0) + Number(g.total); });
+    const gasto = Object.values(porTipo).reduce((s, v) => s + v, 0);
+    const retencion = Number(d.mes.vendido) - Number(d.mes.recibido);
+    const ganancia = Number(d.mes.recibido) - gasto;
+    const ha = Number(d.hectareas || 0);
+    $('resultado').innerHTML = fila('Total vendido', usd(d.mes.vendido))
+      + (Math.abs(retencion) >= 0.005 ? fila('Retenciones', '−' + usd(retencion)) : '')
+      + fila('Total de ventas a su favor', usd(d.mes.recibido), 'total')
+      + Object.keys(TIPOS).filter((k) => porTipo[k]).map((k) => fila(TIPOS[k], '−' + usd(porTipo[k]))).join('')
+      + fila('Total de gastos', '−' + usd(gasto))
+      + fila(ganancia >= 0 ? 'Le queda' : 'Pérdida del mes', `<span class="${ganancia >= 0 ? 'bien' : 'mal'}">${usd(ganancia)}</span>`, 'total')
+      + (ha > 0 ? fila('Por hectárea', usd(ganancia / ha)) : '')
+      + fila('Bono del mes', usd(d.mes.bono)) + fila('Bono acumulado total', usd(d.bono_total));
+
+    $('productos').innerHTML = d.productos.length ? d.productos.map((p) => fila(`${esc(p.producto)}<small>${num(p.qq)} qq (${num(p.qq * 100)} lb)</small>`, usd(p.valor))).join('') : '<p class="suave">No tiene ventas este mes.</p>';
+    $('ventas').innerHTML = d.ventas.map((v) => fila(`${fecha(v.fecha)} · ${esc(v.producto)}<small>Comprobante ${esc(v.numero)} · ${num(v.qq)} qq a ${usd(v.precio)}</small>`, usd(v.valor))).join('');
+    $('gastos').innerHTML = d.gastos.length ? d.gastos.map((g) => fila(`${esc(g.detalle)}<small>${fecha(g.fecha)} · ${TIPOS[g.tipo]} · ${num(g.cantidad)} × ${usd(g.valor_unitario)}</small>`,
+      `${usd(g.total)} <button type="button" data-borrar="${esc(g.id)}" aria-label="Borrar gasto">✕</button>`)).join('') : '<p class="suave">No ha anotado gastos este mes.</p>';
+
+    const nombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const suma = d.anual.reduce((s, m) => [s[0] + Number(m.recibido), s[1] + Number(m.gasto)], [0, 0]);
+    $('anual').innerHTML = d.anual.length ? `<table><tr><th>${esc(mes.slice(0, 4))}</th><th>Ventas</th><th>Gastos</th><th>Queda</th></tr>
+      ${d.anual.map((m) => `<tr><td>${nombres[Number(m.mes.slice(5)) - 1]}</td><td>${usd(m.recibido)}</td><td>${usd(m.gasto)}</td><td>${usd(m.recibido - m.gasto)}</td></tr>`).join('')}
+      <tr><th>Total</th><th>${usd(suma[0])}</th><th>${usd(suma[1])}</th><th>${usd(suma[0] - suma[1])}</th></tr></table>` : '<p class="suave">Sin movimientos este año.</p>';
+  }
+
+  const fg = $('fGasto');
+  fg.elements.tipo.addEventListener('change', () => {
+    const jornal = fg.elements.tipo.value === 'jornal';
+    fg.querySelector('[data-cant]').textContent = jornal ? 'Número de jornales' : 'Cantidad';
+    fg.querySelector('[data-val]').textContent = jornal ? 'Pago por jornal ($)' : 'Precio de cada uno ($)';
+  });
+  fg.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const boton = e.submitter;
+    boton.disabled = true;
+    const f = fg.elements;
+    try {
+      const r = await llamar('agricultor_guardar_gasto', { p_token: token, p_fecha: f.fecha.value, p_tipo: f.tipo.value, p_detalle: f.detalle.value.trim(), p_cantidad: Number(f.cantidad.value), p_valor: Number(f.valor.value) });
+      if (!r.ok) { guardarToken(null); mostrarAcceso(); }
+      else { f.detalle.value = ''; f.cantidad.value = ''; f.valor.value = ''; $('mes').value = f.fecha.value.slice(0, 7); await cargar(); }
+    } catch (err) { alert(err.message); }
+    boton.disabled = false;
+  });
+  $('gastos').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-borrar]');
+    if (!b || !confirm('¿Borrar este gasto?')) return;
+    try { await llamar('agricultor_borrar_gasto', { p_token: token, p_id: b.dataset.borrar }); await cargar(); } catch (err) { alert(err.message); }
+  });
+  $('salir').addEventListener('click', async () => {
+    try { await llamar('agricultor_salir', { p_token: token }); } catch { /* se cierra igual en este equipo */ }
+    guardarToken(null); mostrarAcceso();
+  });
+  $('mes').value = hoy().slice(0, 7);
+  $('mes').addEventListener('change', () => { if ($('mes').value) cargar(); });
+  fg.elements.fecha.value = hoy();
+  cargar();
+})();
+</script>
+</body>
+</html>

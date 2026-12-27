@@ -4166,6 +4166,7 @@ try {
                         <button type="button" class="btn-outline w-full py-2.5 text-sm" onclick="verInfoAgricultor('${a.id}')">Ver información</button>
                         <button type="button" class="btn-outline w-full py-2.5 text-sm" onclick="editarAgricultor('${a.id}')">Editar información</button>
                         ${rolUsuario === 'consulta' ? '' : `<button type="button" class="btn-outline w-full py-2.5 text-sm" onclick="cambiarFotoAgricultor('${a.id}')">${a.foto ? 'Cambiar foto' : 'Agregar foto'}</button>`}
+                        ${rolUsuario === 'consulta' ? '' : `<button type="button" class="btn-outline w-full py-2.5 text-sm" onclick="accesoAppAgricultor('${a.id}')">App del agricultor (dar código)</button>`}
                         <button type="button" class="btn-outline w-full py-2.5 text-sm" data-gestion onclick="toggleActivoAgricultor('${a.id}')">${a.activo === false ? 'Activar agricultor' : 'Desactivar agricultor'}</button>
                         <button type="button" class="btn-danger w-full py-2.5 text-sm" data-gestion onclick="eliminarAgricultor('${a.id}')">Eliminar agricultor</button>
                     </div>` : ''}
@@ -4186,6 +4187,24 @@ try {
         window.cambiarFotoAgricultor = async (id) => {
             const { data: a } = await supabaseClient.from('agricultores').select('foto').eq('id', id).single();
             window.fotos.cambiar(id, a?.foto, () => { menuAbiertoId = null; cargarAgricultores(); });
+        };
+
+        window.accesoAppAgricultor = async (id) => {
+            if (!confirm('Se creará un código nuevo. Si el agricultor ya tenía clave, deberá crear otra. ¿Continuar?')) return;
+            const { data: codigo, error } = await supabaseClient.rpc('agricultor_generar_acceso', { p_id: id });
+            if (error) return alert(error.message);
+            const { data: a } = await supabaseClient.from('agricultores').select('nombre, cedula, telefono').eq('id', id).single();
+            const enlace = new URL('agricultor.html', location.href.split('#')[0]).href;
+            const texto = `Hola ${a.nombre}. Vea sus ventas en ${enlace} . Toque «Es mi primera vez», escriba su cédula y el código ${codigo} (vale 7 días) y cree su clave.`;
+            let tel = String(a.telefono || '').replace(/\D/g, '');
+            if (tel.length === 10 && tel.startsWith('0')) tel = '593' + tel.slice(1);
+            document.getElementById('modalAgricultorTitulo').textContent = a.nombre;
+            document.getElementById('modalAgricultorContenido').innerHTML = `<div class="space-y-2 text-center">
+                <p>Código para la app del agricultor (vale 7 días):</p>
+                <p style="font-size:32px;font-weight:800;letter-spacing:6px">${codigo}</p>
+                <p class="text-xs text-gray-500">Entra con su cédula ${a.cedula} en<br>${enlace}</p>
+                <a class="btn-primary block py-2.5" target="_blank" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}">Enviar por WhatsApp</a></div>`;
+            document.getElementById('modalAgricultor').classList.remove('hidden');
         };
 
         window.toggleMenuAgricultor = (id) => {
