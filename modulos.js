@@ -66,11 +66,12 @@
   }
 
   // ---------- Panel consolidado ----------
+  let panelDesde = '';
+  let panelHasta = '';
   async function panel(el) {
     const p = await pedir(db().rpc('panel_consolidado', { p_bodega: filtro() }));
     const s = p.sucursales || [];
     const suma = (k) => s.reduce((a, x) => a + Number(x[k] || 0), 0);
-    const max = Math.max(1, ...(p.serie || []).map((d) => Number(d.total)));
     const alertas = [];
     if (p.traslados_pendientes) alertas.push(['aviso', `${p.traslados_pendientes} traslado(s) en tránsito sin recibir`]);
     if (p.lotes_observados) alertas.push(['mal', `${p.lotes_observados} lote(s) observados por calidad`]);
@@ -89,15 +90,28 @@
         <div class="kpi"><span>Efectivo en cajas</span><b>${usd(suma('caja'))}</b><small>Gastos del mes ${usd(suma('gastos_mes'))}</small></div>
         <div class="kpi"><span>Exportado este mes</span><b>${usd(p.exportado_mes)}</b><small>${(p.exportaciones || []).length} embarque(s) en curso</small></div>
       </div>
+      <div class="caja"><div class="mod-titulo"><h3>Compras por producto</h3><div class="filtros"><label>Desde <input type="date" data-pdesde value="${panelDesde || inicioMesEcuador()}"></label><label>Hasta <input type="date" data-phasta value="${panelHasta || fechaLocalEcuador()}"></label></div></div><div data-pproducto><p class="suave">Cargando…</p></div></div>
       <div class="caja"><h3>Sucursales</h3>${tabla(['Sucursal', 'Compras hoy', 'qq mes', 'Total mes', 'Stock qq', 'Caja', 'Gastos mes'], s.map((x) => `<tr>
         <td><b>${esc(x.nombre)}</b><br><span class="suave">${esc(x.tipo === 'PLANTA' ? 'Planta' : x.ubicacion || 'Acopio')}</span></td>
         <td>${x.compras_hoy}</td><td>${num(x.qq_mes)}</td><td>${usd(x.total_mes)}</td><td>${num(x.stock)}</td><td>${usd(x.caja)}</td><td>${usd(x.gastos_mes)}</td></tr>`), 'Aún no hay sucursales. Créalas en "Sucursales y usuarios".')}</div>
       <div class="dos">
-        <div class="caja"><h3>Compras de los últimos 30 días</h3><div class="barras">${(p.serie || []).map((d) => `<i style="height:${(Number(d.total) / max) * 100}%" title="${fecha(d.fecha)}: ${usd(d.total)}"></i>`).join('')}</div><p class="suave">Máximo diario: ${usd(max === 1 ? 0 : max)}</p></div>
         <div class="caja"><h3>Alertas</h3>${alertas.length ? alertas.map(([c, t]) => `<div class="fila"><span>${esc(t)}</span><span class="chip ${c}">Revisar</span></div>`).join('') : '<p class="suave">Sin alertas.</p>'}</div>
         <div class="caja"><h3>Stock por estado</h3>${(p.estados || []).length ? p.estados.map((e) => `<div class="fila"><span>${esc(e.producto)} ${chip(ESTADOS_LOTE, e.estado)}</span><b>${num(e.cantidad)} qq</b></div>`).join('') : '<p class="suave">Sin lotes disponibles.</p>'}</div>
         <div class="caja"><h3>Embarques en curso</h3>${(p.exportaciones || []).length ? p.exportaciones.map((e) => `<div class="fila"><span><b>${esc(e.codigo)}</b> ${esc(e.destino || '')} <span class="suave">ETA ${fecha(e.eta)}</span></span>${chip(ESTADOS_EXP, e.estado)}</div>`).join('') : '<p class="suave">No hay embarques en curso.</p>'}</div>
       </div>`;
+    const porProducto = async () => {
+      const zona = el.querySelector('[data-pproducto]');
+      const desdeP = el.querySelector('[data-pdesde]').value;
+      const hastaP = el.querySelector('[data-phasta]').value;
+      if (!desdeP || !hastaP || desdeP > hastaP) { zona.innerHTML = '<p class="suave">Revise las fechas.</p>'; return; }
+      try {
+        const lista = await window.controlReporte.consultar(desdeP, hastaP, filtro());
+        zona.innerHTML = window.controlReporte.barras(lista, desdeP, hastaP) + `<div class="overflow-x-auto">${window.controlReporte.tablaProductos(lista)}</div>`;
+      } catch (e) { zona.innerHTML = `<p class="suave">No se pudo cargar: ${esc(e.message)}</p>`; }
+    };
+    el.querySelector('[data-pdesde]').addEventListener('change', (e) => { panelDesde = e.target.value; porProducto(); });
+    el.querySelector('[data-phasta]').addEventListener('change', (e) => { panelHasta = e.target.value; porProducto(); });
+    await porProducto();
   }
 
   // ---------- Sucursales y usuarios ----------
@@ -556,6 +570,7 @@
       pedir(conSuc(db().from('auditoria').select('*').gte('fecha', ini).lte('fecha', fin).order('fecha', { ascending: false }).limit(200))),
       pedir(db().rpc('listar_usuarios')),
     ]);
+    const compradas = await window.controlReporte.consultar(desde, hasta, filtro());
     const quien = (id) => usuarios.find((u) => u.id === id)?.correo || 'Sistema';
     const vivos = docs.filter((d) => !d.anulada);
     const porSucursal = sucursales.filter((s) => !filtro() || s.id === filtro()).map((s) => {
@@ -573,12 +588,14 @@
       <div class="caja"><div class="mod-titulo"><h3>Cierre del periodo por sucursal</h3><div class="filtros"><button class="btn" data-csv="resumen">Resumen CSV</button><button class="btn" data-csv="compras">Compras CSV</button><button class="btn" data-csv="gastos">Gastos CSV</button></div></div>
         ${tabla(['Sucursal', 'Compras', 'Total pagado', 'Retenciones', 'Gastos', 'Anuladas'], porSucursal.map((r) => `<tr><td><b>${esc(r.sucursal)}</b></td><td>${r.compras}</td><td>${usd(r.total)}</td><td>${usd(r.retenciones)}</td><td>${usd(r.gastos)}</td><td>${r.anuladas}</td></tr>`), 'Sin sucursales.')}
         ${docs.length === 1000 || gastos.length === 1000 ? '<p class="suave">Se muestran los primeros 1.000 registros; acorta el periodo.</p>' : ''}</div>
+      <div class="caja"><div class="mod-titulo"><h3>Compras por producto en el periodo</h3><button class="btn" data-csv="productos">Productos CSV</button></div><div class="overflow-x-auto">${window.controlReporte.tablaProductos(compradas)}</div></div>
       <div class="caja"><div class="mod-titulo"><h3>Bitácora de auditoría (últimos 200 del periodo)</h3><button class="btn" data-csv="auditoria">Auditoría CSV</button></div>
         ${tabla(['Fecha', 'Usuario', 'Acción', 'Registro', 'Detalle', 'Sucursal'], registro.map((r) => `<tr><td>${fechaHora(r.fecha)}</td><td>${esc(quien(r.usuario_id))}</td><td>${ACCIONES[r.accion] || r.accion}</td><td>${esc(TABLAS[r.tabla] || r.tabla)}</td><td>${detalle(r)}</td><td>${esc(r.bodega_id ? nombreSucursal(r.bodega_id) : '—')}</td></tr>`), 'Sin movimientos en el periodo.')}</div>`;
     el.querySelector('#rDesde').addEventListener('change', (e) => { desde = e.target.value; abrir('tabReportes'); });
     el.querySelector('#rHasta').addEventListener('change', (e) => { hasta = e.target.value; abrir('tabReportes'); });
     const datos = {
       resumen: () => porSucursal,
+      productos: () => window.controlReporte.resumenPorProducto(compradas).map((r) => ({ producto: r.producto, compras: r.compras, quintales: r.quintales, valor: r.valor, por_centro: r.centros.map(([c, q]) => `${c}: ${q.toFixed(2)} qq`).join('; ') })),
       compras: () => docs.map(({ bodega_id, ...d }) => ({ sucursal: nombreSucursal(bodega_id), ...d })),
       gastos: () => gastos.map(({ bodega_id, ...g }) => ({ sucursal: nombreSucursal(bodega_id), ...g })),
       auditoria: () => registro.map((r) => ({ fecha: r.fecha, usuario: quien(r.usuario_id), accion: r.accion, registro: r.tabla, id: r.registro_id, antes: r.antes, despues: r.despues })),

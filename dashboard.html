@@ -1853,6 +1853,19 @@
     </div>
   </div>
 </div>
+            <div class="card" id="buscadorFacturas">
+                <h3 class="text-sm font-bold mb-2">Buscar facturas</h3>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+                    <label class="text-xs">Desde<input type="date" id="fbDesde"></label>
+                    <label class="text-xs">Hasta<input type="date" id="fbHasta"></label>
+                    <label class="text-xs">Producto<select id="fbProducto"><option value="">Todos los productos</option><option value="seco">Cacao seco</option><option value="semiseco">Cacao semiseco</option><option value="escurrido">Cacao escurrido</option><option value="baba">Cacao en baba</option><option value="monilla">Cacao monilla</option><option value="pimienta">Pimienta</option><option value="cafe">Café</option><option value="maracuya">Maracuyá</option></select></label>
+                    <label class="text-xs">Agricultor<input type="search" id="fbTexto" placeholder="Nombre"></label>
+                </div>
+                <div class="flex flex-wrap justify-between items-center gap-2 mt-2">
+                    <p class="text-xs text-gray-600" id="fbResumen"></p>
+                    <button type="button" class="btn-outline px-3 py-1.5 text-xs" id="fbLimpiar">Quitar búsqueda</button>
+                </div>
+            </div>
             <div id="contenedorFacturas" class="space-y-3"><p class="text-gray-400 text-center">Cargando facturas...</p></div>
         </section>
 
@@ -1905,7 +1918,13 @@
                     <p id="mensajeGasto" class="text-center text-sm hidden"></p>
                 </div>
                 <div class="mt-4">
-                    <h4 class="text-sm font-bold mb-2">Últimos gastos</h4>
+                    <h4 class="text-sm font-bold mb-2">Gastos registrados</h4>
+                    <div id="buscadorGastos" class="mb-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
+                        <label class="text-xs">Desde<input type="date" id="gbDesde"></label>
+                        <label class="text-xs">Hasta<input type="date" id="gbHasta"></label>
+                        <label class="text-xs">Categoría<select id="gbCategoria"><option value="">Todas</option><option>Transporte</option><option>Combustible</option><option>Mantenimiento</option><option>Sueldos</option><option>Insumos</option><option>Servicios</option><option>Otros</option></select></label>
+                    </div>
+                    <p class="text-xs text-gray-600 mb-1" id="gbResumen"></p>
                     <div id="listaGastos" class="divide-y divide-gray-200 text-xs">
                         <p class="text-gray-500 py-2">Sin gastos registrados.</p>
                     </div>
@@ -4308,8 +4327,9 @@ try {
 
     let itemsHtml = '';
     items.forEach(it => {
-      const peso = parseFloat(it.peso_neto || 0);
       const unidad = it.unidad || 'lb';
+      // peso_neto se guarda en kg
+      const peso = parseFloat(it.peso_neto || 0) / (unidad === 'lb' ? 0.45359237 : 1);
       const tot = parseFloat(it.total || 0);
       itemsHtml += `
         <div class="flex justify-between items-center py-1">
@@ -4627,7 +4647,20 @@ try {
         async function cargarListaGastos() {
             const cont = document.getElementById('listaGastos');
             if (!cont) return;
-            const { data } = await supabaseClient.from('gastos').select('*').eq('centro_id', centroIdActual).order('fecha', { ascending: false }).limit(10);
+            const buscador = document.getElementById('buscadorGastos');
+            if (!buscador.dataset.listo) { buscador.dataset.listo = '1'; buscador.addEventListener('change', () => cargarListaGastos()); }
+            const desde = document.getElementById('gbDesde').value;
+            const hasta = document.getElementById('gbHasta').value;
+            const categoria = document.getElementById('gbCategoria').value;
+            const buscando = desde || hasta || categoria;
+            let consulta = supabaseClient.from('gastos').select('*').eq('centro_id', centroIdActual);
+            if (desde) consulta = consulta.gte('fecha', rangoDiaEcuadorUTC(desde).inicio);
+            if (hasta) consulta = consulta.lte('fecha', rangoDiaEcuadorUTC(hasta).fin);
+            if (categoria) consulta = consulta.eq('categoria', categoria);
+            const { data } = await consulta.order('fecha', { ascending: false }).limit(buscando ? 500 : 10);
+            document.getElementById('gbResumen').textContent = buscando
+                ? `${(data || []).length} gasto(s) · $${(data || []).reduce((a, g) => a + parseFloat(g.monto || 0), 0).toFixed(2)}`
+                : 'Últimos 10. Elija fechas o categoría para buscar otros.';
             if (!data || !data.length) {
                 cont.innerHTML = '<p class="text-gray-500 py-2">Sin gastos registrados.</p>';
                 return;
@@ -5665,10 +5698,33 @@ function filtrarFacturasPorDia(lista) {
   if (elCola) elCola.textContent = enCola;
   if (elUafe) elUafe.textContent = alertas;
 
+  // una búsqueda por fecha, producto o nombre se hace sobre todas las facturas
+  const v = (id) => document.getElementById(id)?.value.trim() || '';
+  const [desde, hasta, producto, texto] = [v('fbDesde'), v('fbHasta'), v('fbProducto'), v('fbTexto').toLowerCase()];
+  const resumen = document.getElementById('fbResumen');
+  if (desde || hasta || producto || texto) {
+    const lista = arr.filter(f => {
+      const dia = f.fecha ? fechaLocalEcuador(new Date(f.fecha)) : '';
+      if (desde && dia < desde) return false;
+      if (hasta && dia > hasta) return false;
+      if (producto && !(itemsPorFacturaCache[f.id] || []).some(it => claveProductoConversion(it.producto) === producto)) return false;
+      return !texto || String(f.agricultores?.nombre || '').toLowerCase().includes(texto);
+    });
+    const total = lista.reduce((a, f) => a + (f.anulada ? 0 : parseFloat(f.neto || 0)), 0);
+    if (resumen) resumen.textContent = `${lista.length} factura(s) · neto $${total.toFixed(2)} (sin contar anuladas)`;
+    return lista;
+  }
+  if (resumen) resumen.textContent = soloFacturasDelDia ? 'Mostrando las de hoy. Elija fechas para buscar otras.' : 'Mostrando todas.';
   if (!soloFacturasDelDia) return arr;
   const hoyStr = fechaLocalEcuador(new Date());
   return arr.filter(f => f.fecha && fechaLocalEcuador(new Date(f.fecha)) === hoyStr);
 }
+
+document.getElementById('buscadorFacturas').addEventListener('input', () => renderizarFacturasHTML());
+document.getElementById('fbLimpiar').addEventListener('click', () => {
+  ['fbDesde', 'fbHasta', 'fbProducto', 'fbTexto'].forEach(id => { document.getElementById(id).value = ''; });
+  renderizarFacturasHTML();
+});
 
 function badgesEstadoContableSRI(f) {
   const estConta = f.estado_contable || 'pendiente_contabilidad';

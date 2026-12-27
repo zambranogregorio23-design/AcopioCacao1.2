@@ -148,5 +148,39 @@
     renderizarGraficoConversion([{ items: visibles.map((f) => ({ producto: f.producto, peso_neto: f.kg })) }]);
   }
 
-  window.controlReporte = { cargar };
+  // ---------- resumen por producto (Panel consolidado y Reportes) ----------
+  async function consultar(desde, hasta, bodega) {
+    const { data, error } = await supabaseClient.rpc('reporte_compras', { p_desde: desde, p_hasta: hasta, p_bodega: bodega || null });
+    if (error) throw new Error(error.message);
+    return Array.isArray(data) ? data : [];
+  }
+
+  function resumenPorProducto(lista) {
+    const porProducto = [...agrupar(lista, (f) => clave(f.producto))];
+    const centros = [...new Set(lista.map((f) => f.sucursal))].sort();
+    return porProducto.sort((a, b) => sumar(b[1], qq) - sumar(a[1], qq)).map(([k, g]) => ({
+      clave: k, producto: nombreClave(k), color: COLORES[k],
+      compras: new Set(g.map((f) => f.id)).size, quintales: Number(num(sumar(g, qq))), valor: Number(num(sumar(g, (f) => Number(f.total || 0)))),
+      centros: centros.map((c) => [c, sumar(g.filter((f) => f.sucursal === c), qq)]).filter(([, q]) => q > 0),
+    }));
+  }
+
+  const tablaProductos = (lista) => tabla(['Producto', 'Compras', 'Quintales', 'Valor', 'Por centro'], resumenPorProducto(lista).map((r) => fila([
+    `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${r.color}"></span> <b>${r.producto}</b>`, r.compras, num(r.quintales), usd(r.valor),
+    r.centros.map(([c, q]) => `${esc(c)}: ${num(q)} qq`).join('<br>')])), 'No hay compras en esas fechas.');
+
+  // barras apiladas por producto: una por día, o por mes si el rango pasa de dos meses
+  function barras(lista, desde, hasta) {
+    const largo = (new Date(hasta) - new Date(desde)) / 864e5 > 62 ? 7 : 10;
+    const grupos = [...agrupar(lista, (f) => diaEc(f.fecha).slice(0, largo))].sort((a, b) => a[0].localeCompare(b[0]));
+    if (!grupos.length) return '';
+    const max = Math.max(...grupos.map(([, g]) => sumar(g, qq))) || 1;
+    return `<div style="display:flex;align-items:flex-end;gap:6px;height:150px;overflow-x:auto;padding-top:4px">${grupos.map(([d, g]) => {
+      const partes = resumenPorProducto(g);
+      const detalle = `${d.split('-').reverse().join('/')}\n${partes.map((r) => `${r.producto}: ${num(r.quintales)} qq (${usd(r.valor)})`).join('\n')}`;
+      return `<div title="${esc(detalle)}" style="flex:1;min-width:30px;max-width:60px;height:100%;display:flex;flex-direction:column;justify-content:flex-end">${partes.map((r) => `<i style="display:block;height:${(r.quintales / max) * 85}%;background:${r.color}"></i>`).join('')}<span style="font-size:10px;text-align:center;color:#6b7280">${d.slice(largo === 7 ? 5 : 8)}${largo === 7 ? '/' + d.slice(2, 4) : '/' + d.slice(5, 7)}</span></div>`;
+    }).join('')}</div><p class="suave">${resumenPorProducto(lista).map((r) => `<span style="display:inline-block;width:10px;height:10px;background:${r.color}"></span> ${r.producto}`).join(' &nbsp; ')}</p>`;
+  }
+
+  window.controlReporte = { cargar, consultar, resumenPorProducto, tablaProductos, barras };
 })();
