@@ -26,6 +26,7 @@
     ['tabClientes', 'Clientes y proveedores', 'ruc comprador'],
     ['tabSucursales', 'Crear centro de acopio o usuario', 'sucursal operador correo contraseña permisos'],
     ['tabFirma', 'Firma electrónica', 'p12 certificado'],
+    ['tabAjustes', 'Mensajes SMS al agricultor', 'mensaje celular aviso pago venta prueba', '#cardSms input'],
     ['tabAjustes', 'Cambiar logo, RUC o datos del ticket', 'ajustes configuracion impresora telefono nombre'],
     ['tabTesoreriaNomina', 'Cuentas de caja y bancos', 'tesoreria saldo cuenta editar eliminar nomina'],
     ['tabNomina', 'Empleados', 'personal sueldo trabajador'],
