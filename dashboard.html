@@ -1576,50 +1576,24 @@
                     <div><p class="text-xs text-gray-500">Agricultores nuevos del mes</p><p class="text-lg font-bold" id="ctrlNuevosMes">0</p></div>
                     <div><p class="text-xs text-gray-500">Quintales comprados hoy</p><p class="text-lg font-bold" id="ctrlQqHoy">0.00</p></div>
                     <div><p class="text-xs text-gray-500">Quintales comprados del mes</p><p class="text-lg font-bold" id="ctrlQqMes">0.00</p></div>
-                    <div><p class="text-xs text-gray-500">Ingresos del día</p><p class="text-lg font-bold" id="ctrlIngresosHoy">$0,00</p></div>
-                    <div><p class="text-xs text-gray-500">Ingresos del mes</p><p class="text-lg font-bold" id="ctrlIngresosMes">$0,00</p></div>
+                    <div><p class="text-xs text-gray-500">Compras del día</p><p class="text-lg font-bold" id="ctrlIngresosHoy">$0,00</p></div>
+                    <div><p class="text-xs text-gray-500">Compras del mes</p><p class="text-lg font-bold" id="ctrlIngresosMes">$0,00</p></div>
                     <div><p class="text-xs text-gray-500">Efectivo pagado hoy</p><p class="text-lg font-bold" id="ctrlEfectivoHoy">$0,00</p></div>
                     <div><p class="text-xs text-gray-500">Saldo de caja (cierre de hoy)</p><p class="text-lg font-bold" id="ctrlSaldoCaja">Sin cierre hoy</p></div>
                     <div><p class="text-xs text-gray-500">Cumplimiento meta mensual</p><p class="text-lg font-bold" id="ctrlMeta">Sin meta</p></div>
                     <div><p class="text-xs text-gray-500">Gastos del mes</p><p class="text-lg font-bold" id="ctrlGastosMes">$0,00</p></div>
-                    <div><p class="text-xs text-gray-500">Balance estimado mes</p><p class="text-lg font-bold" id="ctrlBalanceMes">$0,00</p></div>
-                </div>
-                <div class="mt-4 pt-3 border-t border-gray-200">
-                    <p class="text-xs text-gray-500">Inventario y ventas</p>
-                    <p class="text-sm font-semibold text-gray-700">Gastos habilitados en Caja · Inventario/ventas aún no disponibles</p>
+                    <div><p class="text-xs text-gray-500">Compras menos gastos (mes)</p><p class="text-lg font-bold" id="ctrlBalanceMes">$0,00</p></div>
                 </div>
             </div>
 
-            <div class="card">
-                <h3 class="text-base font-bold mb-1">Compras de los últimos 7 días (quintales)</h3>
-                <p class="text-xs text-gray-500 mb-2" id="max7">máx 0.00 qq</p>
-                <div class="grafico-box"><canvas id="grafico7Dias"></canvas></div>
-            </div>
-
-            <div class="card">
-                <h3 class="text-base font-bold mb-1">Producción de los últimos 30 días (quintales)</h3>
-                <p class="text-xs text-gray-500 mb-2" id="max30">máx 0.00 qq</p>
-                <div class="grafico-box"><canvas id="grafico30Dias"></canvas></div>
-            </div>
-
-            <div class="card">
-                <h3 class="text-base font-bold mb-1">Comparación mensual (quintales)</h3>
-                <p class="text-xs text-gray-500 mb-2" id="maxMensual">máx 0.00 qq</p>
-                <div class="grafico-box"><canvas id="graficoMensual"></canvas></div>
-            </div>
-
-            <div class="card">
-                <h3 class="text-base font-bold mb-1">Producción por agricultor (top 5, quintales)</h3>
-                <p class="text-xs text-gray-500 mb-2" id="maxTop5">máx 0.00 qq</p>
-                <div class="grafico-box-tall"><canvas id="graficoTop5"></canvas></div>
-            </div>
+            <div id="reporteControl" class="space-y-3"></div>
 <!-- ===== CONVERSIÓN Y RENDIMIENTO POR PRODUCTO ===== -->
 <div class="bg-white rounded-xl border border-gray-200 p-4 mt-4 shadow-sm">
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
     <div>
       <h3 class="text-sm font-bold text-gray-800">Conversión a producto seco por producto</h3>
       <p class="text-xs text-gray-500">
-        Peso neto comprado en el mes, convertido con el rendimiento de la zona activa (ej. 2.86 qq en baba = 1 qq seco).
+        Peso neto comprado en las fechas elegidas, convertido con el rendimiento de la zona activa (ej. 2.86 qq en baba = 1 qq seco).
       </p>
     </div>
     <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-50 text-green-800 border border-green-200">
@@ -1639,14 +1613,14 @@
             <div class="card">
                 <h3 class="text-base font-bold mb-3">Metas del centro</h3>
                 <p class="text-xs text-gray-500 mb-1" id="metaCompraTexto">Compra mensual (quintales): sin meta.</p>
-                <p class="text-xs text-gray-500 mb-3" id="metaIngresosTexto">Ingresos del mes: sin meta.</p>
+                <p class="text-xs text-gray-500 mb-3" id="metaIngresosTexto">Compras del mes: sin meta.</p>
                 <div class="space-y-3">
                     <div>
                         <label>Meta mensual (quintales)</label>
                         <input type="number" step="0.01" id="metaQuintalesInput" placeholder="Ej: 50">
                     </div>
                     <div>
-                        <label>Meta de ingresos del mes ($)</label>
+                        <label>Meta de compras del mes ($)</label>
                         <input type="number" step="0.01" id="metaIngresosInput" placeholder="Ej: 5000">
                     </div>
                     <div>
@@ -3007,164 +2981,14 @@ return true;
             document.getElementById('ctrlBalanceMes').textContent = `$${(ingMes - totalGastosMes).toFixed(2)}`;
 
             await cargarMetasCentro(mesActual, qqMes, ingMes);
-            await dibujarGraficosControl();
-           if (typeof renderizarGraficoConversion === 'function') {
-  const idsMes = (facturasMes || []).map(f => f.id);
-  let itemsMesConv = [];
-  if (idsMes.length) {
-    const { data: itData } = await supabaseClient
-      .from('compra_items')
-      .select('factura_id, producto, peso_neto, peso_bruto, descuento_pct')
-      .eq('centro_id', centroIdActual)
-      .in('factura_id', idsMes);
-    itemsMesConv = itData || [];
-  }
-  const facturasConItems = (facturasMes || []).map(f => ({
-    ...f,
-    items: itemsMesConv.filter(it => it.factura_id === f.id)
-  }));
-  renderizarGraficoConversion(facturasConItems);
+            await window.controlReporte?.cargar();
         }
-         }
         async function sumarQuintalesPorFacturas(idsFacturas) {
             if (!idsFacturas || !idsFacturas.length) return 0;
             const { data: items } = await supabaseClient.from('compra_items').select('peso_neto').eq('centro_id', centroIdActual).in('factura_id', idsFacturas);
             let kg = 0;
             (items || []).forEach(i => { kg += parseFloat(i.peso_neto || 0); });
             return kg / kgPorQuintal;
-        }
-
-        async function dibujarGraficosControl() {
-            const hoy = new Date();
-
-            const dias7 = [];
-            for (let i = 6; i >= 0; i--) {
-                const d = new Date(hoy);
-                d.setDate(hoy.getDate() - i);
-                dias7.push(fechaLocalEcuador(d));
-            }
-            const rango7Inicio = rangoDiaEcuadorUTC(dias7[0]).inicio;
-            const rango7Fin = rangoDiaEcuadorUTC(dias7[dias7.length - 1]).fin;
-            const { data: facturas7 } = await supabaseClient.from('facturas').select('id, fecha').eq('centro_id', centroIdActual).gte('fecha', rango7Inicio).lte('fecha', rango7Fin).eq('anulada', false);
-            const ids7 = (facturas7 || []).map(f => f.id);
-            const fechaPorFactura7 = {};
-            (facturas7 || []).forEach(f => { fechaPorFactura7[f.id] = f.fecha; });
-            const map7 = {};
-            dias7.forEach(d => map7[d] = 0);
-            if (ids7.length) {
-                const { data: items7 } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').eq('centro_id', centroIdActual).in('factura_id', ids7);
-                (items7 || []).forEach(it => {
-                    const fUTC = fechaPorFactura7[it.factura_id];
-                    if (!fUTC) return;
-                    const fechaLocal = fechaLocalEcuador(new Date(fUTC));
-                    if (map7[fechaLocal] !== undefined) map7[fechaLocal] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
-                });
-            }
-            const valores7 = Object.values(map7);
-            document.getElementById('max7').textContent = `máx ${Math.max(...valores7, 0).toFixed(2)} qq`;
-            if (graficos.g7) graficos.g7.destroy();
-            graficos.g7 = new Chart(document.getElementById('grafico7Dias'), {
-                type: 'bar',
-                data: { labels: Object.keys(map7).map(d => d.split('-')[2]), datasets: [{ label: 'Quintales', data: valores7, backgroundColor: '#4d7c2a', borderRadius: 6 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-            });
-
-            const dias30 = [];
-            for (let i = 29; i >= 0; i--) {
-                const d = new Date(hoy);
-                d.setDate(hoy.getDate() - i);
-                dias30.push(fechaLocalEcuador(d));
-            }
-            const rango30Inicio = rangoDiaEcuadorUTC(dias30[0]).inicio;
-            const rango30Fin = rangoDiaEcuadorUTC(dias30[dias30.length - 1]).fin;
-            const { data: facturas30 } = await supabaseClient.from('facturas').select('id, fecha').eq('centro_id', centroIdActual).gte('fecha', rango30Inicio).lte('fecha', rango30Fin).eq('anulada', false);
-            const ids30 = (facturas30 || []).map(f => f.id);
-            const fechaPorFactura30 = {};
-            (facturas30 || []).forEach(f => { fechaPorFactura30[f.id] = f.fecha; });
-            const map30 = {};
-            dias30.forEach(d => map30[d] = 0);
-            if (ids30.length) {
-                const { data: items30 } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').eq('centro_id', centroIdActual).in('factura_id', ids30);
-                (items30 || []).forEach(it => {
-                    const fUTC = fechaPorFactura30[it.factura_id];
-                    if (!fUTC) return;
-                    const fechaLocal = fechaLocalEcuador(new Date(fUTC));
-                    if (map30[fechaLocal] !== undefined) map30[fechaLocal] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
-                });
-            }
-            const valores30 = Object.values(map30);
-            document.getElementById('max30').textContent = `máx ${Math.max(...valores30, 0).toFixed(2)} qq`;
-            if (graficos.g30) graficos.g30.destroy();
-            graficos.g30 = new Chart(document.getElementById('grafico30Dias'), {
-                type: 'line',
-                data: { labels: Object.keys(map30).map(d => d.substring(5).split('-').reverse().join('/')), datasets: [{ label: 'Quintales', data: valores30, borderColor: '#4d7c2a', backgroundColor: 'rgba(77,124,42,0.15)', fill: true, tension: 0.3, pointRadius: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { ticks: { maxTicksLimit: 8 } } } }
-            });
-
-            const meses = [];
-            for (let i = 5; i >= 0; i--) {
-                const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
-                meses.push({
-                    clave: fechaLocalEcuador(d).substring(0, 7),
-                    label: fechaLocalEcuador(d).substring(5, 7)
-                });
-            }
-            const inicio6M = rangoDiaEcuadorUTC(meses[0].clave + '-01').inicio;
-            const fin6M = rangoDiaEcuadorUTC(fechaLocalEcuador(hoy)).fin;
-            const { data: facturas6M } = await supabaseClient.from('facturas').select('id, fecha').eq('centro_id', centroIdActual).gte('fecha', inicio6M).lte('fecha', fin6M).eq('anulada', false);
-            const ids6M = (facturas6M || []).map(f => f.id);
-            const fechaPorFact6M = {};
-            (facturas6M || []).forEach(f => { fechaPorFact6M[f.id] = f.fecha; });
-            const mapMes = {};
-            meses.forEach(m => mapMes[m.clave] = 0);
-            if (ids6M.length) {
-                const { data: items6M } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').eq('centro_id', centroIdActual).in('factura_id', ids6M);
-                (items6M || []).forEach(it => {
-                    const fUTC = fechaPorFact6M[it.factura_id];
-                    if (!fUTC) return;
-                    const mesLocal = fechaLocalEcuador(new Date(fUTC)).substring(0, 7);
-                    if (mapMes[mesLocal] !== undefined) mapMes[mesLocal] += parseFloat(it.peso_neto || 0) / kgPorQuintal;
-                });
-            }
-            const valoresMes = meses.map(m => mapMes[m.clave]);
-            document.getElementById('maxMensual').textContent = `máx ${Math.max(...valoresMes, 0).toFixed(2)} qq`;
-            if (graficos.gMensual) graficos.gMensual.destroy();
-            graficos.gMensual = new Chart(document.getElementById('graficoMensual'), {
-                type: 'bar',
-                data: { labels: meses.map(m => m.label), datasets: [{ label: 'Quintales', data: valoresMes, backgroundColor: '#4d7c2a', borderRadius: 6 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-            });
-
-            const { data: agris } = await supabaseClient.from('agricultores').select('id, nombre').eq('centro_id', centroIdActual);
-            const nombrePorId = {};
-            (agris || []).forEach(a => nombrePorId[a.id] = a.nombre);
-            const { data: facturasTop } = await supabaseClient.from('facturas').select('id, agricultor_id, fecha').eq('centro_id', centroIdActual).gte('fecha', rango30Inicio).lte('fecha', rango30Fin).eq('anulada', false);
-            const idsTop = (facturasTop || []).map(f => f.id);
-            const agriPorFact = {};
-            (facturasTop || []).forEach(f => { agriPorFact[f.id] = f.agricultor_id; });
-            const kgPorAgri = {};
-            if (idsTop.length) {
-                const { data: itemsTop } = await supabaseClient.from('compra_items').select('factura_id, peso_neto').eq('centro_id', centroIdActual).in('factura_id', idsTop);
-                (itemsTop || []).forEach(it => {
-                    const aid = agriPorFact[it.factura_id];
-                    if (!aid) return;
-                    kgPorAgri[aid] = (kgPorAgri[aid] || 0) + parseFloat(it.peso_neto || 0);
-                });
-            }
-            const top5 = Object.entries(kgPorAgri)
-                .map(([id, kg]) => ({ nombre: (nombrePorId[id] || 'Agricultor').split(' ')[0], qq: kg / kgPorQuintal }))
-                .sort((a, b) => b.qq - a.qq)
-                .slice(0, 5);
-
-            const labelsTop = top5.map(t => t.nombre);
-            const valoresTop = top5.map(t => t.qq);
-            document.getElementById('maxTop5').textContent = `máx ${Math.max(...valoresTop, 0).toFixed(2)} qq`;
-            if (graficos.gTop5) graficos.gTop5.destroy();
-            graficos.gTop5 = new Chart(document.getElementById('graficoTop5'), {
-                type: 'bar',
-                data: { labels: labelsTop, datasets: [{ label: 'Quintales', data: valoresTop, backgroundColor: '#4d7c2a', borderRadius: 6 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-            });
         }
 
         async function cargarMetasCentro(mesActual, qqMes, ingMes) {
@@ -3181,8 +3005,8 @@ return true;
                 ? `Compra mensual (quintales): ${qqMes.toFixed(2)} de ${metaQq} qq (${((qqMes/metaQq)*100).toFixed(0)}%).`
                 : 'Compra mensual (quintales): sin meta.';
             document.getElementById('metaIngresosTexto').textContent = metaIng > 0
-                ? `Ingresos del mes: $${ingMes.toFixed(2)} de $${metaIng.toFixed(2)} (${((ingMes/metaIng)*100).toFixed(0)}%).`
-                : 'Ingresos del mes: sin meta.';
+                ? `Compras del mes: $${ingMes.toFixed(2)} de $${metaIng.toFixed(2)} (${((ingMes/metaIng)*100).toFixed(0)}%).`
+                : 'Compras del mes: sin meta.';
         }
 
         document.getElementById('btnGuardarMetas').addEventListener('click', async () => {
@@ -6090,7 +5914,7 @@ function renderizarGraficoConversion(facturas) {
       <thead>
         <tr class="text-gray-500">
           <th class="py-1.5 pr-2">Producto</th>
-          <th class="py-1.5 px-2 text-right">Comprado en el mes (qq)</th>
+          <th class="py-1.5 px-2 text-right">Comprado en el período (qq)</th>
           <th class="py-1.5 px-2 text-right">Seco est. (qq)</th>
           <th class="py-1.5 pl-2 text-right">Relación usada</th>
         </tr>
@@ -6517,6 +6341,7 @@ function renderizarNominaSectorizada() {
     <script src="./cuentas.js"></script>
     <script src="./firma.js"></script>
     <script src="./caja.js"></script>
+    <script src="./control.js"></script>
     <script src="./modulos.js"></script>
     <!-- ====================================== -->
       <script>
