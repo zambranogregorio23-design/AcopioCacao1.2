@@ -575,7 +575,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes };
+  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {

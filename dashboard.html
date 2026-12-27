@@ -267,6 +267,7 @@
         <button type="button" id="tabClientes">Clientes</button>
         <div class="grupo">Finanzas</div>
         <button type="button" id="tabCaja">Caja</button>
+        <button type="button" id="tabAnticipos">Anticipos</button>
         <button type="button" id="tabTesoreriaNomina">Tesorería y nómina</button>
         <button type="button" id="tabNomina">Empleados</button>
         <button type="button" id="tabActivos">Activos</button>
@@ -1681,6 +1682,11 @@
                         <span class="text-gray-700 font-semibold">Neto a pagar</span>
                         <span class="text-lg font-bold verde-oliva-text" id="resNeto">$0,00</span>
                     </div>
+                    <div class="hidden space-y-2" id="bloqueAnticipo">
+                        <div class="flex justify-between"><span class="text-gray-500">Anticipo pendiente</span><span class="font-semibold" id="resAnticipoSaldo">$0,00</span></div>
+                        <div class="flex justify-between items-center"><label for="descAnticipo" class="text-gray-500">Descontar anticipo</label><input type="number" step="0.01" min="0" id="descAnticipo" style="width:110px;text-align:right"></div>
+                        <div class="flex justify-between"><span class="text-gray-700 font-semibold">Entregar hoy</span><span class="font-bold" id="resEntregar">$0,00</span></div>
+                    </div>
                     <div class="flex justify-between"><span class="text-gray-500">Efectivo / Transferencia</span><span class="font-semibold" id="resEfectivoTransf">$0,00 / $0,00</span></div>
                 </div>
 
@@ -2390,6 +2396,7 @@ window.addEventListener('online', () => { window.__forceOffline = false; });
         let graficos = {};
         let agricultoresCache = [];
         let agricultorSeleccionado = null;
+        let anticipo = { id: null, saldo: 0, manual: null };
         let productoSeleccionado = 'Cacao seco';
         let unidadSeleccionada = 'lb';
         let pesadasActuales = [];
@@ -3178,8 +3185,44 @@ return true;
   lista.classList.remove('hidden');
 }
 
+        // anticipo del agricultor elegido; manual = null significa descontar todo lo que alcance
+        async function cargarAnticipo() {
+            const id = agricultorSeleccionado?.id || null;
+            if (anticipo.id !== id) anticipo = { id, saldo: 0, manual: null };
+            if (!id || navigator.onLine === false) { anticipo.saldo = 0; actualizarResumenFactura(); return; }
+            const { data } = await supabaseClient.from('agricultores').select('saldo_anticipos').eq('id', id).maybeSingle();
+            let saldo = parseFloat(data?.saldo_anticipos || 0);
+            if (facturaEnCorreccionId) {
+                // lo que ya descontó la factura que se corrige vuelve a estar disponible
+                const { data: previa } = await supabaseClient.from('facturas').select('agricultor_id, descuento_anticipos').eq('id', facturaEnCorreccionId).maybeSingle();
+                if (previa && previa.agricultor_id === id) {
+                    const usado = parseFloat(previa.descuento_anticipos || 0);
+                    saldo += usado;
+                    if (anticipo.manual === null) anticipo.manual = usado;
+                }
+            }
+            if (anticipo.id !== id) return;
+            anticipo.saldo = saldo;
+            actualizarResumenFactura();
+        }
+        function anticipoAplicado(neto) {
+            if (!anticipo.saldo || anticipo.id !== agricultorSeleccionado?.id) return 0;
+            const tope = Math.min(anticipo.saldo, neto);
+            const valor = anticipo.manual === null ? tope : Math.min(Math.max(anticipo.manual, 0), tope);
+            return Math.round(valor * 100) / 100;
+        }
+        document.getElementById('descAnticipo').addEventListener('input', (e) => {
+            anticipo.manual = e.target.value === '' ? 0 : parseFloat(e.target.value);
+            actualizarResumenFactura();
+        });
+        // al salir del campo se muestra lo que realmente se descontará
+        document.getElementById('descAnticipo').addEventListener('change', () => { document.getElementById('descAnticipo').blur(); actualizarResumenFactura(); });
+        document.getElementById('tabComprar').addEventListener('click', () => cargarAnticipo());
+
         window.seleccionarAgricultor = (id) => {
             agricultorSeleccionado = agricultoresCache.find(a => a.id === id);
+            anticipo = { id: null, saldo: 0, manual: null };
+            cargarAnticipo();
             const etiquetaAg = formatearNombreAgricultorEtiqueta(agricultorSeleccionado);
 document.getElementById('buscarAgricultor').value = etiquetaAg;
 document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: ${etiquetaAg} (${agricultorSeleccionado.cedula})`;
@@ -3407,9 +3450,17 @@ document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: $
             const retencionPct = conFacturaSeleccionado ? 0 : retencionDefecto;
             const retencion = baseRetencion * (retencionPct / 100);
             const neto = totalBruto - retencion;
+            const descAnticipo = anticipoAplicado(neto);
+            const aPagar = neto - descAnticipo;
 
-            let efectivo = metodoPagoSeleccionado === 'efectivo' ? neto : (metodoPagoSeleccionado === 'mixto' ? neto / 2 : 0);
-            let transferencia = metodoPagoSeleccionado === 'transferencia' ? neto : (metodoPagoSeleccionado === 'mixto' ? neto / 2 : 0);
+            document.getElementById('bloqueAnticipo').classList.toggle('hidden', !(anticipo.saldo > 0 && anticipo.id === agricultorSeleccionado?.id));
+            document.getElementById('resAnticipoSaldo').textContent = `$${anticipo.saldo.toFixed(2).replace('.', ',')}`;
+            const campoAnticipo = document.getElementById('descAnticipo');
+            if (document.activeElement !== campoAnticipo) campoAnticipo.value = descAnticipo.toFixed(2);
+            document.getElementById('resEntregar').textContent = `$${aPagar.toFixed(2).replace('.', ',')}`;
+
+            let efectivo = metodoPagoSeleccionado === 'efectivo' ? aPagar : (metodoPagoSeleccionado === 'mixto' ? aPagar / 2 : 0);
+            let transferencia = metodoPagoSeleccionado === 'transferencia' ? aPagar : (metodoPagoSeleccionado === 'mixto' ? aPagar / 2 : 0);
 
             if (metodoPagoSeleccionado === 'mixto') {
                 const efMixto = parseFloat(document.getElementById('compraMontoEfectivo').value || 0);
@@ -3460,9 +3511,11 @@ document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: $
             const retencionPct = conFactura ? 0 : retencionDefecto;
             const retencion = baseRetencion * (retencionPct / 100);
             const neto = total - retencion;
+            const descAnticipo = anticipoAplicado(neto);
+            const aPagar = Math.round((neto - descAnticipo) * 100) / 100;
 
-            let efectivo = metodo === 'efectivo' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
-            let transferencia = metodo === 'transferencia' ? neto : (metodo === 'mixto' ? neto / 2 : 0);
+            let efectivo = metodo === 'efectivo' ? aPagar : (metodo === 'mixto' ? aPagar / 2 : 0);
+            let transferencia = metodo === 'transferencia' ? aPagar : (metodo === 'mixto' ? aPagar / 2 : 0);
 
             if (metodo === 'mixto') {
                 const efMixto = parseFloat(document.getElementById('compraMontoEfectivo').value || 0);
@@ -3482,7 +3535,7 @@ document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: $
                 agricultor: agricultorSeleccionado,
                 codigoFinca,
                 items: itemsFactura,
-                total, retencion, neto, efectivo, transferencia, bonoAcumulado,
+                total, retencion, neto, efectivo, transferencia, bonoAcumulado, descAnticipo,
                 conFactura, metodo, retencionPct,
                 estadoTransferencia, voucher,
                 reemplazaId: facturaEnCorreccionId
@@ -3532,6 +3585,11 @@ let ticketTexto = `${encabezadoCentro}TICKET DE COMPRA\n------------------------
             }
             ticketTexto += l(`Retención ${retencionPct}%`, `$${fmt(retencion)}`) + '\n';
             ticketTexto += l('NETO', `$${fmt(neto)}`) + '\n';
+            if (descAnticipo > 0) {
+                ticketTexto += l('Anticipo descontado', `-$${fmt(descAnticipo)}`) + '\n';
+                ticketTexto += l('Saldo anticipo', `$${fmt(anticipo.saldo - descAnticipo)}`) + '\n';
+                ticketTexto += l('ENTREGADO', `$${fmt(aPagar)}`) + '\n';
+            }
             ticketTexto += l('Efectivo', `$${fmt(efectivo)}`) + '\n';
             ticketTexto += l('Transferencia', `$${fmt(transferencia)}`) + '\n';
             ticketTexto += l('Bono acumulado', `$${fmt(bonoAcumulado)}`) + '\n\n';
@@ -3648,6 +3706,7 @@ try {
     con_factura: t.conFactura,
     codigo_finca: t.codigoFinca,
     bono_acumulado: t.bonoAcumulado,
+    descuento_anticipos: t.descAnticipo || 0,
     estado_transferencia: estadoTransfGuardar,
     voucher: t.voucher || null,
     creado_por: user ? user.id : null,
@@ -3770,6 +3829,8 @@ try {
   }
 
   if (guardadoOk) {
+    anticipo = { id: null, saldo: 0, manual: null };
+    setTimeout(cargarAnticipo, 0);
     if (t.reemplazaId) {
       await supabaseClient.from('compra_items').delete().eq('factura_id', t.reemplazaId).eq('centro_id', centroId);
       await supabaseClient.from('facturas').delete().eq('id', t.reemplazaId).eq('centro_id', centroId);
@@ -4423,6 +4484,8 @@ try {
     agricultorSeleccionado = agri;
     document.getElementById('buscarAgricultor').value = agri.nombre;
     document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: ${agri.nombre} (${agri.cedula})`;
+    anticipo = { id: null, saldo: 0, manual: null };
+    cargarAnticipo();
   }
 
   itemsFactura = items.map(it => {
@@ -4593,7 +4656,11 @@ try {
             document.getElementById('transPendientes').textContent = `${transP.c} · $${transP.m.toFixed(2)}`;
             document.getElementById('transSinRealizar').textContent = `${transS.c} · $${transS.m.toFixed(2)}`;
 
-            if (periodoCaja === 'diario') actualizarCuadre(ef);
+            if (periodoCaja === 'diario') {
+                // lo que de verdad entró y salió hoy de la caja: compras, gastos, anticipos y traspasos
+                const { data: movimiento, error: errMov } = await supabaseClient.rpc('caja_movimiento_hoy');
+                actualizarCuadre(!errMov && movimiento !== null ? Number(movimiento) : -(ef + totalGastos));
+            }
 
             dibujarGraficoTendencia(facturasPeriodo || []);
 
@@ -4738,6 +4805,7 @@ try {
             }
         }
 
+        // efectivoHoy es el movimiento neto de la caja (negativo cuando salió dinero)
         function actualizarCuadre(efectivoHoy) {
             efectivoDelDia = efectivoHoy;
             const inicial = parseFloat(document.getElementById('efectivoInicial').value || 0);
@@ -6363,6 +6431,7 @@ function renderizarNominaSectorizada() {
     <script src="./offline.js" defer></script>
     <script src="./fincas.js"></script>
     <script src="./trazabilidad.js"></script>
+    <script src="./anticipos.js"></script>
     <script src="./modulos.js"></script>
     <!-- ====================================== -->
       <script>
