@@ -161,7 +161,7 @@
         <td style="white-space:nowrap"><button class="btn" data-editar-s="${s.id}">Editar</button> <button class="btn peligro" data-borrar-s="${s.id}">Eliminar</button></td></tr>`), 'Aún no hay sucursales.')}</div>
       <div class="caja"><h3>Usuarios y permisos</h3><p class="suave">El operador con sucursal asignada ve solo las compras, lotes, gastos y cierres de esa sucursal.</p>${tabla(['Correo', 'Rol', 'Sucursal', ''], usuarios.map((u) => u.rol === 'superadmin'
         ? `<tr><td>${esc(u.correo)}</td><td>Propietario</td><td>${esc(nombreSucursal(u.bodega_id))}</td><td></td></tr>`
-        : `<tr data-u="${u.id}"><td>${esc(u.correo)}</td><td><select data-rol>${opciones([['admin', 'Administrador'], ['operador', 'Operador'], ['consulta', 'Solo consulta']], u.rol)}</select></td>
+        : `<tr data-u="${u.id}"><td>${esc(u.correo)}</td><td><select data-rol>${opciones([['admin', 'Administrador'], ['operador', 'Operador'], ['comprador', 'Comprador / Calificador'], ['consulta', 'Solo consulta']], u.rol)}</select></td>
            <td><select data-suc>${opciones(sucursales.map((s) => [s.id, s.nombre]), u.bodega_id, 'Sin asignar')}</select></td><td><button class="btn" data-guardar-u>Guardar</button></td></tr>`), 'No hay usuarios.')}</div>`;
     el.querySelectorAll('[data-editar-s]').forEach((b) => b.addEventListener('click', () => {
       const s = sucursales.find((x) => x.id === b.dataset.editarS);
@@ -731,6 +731,8 @@
     ['tabSucursales', 'tabReportes', 'tabFirma'].forEach((id) => { document.getElementById(id).style.display = admin() ? '' : 'none'; });
     ['tabExportaciones', 'tabContratos', 'tabClientes', 'tabTesoreriaNomina', 'tabNomina', 'tabActivos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
     if (rolUsuario === 'operador') cargarSucursales().catch(() => {});
+    document.body.classList.toggle('solo-compras', soloCompras);
+    if (soloCompras) document.querySelectorAll('#appNav button').forEach((b) => { if (!['tabComprar', 'tabAgricultores'].includes(b.id)) b.style.display = 'none'; });
   };
 
   // al entrar: panel consolidado (o el acceso directo pedido por la URL)
@@ -741,7 +743,7 @@
       primera = false;
       window.aplicarPermisosUI();
       const pedido = { '#comprar': 'tabComprar', '#facturas': 'tabFacturas', '#caja': 'tabCaja' }[location.hash];
-      const destino = pedido || (navigator.onLine === false ? 'tabComprar' : 'tabPanel');
+      const destino = soloCompras ? 'tabComprar' : pedido || (navigator.onLine === false ? 'tabComprar' : 'tabPanel');
       return document.getElementById(destino).click();
     }
     tabOriginal(nombre);
