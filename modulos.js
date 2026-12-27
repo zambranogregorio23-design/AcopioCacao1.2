@@ -55,8 +55,15 @@
 
   async function cargarSucursales() {
     sucursales = await pedir(db().from('agencias_bodegas').select('id, nombre, tipo, ubicacion').eq('activa', true).neq('tipo', 'TRANSITO').order('nombre'));
-    const previo = verSel.value;
-    verSel.innerHTML = opciones(sucursales.map((s) => [s.id, s.nombre]), previo, 'Todas las sucursales');
+    // el operador con centro asignado solo ve el suyo
+    if (rolUsuario === 'operador') {
+      const { data: { session } } = await db().auth.getSession();
+      const perfil = await pedir(db().from('perfiles').select('bodega_id').eq('id', session.user.id).single());
+      const propia = sucursales.filter((s) => s.id === perfil?.bodega_id);
+      if (propia.length) { sucursales = propia; window.miSucursal = propia[0].id; }
+    }
+    const previo = window.miSucursal || verSel.value;
+    verSel.innerHTML = opciones(sucursales.map((s) => [s.id, s.nombre]), previo, window.miSucursal ? undefined : 'Todas las sucursales');
     marcarSucursal();
   }
 
@@ -692,7 +699,8 @@
   window.aplicarPermisosUI = function () {
     permisosOriginales();
     ['tabSucursales', 'tabReportes', 'tabFirma'].forEach((id) => { document.getElementById(id).style.display = admin() ? '' : 'none'; });
-    ['tabExportaciones', 'tabContratos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
+    ['tabExportaciones', 'tabContratos', 'tabClientes', 'tabTesoreriaNomina', 'tabNomina', 'tabActivos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
+    if (rolUsuario === 'operador') cargarSucursales().catch(() => {});
   };
 
   // al entrar: panel consolidado (o el acceso directo pedido por la URL)

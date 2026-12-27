@@ -60,7 +60,8 @@
         ...visibles.map((f) => [diaEc(f.fecha), hora(f.fecha), f.numero, f.sucursal, f.agricultor, f.cedula, f.producto, cantidad(f), num(qq(f)), f.precio, f.total].map(celda).join(','))].join('\n'));
     });
     supabaseClient.from('agencias_bodegas').select('id, nombre').eq('activa', true).neq('tipo', 'TRANSITO').order('nombre').then(({ data }) => {
-      zona.querySelector('[data-f="centro"]').insertAdjacentHTML('beforeend', (data || []).map((b) => `<option value="${esc(b.id)}">${esc(b.nombre)}</option>`).join(''));
+      zona.querySelector('[data-f="centro"]').insertAdjacentHTML('beforeend', (data || []).filter((b) => !window.miSucursal || b.id === window.miSucursal).map((b) => `<option value="${esc(b.id)}">${esc(b.nombre)}</option>`).join(''));
+      if (window.miSucursal) zona.querySelector('[data-f="centro"] option[value=""]').remove();
       seguirSucursal();
     });
   }

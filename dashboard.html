@@ -491,8 +491,9 @@
 
     const selBod = document.getElementById('kdxBodegaId');
     if (selBod) {
-      selBod.innerHTML = bodegasCache.length
-        ? bodegasCache.map(b => `<option value="${b.id}">${b.codigo ? b.codigo + ' - ' : ''}${b.nombre}</option>`).join('')
+      const propias = bodegasCache.filter(b => !window.miSucursal || b.id === window.miSucursal);
+      selBod.innerHTML = propias.length
+        ? propias.map(b => `<option value="${b.id}">${b.codigo ? b.codigo + ' - ' : ''}${b.nombre}</option>`).join('')
         : '<option value="">Sin bodegas</option>';
     }
 
