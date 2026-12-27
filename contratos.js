@@ -132,11 +132,14 @@
 
   // Bloque adicional del expediente de un embarque
   window.extraExpediente = async function extraExpediente(z, e, lotes, { editable, recargar, docs }) {
-    const [contratos, embarques, clientes] = await Promise.all([
+    const ids = e.exportacion_lotes.map((x) => x.lote_id);
+    const [contratos, embarques, clientes, labores] = await Promise.all([
       pedir(db().from('contratos').select('*').order('codigo')),
       leerEmbarques(),
       pedir(db().from('terceros_socios').select('id, razon_social').eq('es_cliente', true)),
+      ids.length ? pedir(db().from('labores_lote').select('lote_id, tipo, fecha, dias_carencia').in('lote_id', ids)) : [],
     ]);
+    const enEspera = window.lotesEnCarencia(labores);
     const contrato = contratos.find((c) => c.id === e.contrato_id);
     const cliente = clientes.find((c) => c.id === e.cliente_id)?.razon_social;
     const filas = e.exportacion_lotes.map((x) => ({ codigo: lotes[x.lote_id]?.codigo || '—', producto: lotes[x.lote_id]?.producto || '—', qq: Number(x.cantidad) }));
@@ -161,6 +164,7 @@
         ${Object.entries(docs).map(([k, t2]) => `<div><label>N.º ${esc(t2)}</label><input data-numero="${k}" value="${esc(e.documentos_datos?.[k])}" ${dis}></div>`).join('')}
         ${editable ? '<div><button class="btn" type="submit">Guardar contrato y documentos</button></div>' : ''}</form>
       ${resumen}
+      ${enEspera.map((x) => `<p>${chip(`Lote ${lotes[x.lote_id]?.codigo || ''} en espera por fumigación hasta ${fecha(x.hasta)}`, 'aviso')}</p>`).join('')}
       <div class="filtros" style="margin-top:8px"><button type="button" class="btn" data-empaque ${filas.length ? '' : 'disabled'}>Imprimir lista de empaque</button></div>`;
     const actualizar = (boton, cambio, mensaje) => enviar(boton, async () => { await pedir(db().from('exportaciones').update(cambio).eq('id', e.id)); aviso(mensaje); await recargar(); });
     z.querySelector('form').addEventListener('submit', (ev) => {

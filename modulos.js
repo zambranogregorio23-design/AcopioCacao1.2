@@ -268,8 +268,9 @@
         <div><label>Resultado</label><select name="res">${opciones([['APTO', 'Apto para embarque'], ['EN_PROCESO', 'En secado / proceso'], ['OBSERVADO', 'Observado (bloquear)']], ['APTO', 'EN_PROCESO', 'OBSERVADO'].includes(l.estado) ? l.estado : 'EN_PROCESO')}</select></div>
         <div style="grid-column:1/-1"><label>Observaciones</label><input name="n"></div>
         <div><button class="btn pri" type="submit">Registrar análisis</button></div></form>` : '<div></div>'}
-      </div></div>`;
+      </div><div id="extraLote"></div></div>`;
     z.querySelector('[data-cerrar]').addEventListener('click', () => { z.innerHTML = ''; });
+    await window.extraLote(z.querySelector('#extraLote'), l, () => abrir('tabCalidad'));
     z.querySelector('#formAnalisis')?.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));
@@ -530,7 +531,7 @@
   }
 
   // ---------- Reportes y auditoría ----------
-  const TABLAS = { productos: 'Producto', precios_producto: 'Precio de venta', documentos_comerciales: 'Compra', gastos: 'Gasto', cierres_caja: 'Cierre de caja', movimientos_tesoreria: 'Movimiento de dinero', lotes: 'Lote', analisis_calidad: 'Análisis de calidad', exportaciones: 'Embarque', exportacion_lotes: 'Lote en embarque', exportacion_costos: 'Costo de exportación', guias_transferencia: 'Traslado', agencias_bodegas: 'Sucursal', perfiles: 'Usuario', terceros_socios: 'Productor / cliente' };
+  const TABLAS = { productos: 'Producto', precios_producto: 'Precio de venta', documentos_comerciales: 'Compra', gastos: 'Gasto', cierres_caja: 'Cierre de caja', movimientos_tesoreria: 'Movimiento de dinero', lotes: 'Lote', analisis_calidad: 'Análisis de calidad', labores_lote: 'Labor de lote', contratos: 'Contrato', cobros_exportacion: 'Cobro', apoyos_productor: 'Apoyo a productor', exportaciones: 'Embarque', exportacion_lotes: 'Lote en embarque', exportacion_costos: 'Costo de exportación', guias_transferencia: 'Traslado', agencias_bodegas: 'Sucursal', perfiles: 'Usuario', terceros_socios: 'Productor / cliente' };
   const ACCIONES = { INSERT: 'Creó', UPDATE: 'Editó', DELETE: 'Borró' };
   let desde = null;
   let hasta = null;
@@ -577,7 +578,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el) };
+  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
