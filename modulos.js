@@ -104,6 +104,9 @@
   async function sucursalesUsuarios(el) {
     await cargarSucursales();
     const usuarios = await pedir(db().rpc('listar_usuarios'));
+    const selCentro = document.getElementById('nuevoUsuarioCentro');
+    const elegido = selCentro.value;
+    selCentro.innerHTML = opciones(sucursales.map((x) => [x.id, x.nombre]), elegido, '-- Elige el centro --');
     el.querySelector('[data-zona]').innerHTML = `
       <div id="editorSuc"></div>
       <div class="caja"><h3>Sucursales y centros de acopio</h3>${tabla(['Nombre', 'Tipo', 'Ubicación', 'Usuarios', ''], sucursales.map((s) => `<tr><td><b>${esc(s.nombre)}</b></td><td>${esc(s.tipo)}</td><td>${esc(s.ubicacion || '—')}</td><td>${usuarios.filter((u) => u.bodega_id === s.id).length}</td>

@@ -2032,6 +2032,8 @@
                     <div><label>Correo</label><input type="email" id="nuevoUsuarioEmail" autocomplete="off"></div>
                     <div><label>Clave inicial (mínimo 8 caracteres)</label><input type="password" id="nuevoUsuarioClave" autocomplete="new-password"></div>
                     <div><label>Rol</label><select id="nuevoUsuarioRol"><option value="operador">Operador</option><option value="consulta">Solo consulta</option><option value="admin">Administrador</option></select></div>
+                    <div><label>Centro donde trabajará</label><select id="nuevoUsuarioCentro"></select></div>
+                    <p class="text-xs text-gray-500">El operador ve solo las compras, gastos, pagos y cierres que él registra hoy en ese centro.</p>
                     <button type="button" id="btnCrearUsuario" class="btn-outline w-full">Crear usuario</button>
                     <p id="mensajeUsuario" class="text-center text-sm"></p>
                 </div>
@@ -5245,6 +5247,10 @@ try {
             const sel = document.getElementById('centroActivo');
             sel.replaceChildren(new Option('-- Elige tu centro --', ''), ...(centros || []).map(c => new Option(c.nombre, c.id)));
             sel.value = perfil?.bodega_id || '';
+            const selUsuario = document.getElementById('nuevoUsuarioCentro');
+            const elegido = selUsuario.value;
+            selUsuario.replaceChildren(new Option('-- Elige el centro --', ''), ...(centros || []).map(c => new Option(c.nombre, c.id)));
+            selUsuario.value = elegido;
         }
 
         function avisoCentro(texto, ok) {
@@ -5281,8 +5287,16 @@ try {
         document.getElementById('btnCrearUsuario').addEventListener('click', async () => {
             const btn = document.getElementById('btnCrearUsuario');
             const msg = document.getElementById('mensajeUsuario');
+            const rol = document.getElementById('nuevoUsuarioRol').value;
+            const centroUsuario = document.getElementById('nuevoUsuarioCentro').value;
+            if (rol === 'operador' && !centroUsuario) {
+                msg.textContent = 'Elige el centro donde trabajará el operador.';
+                msg.className = 'text-center text-sm text-red-500';
+                return;
+            }
             btn.disabled = true;
             const { error } = await supabaseClient.functions.invoke('crear-usuario', { body: {
+                bodega_id: centroUsuario || null,
                 email: document.getElementById('nuevoUsuarioEmail').value,
                 password: document.getElementById('nuevoUsuarioClave').value,
                 rol: document.getElementById('nuevoUsuarioRol').value
