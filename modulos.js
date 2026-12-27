@@ -732,7 +732,7 @@
     ['tabExportaciones', 'tabContratos', 'tabClientes', 'tabTesoreriaNomina', 'tabNomina', 'tabActivos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
     if (rolUsuario === 'operador') cargarSucursales().catch(() => {});
     document.body.classList.toggle('solo-compras', soloCompras);
-    if (soloCompras) document.querySelectorAll('#appNav button').forEach((b) => { if (!['tabComprar', 'tabAgricultores'].includes(b.id)) b.style.display = 'none'; });
+    if (soloCompras) document.querySelectorAll('#appNav button').forEach((b) => { if (!['tabComprar', 'tabAgricultores', 'tabCaja'].includes(b.id)) b.style.display = 'none'; });
   };
 
   // al entrar: panel consolidado (o el acceso directo pedido por la URL)
@@ -743,7 +743,7 @@
       primera = false;
       window.aplicarPermisosUI();
       const pedido = { '#comprar': 'tabComprar', '#facturas': 'tabFacturas', '#caja': 'tabCaja' }[location.hash];
-      const destino = soloCompras ? 'tabComprar' : pedido || (navigator.onLine === false ? 'tabComprar' : 'tabPanel');
+      const destino = soloCompras ? (location.hash === '#caja' ? 'tabCaja' : 'tabComprar') : pedido || (navigator.onLine === false ? 'tabComprar' : 'tabPanel');
       return document.getElementById(destino).click();
     }
     tabOriginal(nombre);

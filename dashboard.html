@@ -184,7 +184,8 @@
     </style>
     <link rel="stylesheet" href="./shell.css">
 <style>
-  body.solo-compras .dato-centro, body.solo-compras [data-gestion], body.solo-compras #seccionAgricultores > .card:has([data-importar]), body.solo-compras #appNav .grupo { display: none !important; }
+  body.solo-compras .dato-centro, body.solo-compras [data-gestion], body.solo-compras #seccionAgricultores > .card:has([data-importar]), body.solo-compras #appNav .grupo,
+  body.solo-compras #seccionCaja > :not(#cardCuadre) { display: none !important; }
 </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -4595,6 +4596,7 @@ try {
 
         async function cargarCaja() {
             if (!centroValido()) return;
+            if (soloCompras) { await window.cajaEfectivo?.cargar(); return; } // el comprador solo ve su propia caja
             const { inicio, fin } = rangoFechas(periodoCaja);
             const { data: facturasPeriodo } = await supabaseClient.from('facturas')
                 .select('id, neto, efectivo, transferencia, retencion, total, estado_transferencia, fecha, con_factura, anulada').match(delCentro())

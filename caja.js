@@ -63,6 +63,7 @@
       tarjeta.innerHTML = `<h3 class="text-base font-bold mb-2">Caja de hoy</h3><p class="text-sm text-gray-500">${error ? 'No se pudo cargar la caja. Revisa tu conexión.' : 'Elige tu centro de acopio para abrir caja.'}</p>`;
       return;
     }
+    const movil = typeof soloCompras !== 'undefined' && soloCompras; // comprador móvil: su propia caja
     const a = e.apertura;
     const z = e.cierre;
     const esperado = a ? Number(a.total) + Number(e.movimiento) : null;
@@ -70,7 +71,7 @@
     let cuentas = [];
     if (esAdmin) cuentas = (await supabaseClient.from('cuentas_tesoreria').select('id, nombre, saldo_actual').eq('activa', true).order('nombre')).data || [];
 
-    let html = `<h3 class="text-base font-bold mb-1">Caja de hoy · ${esc(e.sucursal)}</h3>`;
+    let html = `<h3 class="text-base font-bold mb-1">${movil ? 'Mi caja de hoy' : 'Caja de hoy'} · ${esc(e.sucursal)}</h3>`;
     if (z) {
       const esp = z.esperado ?? null;
       html += `<p class="text-sm mb-2">Caja cerrada.</p>
@@ -94,14 +95,14 @@
           <div data-apertura>${contador(a.detalle)}<button type="button" class="btn-outline w-full py-2" data-abrir>Guardar corrección</button></div></details>` : ''}`;
     }
 
-    html += `<details class="border-t mt-3 pt-2" data-reponer><summary class="text-sm font-semibold cursor-pointer">Ingresar más efectivo a la caja</summary>
+    if (!movil) html += `<details class="border-t mt-3 pt-2" data-reponer><summary class="text-sm font-semibold cursor-pointer">Ingresar más efectivo a la caja</summary>
       <div class="space-y-2 mt-2">
         <label class="block text-xs">Monto ($)<input type="number" min="0.01" step="0.01" data-monto></label>
         ${esAdmin ? `<label class="block text-xs">De dónde sale<select data-origen><option value="">Dinero que no está en una cuenta registrada</option>${cuentas.map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)} (${usd(c.saldo_actual)})</option>`).join('')}</select></label>` : ''}
         <label class="block text-xs">Detalle<input type="text" maxlength="120" data-nota placeholder="Ej: entregó el propietario"></label>
         <button type="button" class="btn-outline w-full py-2" data-ingresar>Ingresar efectivo</button>
-      </div></details>
-      ${e.ingresos.length ? `<div class="text-xs mt-2">${e.ingresos.map((i) => `<p>${hora(i.hora)} · ingresó <b>${usd(i.monto)}</b> · ${esc(i.concepto)}</p>`).join('')}</div>` : ''}`;
+      </div></details>`;
+    html += `${e.ingresos.length ? `<div class="text-xs mt-2">${e.ingresos.map((i) => `<p>${hora(i.hora)} · ingresó <b>${usd(i.monto)}</b> · ${esc(i.concepto)}</p>`).join('')}</div>` : ''}`;
 
     if (a) {
       html += `<div class="border-t mt-3 pt-2" data-cierre>
@@ -125,7 +126,7 @@
       });
     }
 
-    tarjeta.querySelector('[data-ingresar]').addEventListener('click', async (ev) => {
+    tarjeta.querySelector('[data-ingresar]')?.addEventListener('click', async (ev) => {
       const monto = Number(tarjeta.querySelector('[data-monto]').value);
       if (!(monto > 0)) return alert('Escriba el monto que ingresa.');
       if (!confirm(`¿Ingresar ${usd(monto)} a la caja?`)) return;
@@ -139,6 +140,7 @@
       cierre.querySelector('[data-cerrar]').addEventListener('click', async (ev) => {
         const d = leer(cierre);
         if (!d) return alert('Revise las cantidades: deben ser números enteros.');
+        if ((await window.offline?.contarPendientes?.()) > 0) return alert('Hay operaciones sin sincronizar. Sincronícelas antes de cerrar la caja.');
         const dif = totalDe(d) - esperado;
         const texto = Math.abs(dif) < 0.005 ? 'La caja cuadra.' : dif > 0 ? `Sobran ${usd(dif)}.` : `Faltan ${usd(-dif)}.`;
         if (!confirm(`Contado ${usd(totalDe(d))}. ${texto}\nDespués de cerrar no se puede cambiar. ¿Cerrar caja?`)) return;
@@ -147,5 +149,43 @@
     }
   }
 
-  window.cajaEfectivo = { cargar };
+  async function compradores() {
+    let tarjeta = document.getElementById('cardCompradores');
+    if ((typeof soloCompras !== 'undefined' && soloCompras) || rolUsuario === 'consulta') { tarjeta?.remove(); return; }
+    const { data } = await supabaseClient.rpc('cajas_compradores');
+    if (!Array.isArray(data) || !data.length) { tarjeta?.remove(); return; }
+    const { data: esAdmin } = await supabaseClient.rpc('es_admin');
+    if (!tarjeta) {
+      tarjeta = document.createElement('div');
+      tarjeta.id = 'cardCompradores';
+      tarjeta.className = 'card';
+      document.getElementById('cardCuadre').after(tarjeta);
+    }
+    tarjeta.innerHTML = `<h3 class="text-base font-bold mb-1">Cajas de compradores móviles</h3>
+      <p class="text-xs text-gray-500 mb-2">Registre aquí el efectivo que entrega a cada comprador y el que le devuelve.</p>${data.map((x) => `
+      <div class="border-t pt-2 mt-2" data-comprador="${esc(x.id)}">
+        <p class="text-sm font-semibold">${esc(x.comprador)} <span class="text-xs text-gray-500">· ${esc(x.centro)}</span></p>
+        <p class="text-xs">${x.contado != null ? `Cerrada · abrió con ${usd(x.apertura)} · esperado ${usd(x.esperado)} · contado ${usd(x.contado)} · ${diferencia(Number(x.contado) - Number(x.esperado))}`
+          : x.apertura != null ? `Abierta con ${usd(x.apertura)}` : 'Sin abrir hoy'}</p>
+        <p class="text-xs text-gray-500">Compras hoy: ${x.compras} · pagado en efectivo ${usd(x.pagado_efectivo)} · saldo en sistema ${usd(x.saldo)}</p>
+        ${x.detalle_cierre ? `<p class="text-xs text-gray-500">Cierre: ${resumen(x.detalle_cierre)}</p>` : ''}
+        <div class="flex flex-wrap gap-2 mt-1 items-center">
+          <input type="number" min="0.01" step="0.01" placeholder="Monto $" data-monto style="width:7rem;min-width:0">
+          <button type="button" class="btn-outline px-3 py-1 text-xs" data-mover="entregar">Entregar</button>
+          <button type="button" class="btn-outline px-3 py-1 text-xs" data-mover="recibir">Recibir</button>
+          ${esAdmin ? '<label class="text-xs flex items-center gap-1"><input type="checkbox" data-externo style="width:auto">Dinero que no sale de la caja del centro</label>' : ''}
+        </div></div>`).join('')}`;
+    tarjeta.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', async () => {
+      const fila = b.closest('[data-comprador]');
+      const monto = Number(fila.querySelector('[data-monto]').value);
+      const sentido = b.dataset.mover;
+      if (!(monto > 0)) return alert('Escriba el monto.');
+      if (!confirm(`¿${sentido === 'entregar' ? 'Entregar' : 'Recibir'} ${usd(monto)}?`)) return;
+      const externo = sentido === 'entregar' && Boolean(fila.querySelector('[data-externo]')?.checked);
+      if (await llamar(b, 'mover_efectivo_comprador', { p_comprador: fila.dataset.comprador, p_monto: monto, p_sentido: sentido, p_externo: externo })) await cargarTodo();
+    }));
+  }
+  async function cargarTodo() { await cargar(); await compradores(); }
+
+  window.cajaEfectivo = { cargar: cargarTodo };
 })();
