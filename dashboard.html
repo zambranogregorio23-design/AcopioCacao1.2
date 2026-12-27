@@ -1684,7 +1684,7 @@
                 </div>
 
                 <label>Código de finca</label>
-                <input type="text" id="compraFinca" placeholder="001" class="mb-3">
+                <input type="text" id="compraFinca" placeholder="Se toma del registro del agricultor" class="mb-3" readonly>
                 <button type="button" id="btnGenerarTicket" class="btn-primary w-full py-2.5">Guardar factura y generar ticket</button>
             </div>
 
@@ -3983,6 +3983,7 @@ try {
                 nombre, cedula, codigo_finca: codigoFinca, hectareas, telefono, gps,
                 activo: true, centro_id: centroIdActual
             }]).select('codigo_finca').single();
+            if (!error && creado) window.fincas?.mostrarNuevo({ nombre, cedula, codigo_finca: creado.codigo_finca });
             if (error) {
                 msg.textContent = 'Error: ' + error.message;
                 msg.className = 'text-center mt-3 text-sm text-red-500';

@@ -131,6 +131,18 @@
     }
   }
 
+  // ---------- carnet al registrar ----------
+  function mostrarNuevo(a) {
+    cerrar();
+    const v = document.createElement('div');
+    v.id = 'visorCodigo';
+    v.innerHTML = `<div class="caja"><div class="mod-titulo"><h3>Agricultor registrado</h3><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+      <p class="suave">Se le asignó el código de finca <b>${esc(a.codigo_finca)}</b>.</p>${carnet(a)}<button type="button" class="btn pri" data-imprimir>Imprimir carnet</button></div>`;
+    document.body.appendChild(v);
+    v.querySelector('[data-cerrar]').addEventListener('click', cerrar);
+    v.querySelector('[data-imprimir]').addEventListener('click', () => { cerrar(); imprimir([a]); });
+  }
+
   // ---------- botones en las pantallas existentes ----------
   function boton(texto, accion) {
     const b = document.createElement('button');
@@ -142,7 +154,7 @@
   }
 
   const buscador = document.getElementById('buscarAgricultor');
-  buscador.before(boton('▮▯▮ Escanear código de finca', () => abrirEscaner(true)));
+  buscador.before(boton('Buscar por carnet (código de barras)', () => abrirEscaner(true)));
   // un lector físico escribe el código en el buscador y envía Enter
   buscador.addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter') return;
@@ -168,5 +180,5 @@
     zona.appendChild(boton('Imprimir carnet', () => imprimir([a])));
   };
 
-  window.fincas = { barrasSVG, abrirEscaner, buscarPorCodigo };
+  window.fincas = { barrasSVG, abrirEscaner, buscarPorCodigo, mostrarNuevo };
 })();
