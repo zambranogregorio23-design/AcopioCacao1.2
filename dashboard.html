@@ -90,6 +90,12 @@
 #qrContainer img {
   display: block;
   margin: 0 auto;
+  width: 200px;
+  height: 200px;
+  padding: 12px;
+  box-sizing: content-box;
+  background: #fff;
+  image-rendering: pixelated;
 }
 @media print {
   @page { margin: 5mm; }
@@ -102,7 +108,7 @@
   #cardTicket #qrWrapTicket { display: block !important; margin: 10px 0 6px 0 !important; text-align: center !important; }
   #cardTicket #qrContainer { display: block !important; text-align: center !important; }
   #cardTicket #qrContainer canvas { display: none !important; }
-  #cardTicket #qrContainer img { display: block !important; margin: 0 auto !important; width: 150px !important; height: 150px !important; }
+  #cardTicket #qrContainer img { display: block !important; margin: 0 auto !important; width: 200px !important; height: 200px !important; }
   #cardTicket .ticket { white-space: pre-wrap !important; word-break: break-word !important; overflow: visible !important; border: none !important; padding: 0 !important; margin: 0 !important; font-size: 11px !important; line-height: 1.35 !important; }
 }   
 @media print {
@@ -3246,17 +3252,16 @@ let ticketTexto = `${encabezadoCentro}TICKET DE COMPRA\n------------------------
           const qrContainer = document.getElementById('qrContainer');
 qrContainer.innerHTML = '';
 qrTicket = null;
-const textoQrCompacto = ticketTexto
-  .replace(/\n{2,}/g, '\n')
-  .replace(/ -+/g, '\n---')
-  .trim()
-  .slice(0, 650);
+// Solo lo necesario para identificar la compra: menos datos = cuadros grandes y lectura rápida
+const textoQr = [nombreTicket, `Ticket ${ticketId}`, `Fecha ${ahora.toLocaleDateString('es-ES')}`,
+  `CI ${agricultorSeleccionado.cedula}`, `Neto $${fmt(neto)}`]
+  .join('\n').normalize('NFD').replace(/[^\x20-\x7e\n]/g, '').slice(0, 100);
 try {
   qrTicket = new QRCode(qrContainer, {
-    text: textoQrCompacto,
-    width: 150,
-    height: 150,
-    correctLevel: QRCode.CorrectLevel.L
+    text: textoQr,
+    width: 400,
+    height: 400,
+    correctLevel: QRCode.CorrectLevel.M
   });
 } catch (errQr) {
   console.warn('Error generando QR:', errQr);
