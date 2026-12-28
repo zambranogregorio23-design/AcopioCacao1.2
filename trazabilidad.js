@@ -7,7 +7,7 @@
   const num = (v, d = 2) => Number(v || 0).toLocaleString('es-EC', { maximumFractionDigits: d });
   const REVISION = { pendiente: ['Sin revisar', 'aviso'], sin_deforestacion: ['Sin deforestación', 'ok'], con_riesgo: ['Con riesgo', 'mal'] };
   const chip = (t, c) => `<span class="chip ${c}">${esc(t)}</span>`;
-  const puedeEditar = () => rolUsuario !== 'consulta';
+  const puedeEditar = () => window.puedeCampo();
 
   let fincaAbierta = null;
   let embarque = '';
@@ -370,6 +370,6 @@
     });
     const abierta = fincas.find((f) => f.id === fincaAbierta);
     if (abierta) ficha(zonaFicha, abierta, recargar);
-    if (rolUsuario !== 'operador') await origen(el.querySelector('#tOrigen'), fincas);
+    if (rolUsuario !== 'operador' && !document.body.classList.contains('solo-campo')) await origen(el.querySelector('#tOrigen'), fincas);
   };
 })();

@@ -57,7 +57,7 @@
       pedir(db().from('finca_documentos').select('*').eq('tercero_id', f.id).eq('anulado', false).order('creado_en')),
     ]);
     const falta = todas?.[f.id]?.faltas;
-    const puede = rolUsuario !== 'consulta';
+    const puede = window.puedeCampo();
     zona.innerHTML = `<h3 style="margin-top:16px">Expediente EUDR</h3>
       <p>${falta ? conforme(falta) : chip('Sin conexión', 'aviso')} ${falta?.length ? `<span class="suave">Falta: ${esc(falta.join(', '))}.</span>` : ''}</p>
       ${documentos.map((d) => `<div class="fila"><span>${esc(TIPOS[d.tipo])}${d.numero ? ' · N.º ' + esc(d.numero) : ''}${d.vence ? ' · vence ' + dia(d.vence) : ''}</span>

@@ -2137,6 +2137,8 @@ let logoCentroDataUrl = '';
         let rolUsuario = 'operador';
         let soloCampo = false; // técnico de campo: solo la pantalla Campo
         let soloCompras = false; // comprador / calificador: solo Nueva compra y Agricultores
+        // quién puede escribir en fincas y apoyos (el técnico tiene rol de consulta, pero trabaja en campo)
+        window.puedeCampo = () => rolUsuario !== 'consulta' || soloCampo;
         let menuAbiertoId = null;
 
         let facturaEnCorreccionId = null;

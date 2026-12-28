@@ -755,7 +755,7 @@
     if (soloCompras) document.querySelectorAll('#appNav button').forEach((b) => { if (!['tabComprar', 'tabAgricultores', 'tabCaja'].includes(b.id)) b.style.display = 'none'; });
     document.body.classList.toggle('solo-campo', soloCampo);
     document.getElementById('tabCampo').style.display = soloCampo || admin() ? '' : 'none';
-    if (soloCampo) document.querySelectorAll('#appNav button').forEach((b) => { b.style.display = b.id === 'tabCampo' ? '' : 'none'; });
+    if (soloCampo) document.querySelectorAll('#appNav button').forEach((b) => { b.style.display = ['tabCampo', 'tabTrazabilidad', 'tabApoyos'].includes(b.id) ? '' : 'none'; });
   };
 
   // al entrar: panel consolidado (o el acceso directo pedido por la URL)

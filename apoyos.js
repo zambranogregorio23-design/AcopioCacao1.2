@@ -83,7 +83,7 @@
     const unicos = (campo) => [...new Set(agricultores.map((a) => (a[campo] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
     const siglas = [...new Set([...Object.keys(SIGLAS), ...agricultores.flatMap((a) => a.certificaciones || [])])];
     const opcion = (v, t, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`;
-    const edita = rolUsuario !== 'consulta';
+    const edita = window.puedeCampo();
 
     el.innerHTML = `<div class="mod-titulo"><h2>Apoyo a productores</h2><div class="filtros"><button type="button" class="btn pri" data-exp-padron>Exportar productores</button><button type="button" class="btn" data-exp-apoyos>Exportar apoyos</button></div></div>
       <form class="caja campos" data-filtros>

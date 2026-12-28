@@ -40,7 +40,7 @@
     detener();
     let lista = [];
     let sinRed = false;
-    const { data, error } = await supabaseClient.from('agricultores').select('id, nombre, cedula, codigo_finca, telefono, recinto, zona, gps, poligono').order('nombre');
+    const { data, error } = await supabaseClient.from('agricultores').select('id, nombre, cedula, codigo_finca, telefono, hectareas, recinto, zona, gps, poligono').order('nombre');
     if (!error && data) {
       lista = data;
       try { localStorage.setItem('campo_agricultores', JSON.stringify(data)); } catch { /* sin almacenamiento */ }
@@ -57,6 +57,7 @@
           <div><label>Cédula o RUC</label><input name="cedula" inputmode="numeric" required></div>
           <div><label>Foto (opcional)</label><input type="file" name="archivo" accept="image/*"></div>
           <div><label>Teléfono</label><input name="telefono" inputmode="tel"></div>
+          <div><label>Hectáreas de cacao</label><input name="hectareas" type="number" min="0.01" step="0.01"></div>
           <div><label>Recinto</label><input name="recinto"></div>
           <div><label>Zona</label><input name="zona"></div>
           <div><label>Ubicación GPS</label><input name="gps" placeholder="latitud, longitud"><button type="button" class="btn" data-mi-gps>Usar mi ubicación</button></div>
@@ -96,6 +97,9 @@
       const archivo = form.elements.archivo.files[0];
       Object.keys(d).forEach((k) => { d[k] = d[k].trim() || null; });
       if (!d.nombre || !d.cedula) return alert('Escribe el nombre y la cédula.');
+      const falla = window.errorAgricultor(d.cedula, d.hectareas, d.hectareas ?? '', d.gps);
+      if (falla) return alert(falla);
+      d.hectareas = d.hectareas ? Number(d.hectareas) : null;
       const fila = { ...d, activo: true, centro_id: centroIdActual };
       ev.submitter.disabled = true;
       try {
@@ -122,6 +126,16 @@
     let cambiado = Boolean(borrador.leer(a.id));
     zona.innerHTML = `<div class="caja" style="margin-top:12px">
       <div class="mod-titulo"><h3>${esc(a.nombre)} · ${esc(a.codigo_finca || '')}</h3><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+      <details data-editar style="margin-bottom:10px"><summary style="font-weight:700;cursor:pointer">Editar datos del agricultor</summary>
+        <form class="campos" data-datos style="margin-top:8px">
+          <div><label>Nombre completo</label><input name="nombre" value="${esc(a.nombre)}" required></div>
+          <div><label>Teléfono</label><input name="telefono" inputmode="tel" value="${esc(a.telefono)}"></div>
+          <div><label>Hectáreas de cacao</label><input name="hectareas" type="number" min="0.01" step="0.01" value="${esc(a.hectareas)}"></div>
+          <div><label>Recinto</label><input name="recinto" value="${esc(a.recinto)}"></div>
+          <div><label>Zona</label><input name="zona" value="${esc(a.zona)}"></div>
+          <div><label>Cambiar foto (opcional)</label><input type="file" name="archivo" accept="image/*"></div>
+          <div><button type="submit" class="btn pri">Guardar cambios</button></div>
+        </form></details>
       <p class="suave">Ubicación: <span data-gps>${esc(a.gps || 'sin registrar')}</span></p>
       <button type="button" class="btn" data-ubicar>Guardar mi ubicación GPS aquí</button>
       <h3 style="margin-top:14px">Recorrer la finca</h3>
@@ -157,6 +171,25 @@
     function fin() { detener(); $('iniciar').textContent = 'Iniciar recorrido'; }
 
     dibujar();
+    $('datos').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const form = ev.target;
+      if (navigator.onLine === false) return alert('Sin conexión: guarde los cambios cuando vuelva Internet.');
+      const d = Object.fromEntries(new FormData(form));
+      delete d.archivo;
+      Object.keys(d).forEach((k) => { d[k] = d[k].trim() || null; });
+      if (!d.nombre) return alert('Escriba el nombre.');
+      d.hectareas = d.hectareas ? Number(d.hectareas) : null;
+      ev.submitter.disabled = true;
+      try {
+        const archivo = form.elements.archivo.files[0];
+        if (archivo) d.foto = await window.fotos.subir(archivo);
+        const { error } = await supabaseClient.from('agricultores').update(d).eq('id', a.id);
+        if (error) return alert(error.message);
+        alert('Datos guardados.');
+        await recargar();
+      } catch (e) { alert(e.message); } finally { ev.submitter.disabled = false; }
+    });
     $('cerrar').addEventListener('click', () => { detener(); zona.innerHTML = ''; });
     $('iniciar').addEventListener('click', () => {
       if (parar) { fin(); return estado('Recorrido detenido. Revisa la forma y pulsa «Guardar recorrido».'); }
