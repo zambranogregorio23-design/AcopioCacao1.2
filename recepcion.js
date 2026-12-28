@@ -15,6 +15,15 @@
     return `<tr><td>${esc(d.producto)} (${d.unidad})</td><td class="text-right">${num(d.comprado)}</td><td class="text-right">${num(d.recibido)}</td><td class="text-right">${num(d.diferencia)}</td><td class="pl-2 ${clase}"><b>${texto}${pct}</b></td></tr>`;
   }).join('')}</tbody></table></div>`;
 
+  // lo que la merma descontó del inventario
+  const notaInventario = (ajustes) => {
+    const a = ajustes || [];
+    const qq = a.filter((x) => x.descontado).reduce((s, x) => s + Number(x.qq), 0);
+    const no = a.filter((x) => !x.descontado);
+    return (qq ? `<p class="text-xs text-amber-700 mt-1">Merma descontada del inventario: <b>${num(qq)} qq</b></p>` : '') +
+      no.map((x) => `<p class="text-xs text-red-600 mt-1">No se descontó ${num(x.qq)} qq del lote ${esc(x.lote)}: ${esc(x.motivo)}. Revíselo en Bodega.</p>`).join('');
+  };
+
   async function cargar(el) {
     const { data, error } = await supabaseClient.rpc('recepciones_estado');
     if (error) throw new Error(error.message);
@@ -29,12 +38,12 @@
         <label class="text-xs block my-2">Observación<input type="text" maxlength="200" data-nota></label>
         <button type="button" class="btn-primary w-full py-2.5" data-guardar>Guardar recepción y comparar</button>` : '<p class="suave">Todavía no hay compradores móviles.</p>'}
       </div>
-      ${ultimo ? `<div class="caja"><h3>Resultado</h3><p class="text-sm mb-2 ${ultimo.faltante ? 'text-red-600' : 'text-green-600'}"><b>${ultimo.faltante ? 'Hay faltantes' : 'Sin faltantes'}</b> · ${ultimo.compras} compra(s)</p>${tablaDetalle(ultimo.detalle)}</div>` : ''}
+      ${ultimo ? `<div class="caja"><h3>Resultado</h3><p class="text-sm mb-2 ${ultimo.faltante ? 'text-red-600' : 'text-green-600'}"><b>${ultimo.faltante ? 'Hay faltantes' : 'Sin faltantes'}</b> · ${ultimo.compras} compra(s)</p>${tablaDetalle(ultimo.detalle)}${notaInventario(ultimo.ajustes)}</div>` : ''}
       <div class="caja"><h3>Recepciones registradas</h3>
         ${historial.length ? `<button type="button" class="btn-outline px-3 py-1 text-xs mb-2" data-excel>Excel</button>${historial.map((r) => `<div class="border-t pt-2 mt-2">
           <p class="text-sm"><b>${esc(r.comprador)}</b> <span class="text-xs text-gray-500">· ${cuando(r.fecha)} · recibió ${esc(r.recibio)}${r.centro ? ' en ' + esc(r.centro) : ''}</span>
           ${r.anulada ? `<b class="text-gray-500">Anulada: ${esc(r.motivo)}</b>` : r.faltante ? '<b class="text-red-600">Con faltante</b>' : '<b class="text-green-600">Conforme</b>'}</p>
-          ${r.nota ? `<p class="text-xs text-gray-500">${esc(r.nota)}</p>` : ''}${tablaDetalle(r.detalle)}
+          ${r.nota ? `<p class="text-xs text-gray-500">${esc(r.nota)}</p>` : ''}${tablaDetalle(r.detalle)}${r.anulada ? '' : notaInventario(r.ajustes)}
           ${esAdmin && !r.anulada ? `<button type="button" class="btn-outline px-3 py-1 text-xs mt-1" data-anular="${esc(r.id)}">Anular</button>` : ''}</div>`).join('')}` : '<p class="suave">Sin recepciones.</p>'}
       </div>`;
 
