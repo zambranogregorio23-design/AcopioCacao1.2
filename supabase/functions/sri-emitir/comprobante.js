@@ -34,7 +34,36 @@ function identificacion(valor, esProveedor) {
   throw new ErrorDatos(`La identificación "${id}" no es válida (cédula de 10 dígitos o RUC de 13). Corríjala y vuelva a intentar.`);
 }
 
+const fechaSri = (f) => String(f).slice(0, 10).split('-').reverse().join('/');
+
+function cabecera(k, c, clave) {
+  return g('infoTributaria', t('ambiente', k.ambiente) + t('tipoEmision', 1) + t('razonSocial', limpio(c.razon_social)) + t('nombreComercial', limpio(c.nombre_comercial))
+    + t('ruc', c.ruc) + t('claveAcceso', clave) + t('codDoc', k.tipo) + t('estab', k.establecimiento) + t('ptoEmi', k.punto) + t('secuencial', String(k.secuencial).padStart(9, '0'))
+    + t('dirMatriz', limpio(c.direccion_matriz)) + t('agenteRetencion', limpio(c.agente_retencion, 8)) + (c.rimpe ? t('contribuyenteRimpe', 'CONTRIBUYENTE RÉGIMEN RIMPE') : ''));
+}
+const claveDe = (k, c) => claveAcceso({ fecha: k.fecha_emision, tipo: k.tipo, ruc: c.ruc, ambiente: k.ambiente, establecimiento: k.establecimiento, punto: k.punto, secuencial: k.secuencial, codigo: k.codigo_numerico });
+const establecimiento = (c, direccion, fecha) => t('fechaEmision', fechaSri(fecha)) + t('dirEstablecimiento', limpio(direccion)) + t('contribuyenteEspecial', limpio(c.contribuyente_especial, 13)) + t('obligadoContabilidad', c.obligado_contabilidad ? 'SI' : 'NO');
+
+// Comprobante de retención 2.0.0 de una liquidación de compra ya autorizada
+function construirRetencion({ comprobante: k, config: c, tercero, direccion, sustento: s }) {
+  const quien = identificacion(tercero.identificacion, true);
+  const nombre = limpio(tercero.nombre);
+  if (!nombre) throw new ErrorDatos('Falta el nombre del agricultor.');
+  if (!s?.clave) throw new ErrorDatos('Falta la liquidación autorizada que respalda la retención.');
+  const base = d2(s.base), valor = d2(s.valor), clave = claveDe(k, c);
+  const [anio, mes] = String(k.fecha_emision).split('-');
+  const info = g('infoCompRetencion', establecimiento(c, direccion, k.fecha_emision) + t('tipoIdentificacionSujetoRetenido', quien.tipo) + t('parteRel', 'NO')
+    + t('razonSocialSujetoRetenido', nombre) + t('identificacionSujetoRetenido', quien.id) + t('periodoFiscal', `${mes}/${anio}`));
+  const doc = g('docSustento', t('codSustento', '02') + t('codDocSustento', '03') + t('numDocSustento', s.numero) + t('fechaEmisionDocSustento', fechaSri(s.fecha)) + t('numAutDocSustento', s.clave)
+    + t('pagoLocExt', '01') + t('totalSinImpuestos', base) + t('importeTotal', base)
+    + g('impuestosDocSustento', g('impuestoDocSustento', t('codImpuestoDocSustento', 2) + t('codigoPorcentaje', 0) + t('baseImponible', base) + t('tarifa', '0') + t('valorImpuesto', '0.00')))
+    + g('retenciones', g('retencion', t('codigo', 1) + t('codigoRetencion', s.codigo) + t('baseImponible', base) + t('porcentajeRetener', d2(s.porcentaje)) + t('valorRetenido', valor)))
+    + g('pagos', g('pago', t('formaPago', '01') + t('total', base))));
+  return { clave, total: valor, xml: `<comprobanteRetencion id="comprobante" version="2.0.0">${cabecera(k, c, clave)}${info}${g('docsSustento', doc)}</comprobanteRetencion>` };
+}
+
 export function construirXml(datos) {
+  if (datos.comprobante.tipo === '07') return construirRetencion(datos);
   const { comprobante: k, config: c, tercero, items, direccion, total, efectivo } = datos;
   if (!items?.length) throw new ErrorDatos('El documento no tiene detalle de productos.');
   const liq = k.tipo === '03';
@@ -42,20 +71,15 @@ export function construirXml(datos) {
   if (quien.tipo === '07' && Number(total) > 50) throw new ErrorDatos('A consumidor final solo se puede facturar hasta $50. Registre la identificación del cliente.');
   if (items.some((i) => Number(i.iva) !== 0)) throw new ErrorDatos('Por ahora solo se emiten productos con IVA 0 %.');
 
-  const clave = claveAcceso({ fecha: k.fecha_emision, tipo: k.tipo, ruc: c.ruc, ambiente: k.ambiente, establecimiento: k.establecimiento, punto: k.punto, secuencial: k.secuencial, codigo: k.codigo_numerico });
+  const clave = claveDe(k, c);
   const lineas = items.map((i) => {
     const cantidad = Number(i.cantidad), sub = Number(d2(i.subtotal));
     if (!(cantidad > 0) || !(sub > 0)) throw new ErrorDatos('Hay una línea sin cantidad o sin valor.');
     return { ...i, cantidad, sub };
   });
   const suma = lineas.reduce((a, i) => a + i.sub, 0);
-  const fecha = k.fecha_emision.split('-').reverse().join('/');
-
-  const infoTributaria = g('infoTributaria', t('ambiente', k.ambiente) + t('tipoEmision', 1) + t('razonSocial', limpio(c.razon_social)) + t('nombreComercial', limpio(c.nombre_comercial))
-    + t('ruc', c.ruc) + t('claveAcceso', clave) + t('codDoc', k.tipo) + t('estab', k.establecimiento) + t('ptoEmi', k.punto) + t('secuencial', String(k.secuencial).padStart(9, '0'))
-    + t('dirMatriz', limpio(c.direccion_matriz)) + t('agenteRetencion', limpio(c.agente_retencion, 8)) + (c.rimpe ? t('contribuyenteRimpe', 'CONTRIBUYENTE RÉGIMEN RIMPE') : ''));
-
-  const comun = t('fechaEmision', fecha) + t('dirEstablecimiento', limpio(direccion)) + t('contribuyenteEspecial', limpio(c.contribuyente_especial, 13)) + t('obligadoContabilidad', c.obligado_contabilidad ? 'SI' : 'NO');
+  const infoTributaria = cabecera(k, c, clave);
+  const comun = establecimiento(c, direccion, k.fecha_emision);
   const impuestos = g('totalConImpuestos', g('totalImpuesto', t('codigo', 2) + t('codigoPorcentaje', 0) + t('baseImponible', d2(suma)) + t('valor', '0.00')));
   const enEfectivo = Math.max(0, Math.min(Number(efectivo) || 0, suma));
   const pago = (forma, valor) => (Number(d2(valor)) > 0 ? g('pago', t('formaPago', forma) + t('total', d2(valor))) : '');

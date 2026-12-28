@@ -66,7 +66,8 @@
         if (e) throw new Error((await e.context?.json?.().catch(() => null))?.error || e.message);
         form.reset();
         await moduloFirma(el);
-        aviso(data.aviso ? 'Firma guardada. ' + data.aviso : 'Firma guardada.', !!data.aviso);
+        aviso(data.aviso ? 'Firma guardada. ' + data.aviso : 'Firma guardada. Siga en Facturación SRI.', !!data.aviso);
+        if (!data.aviso) setTimeout(() => document.getElementById('tabSri')?.click(), 1200);
       } catch (e) {
         aviso(e.message, true);
       } finally {
