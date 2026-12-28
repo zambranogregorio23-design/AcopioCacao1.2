@@ -14,6 +14,35 @@
   };
   let cobrando = null; // venta abierta para registrar un cobro
 
+  const estilo = document.createElement('style');
+  estilo.textContent = `#hojaVenta{display:none}@media print{body.solo-venta > :not(#hojaVenta){display:none!important}body.solo-venta #hojaVenta{display:block!important;font:12px/1.4 monospace;white-space:pre-wrap;color:#000}}`;
+  document.head.appendChild(estilo);
+
+  function comprobante(v, empresa) {
+    const saldo = Number(v.total) - Number(v.cobrado);
+    return [empresa?.nombre || '', empresa?.ruc ? `RUC ${empresa.ruc}` : '', v.bodega, '--------------------------------',
+      `COMPROBANTE DE VENTA ${v.numero}`, `Fecha: ${dia(v.fecha)}`, `Cliente: ${v.cliente}`, `RUC/C.I.: ${v.identificacion}`, '--------------------------------',
+      v.producto, `${num(v.cantidad)} ${v.unidad} x ${usd(v.precio)}`, `TOTAL: ${usd(v.total)}`, `Cobrado: ${usd(v.cobrado)}`, saldo > 0 ? `Saldo pendiente: ${usd(saldo)}` : '',
+      '--------------------------------', 'No es factura autorizada por el SRI.', '', '', '______________      ______________', '   Entrega              Recibe'].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+  }
+
+  function imprimir(texto) {
+    if (window.offline?.isNativeAndroidApp?.()) {
+      const mac = obtenerMacImpresora(false);
+      if (mac) window.offline.imprimirTextoBluetooth(mac, formatearTextoPara58mm(texto, 32));
+      return;
+    }
+    document.getElementById('hojaVenta')?.remove();
+    const hoja = document.createElement('div');
+    hoja.id = 'hojaVenta';
+    hoja.textContent = texto;
+    document.body.appendChild(hoja);
+    document.body.classList.add('solo-venta');
+    const fin = () => { document.body.classList.remove('solo-venta'); hoja.remove(); window.removeEventListener('afterprint', fin); };
+    window.addEventListener('afterprint', fin);
+    window.print();
+  }
+
   async function cargar(el) {
     const bf = window.buscarFechas;
     const rango = bf.rango('ventas');
@@ -52,13 +81,14 @@
         return `<tr><td><b>${esc(v.numero)}</b><br><span class="suave">${dia(v.fecha)} · ${esc(v.bodega)}</span></td><td>${esc(v.cliente)}</td><td>${esc(v.producto)}</td>
           <td>${num(v.cantidad)} ${v.unidad}<br><span class="suave">a ${usd(v.precio)}</span></td><td>${usd(v.total)}</td><td>${v.anulada ? '—' : usd(v.ganancia)}</td>
           <td>${v.anulada ? `<span class="chip mal">Anulada</span><br><span class="suave">${esc(v.motivo)}</span>` : saldo > 0 ? `<span class="chip aviso">Debe ${usd(saldo)}</span>` : '<span class="chip ok">Pagada</span>'}</td>
-          <td>${!v.anulada && saldo > 0 && puede ? `<button type="button" class="btn" data-cobrar="${v.id}">Cobrar</button> ` : ''}${!v.anulada && esAdmin() ? `<button type="button" class="btn peligro" data-anular="${v.id}">Anular</button>` : ''}
+          <td>${!v.anulada ? `<button type="button" class="btn" data-imprimir="${v.id}">Imprimir</button> ` : ''}${!v.anulada && saldo > 0 && puede ? `<button type="button" class="btn" data-cobrar="${v.id}">Cobrar</button> ` : ''}${!v.anulada && esAdmin() ? `<button type="button" class="btn peligro" data-anular="${v.id}">Anular</button>` : ''}
             ${cobrando === v.id && saldo > 0 ? `<form data-cobro="${v.id}" class="campos" style="margin-top:6px"><div><label>Monto</label><input name="monto" type="number" step="0.01" min="0.01" max="${saldo.toFixed(2)}" value="${saldo.toFixed(2)}" required></div>
               <div><label>Forma</label><select name="forma"><option value="TRANSFERENCIA">Transferencia</option><option value="EFECTIVO">Efectivo</option><option value="CHEQUE">Cheque</option></select></div>
               <div><button class="btn pri" type="submit">Guardar cobro</button></div></form>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>` : '<p class="suave">No hay ventas en estas fechas.</p>'}</div>`;
 
     bf.conectar(el, 'ventas', () => cargar(el));
+    el.querySelector('[data-cobro]')?.scrollIntoView({ block: 'center' });
     const form = el.querySelector('[data-venta]');
     if (form) {
       const c = form.elements;
@@ -91,6 +121,7 @@
         await cargar(el);
       });
     }
+    el.querySelectorAll('[data-imprimir]').forEach((b) => b.addEventListener('click', () => imprimir(comprobante(d.ventas.find((v) => v.id === b.dataset.imprimir), d.empresa))));
     el.querySelectorAll('[data-cobrar]').forEach((b) => b.addEventListener('click', () => { cobrando = b.dataset.cobrar; cargar(el); }));
     el.querySelectorAll('[data-cobro]').forEach((f) => {
       const solicitud = crypto.randomUUID();
@@ -119,5 +150,13 @@
     });
   }
 
+  document.getElementById('tesTipoMov')?.addEventListener('change', (e) => { document.getElementById('tesAvisoVenta').hidden = e.target.value !== 'INGRESO_VENTA'; });
+
   window.moduloVentas = cargar;
+  // desde "Por pagar y cobrar": abre la venta con el formulario de cobro a la vista
+  window.abrirCobroVenta = (id) => {
+    cobrando = id;
+    Object.assign(window.buscarFechas.rango('ventas'), { desde: '', hasta: '' });
+    document.getElementById('tabVentas').click();
+  };
 })();

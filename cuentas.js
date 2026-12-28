@@ -35,11 +35,12 @@
   // ---------- Cuentas por pagar y cobrar ----------
   window.moduloCuentas = async function moduloCuentas(el) {
     const verCobros = rolUsuario !== 'operador';
-    const [pagar, embarques, cobros, clientes] = await Promise.all([
+    const [pagar, embarques, cobros, clientes, locales] = await Promise.all([
       pedir(db().rpc('cuentas_por_pagar')),
       verCobros ? pedir(db().from('exportaciones').select('id, codigo, cliente_id, ingreso_usd, estado, forma_cobro, cobro_vence').neq('estado', 'ANULADO').order('creado_en')) : [],
       verCobros ? pedir(db().from('cobros_exportacion').select('*').order('creado_en', { ascending: false })) : [],
       verCobros ? pedir(db().from('terceros_socios').select('id, razon_social').eq('es_cliente', true)) : [],
+      pedir(db().rpc('ventas_locales_estado')),
     ]);
     const cobrado = (id) => cobros.filter((c) => c.exportacion_id === id && !c.anulado).reduce((a, c) => a + Number(c.monto), 0);
     const porCobrar = embarques.map((e) => ({ ...e, saldo: Math.round((Number(e.ingreso_usd) - cobrado(e.id)) * 100) / 100 })).filter((e) => e.saldo > 0);
@@ -50,17 +51,22 @@
     const porVence = bf.por('cuentas', 'vence') === 'vence';
     const verCobrar = porCobrar.filter((e) => bf.dentro('cuentas', porVence ? e.cobro_vence : e.creado_en));
     const verRegistrados = cobros.filter((c) => bf.dentro('cuentas', c.creado_en));
+    const debenLocal = (locales?.ventas || []).map((v) => ({ ...v, saldo: Math.round((Number(v.total) - Number(v.cobrado)) * 100) / 100 }))
+      .filter((v) => !v.anulada && v.saldo > 0 && bf.dentro('cuentas', v.fecha));
+    const totalLocal = debenLocal.reduce((a, v) => a + v.saldo, 0);
     el.innerHTML = `<div class="mod-titulo"><h2>Cuentas por pagar y cobrar</h2></div>
       <div class="kpis"><div class="kpi"><span>Por pagar a agricultores</span><b>${usd(verPagar.reduce((a, p) => a + Number(p.saldo), 0))}</b><small>${verPagar.length} compra(s)</small></div>
-        ${verCobros ? `<div class="kpi"><span>Por cobrar a clientes</span><b>${usd(verCobrar.reduce((a, e) => a + e.saldo, 0))}</b><small>${verCobrar.filter((e) => e.cobro_vence && e.cobro_vence < hoy()).length} vencido(s)</small></div>` : ''}</div>
+        ${verCobros || totalLocal ? `<div class="kpi"><span>Por cobrar a clientes</span><b>${usd(verCobrar.reduce((a, e) => a + e.saldo, 0) + totalLocal)}</b><small>${verCobrar.filter((e) => e.cobro_vence && e.cobro_vence < hoy()).length} embarque(s) vencido(s)</small></div>` : ''}</div>
       ${bf.html('cuentas', 'Por pagar usa la fecha de compra; los cobros registrados, la fecha del cobro.', verCobros ? [['vence', 'Por cobrar: vencimiento'], ['embarque', 'Por cobrar: registro del embarque']] : null)}
       <div id="zPago"></div>
       <div class="caja"><h3>Por pagar</h3>${tabla(['Compra', 'Agricultor', 'Neto', 'Anticipo', 'Pagado', 'Saldo', ''], verPagar.map((p) => `<tr><td><b>${esc(p.numero)}</b><br><span class="suave">${fecha(p.fecha)} · ${esc(p.sucursal)}</span></td><td>${esc(p.productor)}</td><td>${usd(p.neto)}</td><td>${usd(p.anticipo)}</td><td>${usd(p.pagado)}</td><td><b>${usd(p.saldo)}</b></td><td>${paga ? `<button type="button" class="btn" data-pagar="${p.documento_id}">Pagar</button>` : ''}</td></tr>`), bf.activo('cuentas') ? 'No hay compras pendientes en esas fechas.' : 'No hay compras pendientes de pago.')}</div>
+      ${debenLocal.length ? `<div class="caja"><h3>Por cobrar de ventas locales</h3>${tabla(['Venta', 'Cliente', 'Total', 'Saldo', ''], debenLocal.map((v) => `<tr><td><b>${esc(v.numero)}</b><br><span class="suave">${fecha(v.fecha)} · ${esc(v.bodega)}</span></td><td>${esc(v.cliente)}</td><td>${usd(v.total)}</td><td><b>${usd(v.saldo)}</b></td><td>${paga ? `<button type="button" class="btn" data-local="${v.id}">Cobrar</button>` : ''}</td></tr>`), '')}</div>` : ''}
       ${verCobros ? `<div id="zCobro"></div>
-      <div class="caja"><h3>Por cobrar</h3>${tabla(['Embarque', 'Cliente', 'Venta', 'Saldo', 'Vence', ''], verCobrar.map((e) => `<tr><td><b>${esc(e.codigo)}</b><br><span class="suave">${esc(e.forma_cobro || '')}</span></td><td>${esc(cliente(e.cliente_id))}</td><td>${usd(e.ingreso_usd)}</td><td><b>${usd(e.saldo)}</b></td><td>${fecha(e.cobro_vence)} ${e.cobro_vence && e.cobro_vence < hoy() ? chip('Vencido', 'mal') : ''}</td><td>${esAdmin() ? `<button type="button" class="btn" data-cobrar="${e.id}">Cobrar</button>` : ''}</td></tr>`), bf.activo('cuentas') ? 'No hay ventas pendientes en esas fechas.' : 'No hay ventas pendientes de cobro.')}</div>
+      <div class="caja"><h3>Por cobrar de embarques</h3>${tabla(['Embarque', 'Cliente', 'Venta', 'Saldo', 'Vence', ''], verCobrar.map((e) => `<tr><td><b>${esc(e.codigo)}</b><br><span class="suave">${esc(e.forma_cobro || '')}</span></td><td>${esc(cliente(e.cliente_id))}</td><td>${usd(e.ingreso_usd)}</td><td><b>${usd(e.saldo)}</b></td><td>${fecha(e.cobro_vence)} ${e.cobro_vence && e.cobro_vence < hoy() ? chip('Vencido', 'mal') : ''}</td><td>${esAdmin() ? `<button type="button" class="btn" data-cobrar="${e.id}">Cobrar</button>` : ''}</td></tr>`), bf.activo('cuentas') ? 'No hay ventas pendientes en esas fechas.' : 'No hay ventas pendientes de cobro.')}</div>
       <div class="caja"><h3>Cobros registrados</h3>${tabla(['Fecha', 'Embarque', 'Monto', 'Comisión', 'Referencia', ''], verRegistrados.map((c) => `<tr><td>${fecha(c.creado_en)}</td><td>${esc(embarques.find((e) => e.id === c.exportacion_id)?.codigo || '—')}</td><td>${usd(c.monto)}</td><td>${usd(c.comision)}</td><td>${esc(c.referencia)}</td><td>${c.anulado ? chip('Anulado', 'mal') : esAdmin() ? `<button type="button" class="btn peligro" data-anular="${c.id}">Anular</button>` : ''}</td></tr>`), bf.activo('cuentas') ? 'No hay cobros en esas fechas.' : 'Aún no hay cobros.')}</div>` : ''}`;
     const recargar = () => moduloCuentas(el);
     bf.conectar(el, 'cuentas', recargar);
+    el.querySelectorAll('[data-local]').forEach((b) => b.addEventListener('click', () => window.abrirCobroVenta(b.dataset.local)));
 
     el.querySelectorAll('[data-pagar]').forEach((b) => b.addEventListener('click', () => {
       const p = pagar.find((x) => x.documento_id === b.dataset.pagar);

@@ -22,10 +22,10 @@
     const periodo = d.filas.filter((f) => !mes || f.mes === mes);
     // solo los centros con movimiento en el periodo
     const centros = [...d.bodegas.filter((b) => periodo.some((f) => f.bodega === b.id)), ...(periodo.some((f) => !f.bodega) ? [{ id: null, nombre: 'Sin centro asignado' }] : [])];
-    const columnas = centros.length > 1 ? [...centros, { id: 'todo', nombre: 'Consolidado' }] : centros;
+    const columnas = centros.length > 1 ? [{ id: 'todo', nombre: 'Total' }, ...centros] : centros;
     const en = (c) => (f) => c.id === 'todo' || f.bodega === c.id;
     const linea = (texto, valor, clase = '') => `<tr class="${clase}"><td>${texto}</td>${columnas.map((c) => `<td style="text-align:right">${valor(c)}</td>`).join('')}</tr>`;
-    const concepto = ([k, texto, signo]) => linea(texto, (c) => usd(signo * sumar(periodo, (f) => f.concepto === k && en(c)(f))));
+    const concepto = ([k, texto, signo]) => (periodo.some((f) => f.concepto === k) ? linea(texto, (c) => usd(signo * sumar(periodo, (f) => f.concepto === k && en(c)(f)))) : '');
     const bruta = (c) => [...INGRESOS, ...COSTOS].reduce((a, [k, , s]) => a + s * sumar(periodo, (f) => f.concepto === k && en(c)(f)), 0);
     const nombrePeriodo = mes ? `${MESES[mes - 1]} ${anio}` : `Año ${anio}`;
     const ingresos = sumar(periodo, (f) => INGRESOS.some(([k]) => k === f.concepto));
@@ -45,7 +45,7 @@
         ${linea('<b>Utilidad</b>', (c) => `<b style="color:${utilidad(periodo, en(c)) < 0 ? '#b91c1c' : '#15803d'}">${usd(utilidad(periodo, en(c)))}</b>`)}
         ${linea('<span class="suave">Compras del periodo (informativo)</span>', (c) => `<span class="suave">${usd(sumar(periodo, (f) => f.concepto === 'compras' && en(c)(f)))}</span>`)}
         </tbody></table></div>` : '<p class="suave">No hay movimientos en este periodo.</p>'}
-        <p class="suave">Las compras no se restan: el producto comprado sigue en bodega y su costo se cuenta cuando se vende. No incluye depreciación de activos, aporte patronal al IESS ni impuestos.</p>
+        <p class="suave">Solo aparecen los conceptos con movimiento. Las compras no se restan: el producto comprado sigue en bodega y su costo se cuenta cuando se vende. No incluye depreciación de activos, aporte patronal al IESS ni impuestos.</p>
         ${d.borradores ? `<p class="suave"><b>Hay ${d.borradores} rol(es) de pago en borrador</b> que todavía no se cuentan.</p>` : ''}</div>
       ${mesesConDatos.length ? `<div class="caja"><h3>Mes a mes ${anio} (todos los centros)</h3><div class="tabla"><table><thead><tr><th>Mes</th><th style="text-align:right">Ventas</th><th style="text-align:right">Costo y gastos</th><th style="text-align:right">Utilidad</th></tr></thead><tbody>${mesesConDatos.map((m) => {
         const v = sumar(m.filas, (f) => INGRESOS.some(([k]) => k === f.concepto));
