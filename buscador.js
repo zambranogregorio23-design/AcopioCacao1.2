@@ -27,6 +27,7 @@
     ['tabUtilidad', 'Ver la utilidad del mes', 'ganancia perdida resultado rentabilidad ventas gastos sueldos'],
     ['tabContratos', 'Crear contrato de venta', 'toneladas bolsa precio exportacion'],
     ['tabExportaciones', 'Crear o revisar un embarque', 'exportacion contenedor aduana documentos'],
+    ['tabChocolate', 'Registrar un lote de chocolate', 'produccion receta porcentaje cacao merma grano'],
     ['tabClientes', 'Clientes y proveedores', 'ruc comprador'],
     ['tabSucursales', 'Crear centro de acopio o usuario', 'sucursal operador correo contraseña permisos'],
     ['tabFirma', 'Firma electrónica', 'p12 certificado'],
