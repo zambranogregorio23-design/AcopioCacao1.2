@@ -89,7 +89,7 @@
     }
     el.innerHTML = `
       <div class="mod-titulo"><h2>${filtro() ? esc(nombreSucursal(filtro())) : 'Panel consolidado'}</h2>
-        <div class="filtros"><button class="btn pri" data-ir="tabComprar">+ Compra</button><button class="btn" data-ir="tabKardex">Traslado</button>${admin() ? '<button class="btn" data-ir="tabExportaciones">Embarque</button>' : ''}</div></div>
+        <div class="filtros"><button class="btn pri" data-ir="tabComprar">+ Compra</button>${admin() ? '<button class="btn" data-ir="tabExportaciones">Embarque</button>' : ''}</div></div>
       <div class="kpis">
         <div class="kpi"><span>Compras de hoy</span><b>${usd(suma('total_hoy'))}</b><small>${num(suma('qq_hoy'))} qq · ${suma('compras_hoy')} compras</small></div>
         <div class="kpi"><span>Compras del mes</span><b>${usd(suma('total_mes'))}</b><small>${num(suma('qq_mes'))} qq</small></div>
@@ -97,11 +97,7 @@
         <div class="kpi"><span>Efectivo en cajas</span><b>${usd(suma('caja'))}</b><small>Gastos del mes ${usd(suma('gastos_mes'))}</small></div>
         <div class="kpi"><span>Exportado este mes</span><b>${usd(p.exportado_mes)}</b><small>${(p.exportaciones || []).length} embarque(s) en curso</small></div>
       </div>
-      <div class="caja"><div class="mod-titulo"><h3>Compras por producto</h3><div class="filtros"><label>Desde <input type="date" data-pdesde value="${panelDesde || inicioMesEcuador()}"></label><label>Hasta <input type="date" data-phasta value="${panelHasta || fechaLocalEcuador()}"></label></div></div><div data-pproducto><p class="suave">Cargando…</p></div></div>
-      <div class="caja"><div class="mod-titulo"><h3>Rendimiento por centro${filtro() ? '' : ' y consolidado'}</h3><button type="button" class="btn" data-exp-centros>Exportar Excel</button></div><p class="suave">Mismas fechas de arriba. Los quintales secos de cacao usan el rendimiento de la zona activa.</p><div class="overflow-x-auto" data-pcentros></div></div>
-      <div class="caja"><h3>Sucursales</h3>${tabla(['Sucursal', 'Compras hoy', 'qq mes', 'Total mes', 'Stock qq', 'Caja', 'Gastos mes'], s.map((x) => `<tr>
-        <td><b>${esc(x.nombre)}</b><br><span class="suave">${esc(x.tipo === 'PLANTA' ? 'Planta' : x.ubicacion || 'Acopio')}</span></td>
-        <td>${x.compras_hoy}</td><td>${num(x.qq_mes)}</td><td>${usd(x.total_mes)}</td><td>${num(x.stock)}</td><td>${usd(x.caja)}</td><td>${usd(x.gastos_mes)}</td></tr>`), 'Aún no hay sucursales. Créalas en "Sucursales y usuarios".')}</div>
+      <div class="caja"><div class="mod-titulo"><h3>Centros${filtro() ? '' : ' y consolidado'}</h3><div class="filtros"><label>Desde <input type="date" data-pdesde value="${panelDesde || inicioMesEcuador()}"></label><label>Hasta <input type="date" data-phasta value="${panelHasta || fechaLocalEcuador()}"></label><button type="button" class="btn" data-exp-centros>Exportar Excel</button><button type="button" class="btn" data-ir="tabControl">Ver por producto</button></div></div><p class="suave">Las fechas aplican a compras y gastos; stock y caja son los de hoy. Los quintales secos de cacao usan el rendimiento de la zona activa.</p><div class="overflow-x-auto" data-pcentros><p class="suave">Cargando…</p></div></div>
       <div class="dos">
         <div class="caja"><h3>Alertas</h3>${alertas.length ? alertas.map(([c, t]) => `<div class="fila"><span>${esc(t)}</span><span class="chip ${c}">Revisar</span></div>`).join('') : '<p class="suave">Sin alertas.</p>'}</div>
         <div class="caja"><h3>Stock por estado</h3>${(p.estados || []).length ? p.estados.map((e) => `<div class="fila"><span>${esc(e.producto)} ${chip(ESTADOS_LOTE, e.estado)}</span><b>${num(e.cantidad)} qq</b></div>`).join('') : '<p class="suave">Sin lotes disponibles.</p>'}</div>
@@ -121,25 +117,30 @@
           return ['seco', 'semiseco', 'escurrido', 'baba', 'monilla'].includes(k) ? a + Number(f.kg || 0) / 45.359237 / Math.max(Number(valores[k]) || 1, 1) : a;
         }, 0);
         return { centro: nombre, compras: new Set(compras.map((f) => f.id)).size, agricultores: new Set(compras.map((f) => f.agricultor_id)).size, quintales: qq.toFixed(2), quintales_secos_cacao: secos.toFixed(2),
-          valor_compras: valor.toFixed(2), promedio_por_qq: qq ? (valor / qq).toFixed(2) : '0.00', gastos: gasto.toFixed(2), parte_del_total_pct: total ? ((valor / total) * 100).toFixed(1) : '0.0' };
+          stock_qq: 0, caja: 0, valor_compras: valor.toFixed(2), promedio_por_qq: qq ? (valor / qq).toFixed(2) : '0.00', gastos: gasto.toFixed(2), parte_del_total_pct: total ? ((valor / total) * 100).toFixed(1) : '0.0' };
       };
       const suma = (l) => l.reduce((a, g) => a + Number(g.monto || 0), 0);
       filasCentros = centros.map((c) => medir(c.nombre, lista.filter((f) => f.sucursal === c.nombre), suma(gastos.filter((g) => g.bodega_id === c.id))));
-      if (!filtro()) filasCentros.push(medir('CONSOLIDADO', lista, suma(gastos)));
-      el.querySelector('[data-pcentros]').innerHTML = tabla(['Centro', 'Compras', 'Agricultores', 'Quintales', 'qq secos cacao', 'Valor compras', 'Promedio por qq', 'Gastos', '% del total'], filasCentros.map((r) => {
+      centros.forEach((c, i) => { const hoyC = s.find((x) => x.id === c.id); filasCentros[i].stock_qq = Number(hoyC?.stock || 0); filasCentros[i].caja = Number(hoyC?.caja || 0); });
+      if (!filtro()) {
+        const todo = medir('CONSOLIDADO', lista, suma(gastos));
+        todo.stock_qq = filasCentros.reduce((a, f) => a + f.stock_qq, 0);
+        todo.caja = filasCentros.reduce((a, f) => a + f.caja, 0);
+        filasCentros.push(todo);
+      }
+      el.querySelector('[data-pcentros]').innerHTML = tabla(['Centro', 'Compras', 'Agricultores', 'Quintales', 'qq secos cacao', 'Valor compras', 'Promedio por qq', 'Gastos', 'Stock qq hoy', 'Caja hoy', '% del total'], filasCentros.map((r) => {
         const n = r.centro === 'CONSOLIDADO' ? 'b' : 'span';
-        return `<tr>${[esc(r.centro), r.compras, r.agricultores, num(r.quintales), num(r.quintales_secos_cacao), usd(r.valor_compras), usd(r.promedio_por_qq), usd(r.gastos), `${num(r.parte_del_total_pct, 1)}%`].map((v) => `<td><${n}>${v}</${n}></td>`).join('')}</tr>`;
+        return `<tr>${[esc(r.centro), r.compras, r.agricultores, num(r.quintales), num(r.quintales_secos_cacao), usd(r.valor_compras), usd(r.promedio_por_qq), usd(r.gastos), num(r.stock_qq), usd(r.caja), `${num(r.parte_del_total_pct, 1)}%`].map((v) => `<td><${n}>${v}</${n}></td>`).join('')}</tr>`;
       }), 'Sin centros.');
     }
     el.querySelector('[data-exp-centros]').addEventListener('click', () => csv('rendimiento_por_centro', filasCentros));
     const porProducto = async () => {
-      const zona = el.querySelector('[data-pproducto]');
+      const zona = el.querySelector('[data-pcentros]');
       const desdeP = el.querySelector('[data-pdesde]').value;
       const hastaP = el.querySelector('[data-phasta]').value;
       if (!desdeP || !hastaP || desdeP > hastaP) { zona.innerHTML = '<p class="suave">Revise las fechas.</p>'; return; }
       try {
         const lista = await window.controlReporte.consultar(desdeP, hastaP, filtro());
-        zona.innerHTML = window.controlReporte.barras(lista, desdeP, hastaP) + `<div class="overflow-x-auto">${window.controlReporte.tablaProductos(lista)}</div>`;
         await porCentro(lista, desdeP, hastaP);
       } catch (e) { zona.innerHTML = `<p class="suave">No se pudo cargar: ${esc(e.message)}</p>`; }
     };
@@ -393,6 +394,9 @@
 
     const zona = el.querySelector('#bForm');
     const recargar = () => abrir('tabBodega');
+    pedir(db().from('guias_transferencia').select('id').eq('estado', 'EN_TRANSITO')).then((g) => {
+      if (g?.length && puedeEditar()) el.querySelector('.mod-titulo .filtros').insertAdjacentHTML('afterbegin', `<button class="btn" data-ir="tabKardex">Recibir traslado (${g.length})</button>`);
+    }).catch(() => {});
     el.querySelector('#bBodega').addEventListener('change', (e) => { bodegaVista = e.target.value; verSel.value = ''; marcarSucursal(); recargar(); });
     el.querySelector('#bBuscar').addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase();
@@ -627,7 +631,6 @@
       <div class="caja"><div class="mod-titulo"><h3>Cierre del periodo por sucursal</h3><div class="filtros"><button class="btn" data-csv="resumen">Resumen Excel</button><button class="btn" data-csv="compras">Compras Excel</button><button class="btn" data-csv="gastos">Gastos Excel</button></div></div>
         ${tabla(['Sucursal', 'Compras', 'Total pagado', 'Retenciones', 'Gastos', 'Anuladas'], porSucursal.map((r) => `<tr><td><b>${esc(r.sucursal)}</b></td><td>${r.compras}</td><td>${usd(r.total)}</td><td>${usd(r.retenciones)}</td><td>${usd(r.gastos)}</td><td>${r.anuladas}</td></tr>`), 'Sin sucursales.')}
         ${docs.length === 1000 || gastos.length === 1000 ? '<p class="suave">Se muestran los primeros 1.000 registros; acorta el periodo.</p>' : ''}</div>
-      <div class="caja"><div class="mod-titulo"><h3>Compras por producto en el periodo</h3><button class="btn" data-csv="productos">Productos Excel</button></div><div class="overflow-x-auto">${window.controlReporte.tablaProductos(compradas)}</div></div>
       <div class="caja"><div class="mod-titulo"><h3>Bitácora de auditoría (últimos 200 del periodo)</h3><button class="btn" data-csv="auditoria">Auditoría Excel</button></div>
         ${tabla(['Fecha', 'Usuario', 'Acción', 'Registro', 'Detalle', 'Sucursal'], registro.map((r) => `<tr><td>${fechaHora(r.fecha)}</td><td>${esc(quien(r.usuario_id))}</td><td>${ACCIONES[r.accion] || r.accion}</td><td>${esc(TABLAS[r.tabla] || r.tabla)}</td><td>${detalle(r)}</td><td>${esc(r.bodega_id ? nombreSucursal(r.bodega_id) : '—')}</td></tr>`), 'Sin movimientos en el periodo.')}</div>`;
     el.querySelector('#rDesde').addEventListener('change', (e) => { desde = e.target.value; abrir('tabReportes'); });
@@ -681,6 +684,17 @@
   });
   document.getElementById('btnCrearCentro')?.addEventListener('click', () => setTimeout(() => actual === 'tabSucursales' && abrir('tabSucursales'), 1500));
 
+  // Los sueldos van junto a los empleados, y las cuentas bancarias junto a sus saldos
+  const tarjeta = (id) => document.getElementById(id)?.closest('.card');
+  const roles = tarjeta('formCrearRol');
+  if (roles) document.getElementById('seccionNomina').appendChild(roles);
+  const banco = tarjeta('btnCrearBanco');
+  if (banco) document.getElementById('seccionTesoreriaNomina').insertBefore(banco, tarjeta('formMovTesoreria'));
+  document.getElementById('btnCrearBanco')?.addEventListener('click', () => setTimeout(() => document.getElementById('btnRefrescarTesoreria')?.click(), 1500));
+  // Kárdex: existencias, entradas y salidas ya están en Bodega; aquí solo queda recibir traslados
+  const kardex = document.getElementById('seccionKardex');
+  [...kardex.children].forEach((c) => { c.hidden = !c.querySelector('#formRecibirTransferencia'); });
+
   const nav = document.getElementById('appNav');
   function marcar(id) {
     nav.querySelectorAll('button').forEach((b) => b.toggleAttribute('aria-current', false));
@@ -728,6 +742,7 @@
   const permisosOriginales = window.aplicarPermisosUI;
   window.aplicarPermisosUI = function () {
     permisosOriginales();
+    document.getElementById('tabKardex').style.display = 'none';
     ['tabSucursales', 'tabReportes', 'tabFirma'].forEach((id) => { document.getElementById(id).style.display = admin() ? '' : 'none'; });
     ['tabExportaciones', 'tabContratos', 'tabClientes', 'tabTesoreriaNomina', 'tabNomina', 'tabActivos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
     if (rolUsuario === 'operador') cargarSucursales().catch(() => {});

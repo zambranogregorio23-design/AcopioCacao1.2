@@ -261,7 +261,7 @@
     <!-- ========================================== -->
     <nav id="appNav">
         <button type="button" id="tabPanel">Panel consolidado</button>
-        <button type="button" id="tabControl">Control del día</button>
+        <button type="button" id="tabControl">Reporte de compras</button>
         <div class="grupo">Compras y acopio</div>
         <button type="button" id="tabComprar">Nueva compra</button>
         <button type="button" id="tabFacturas">Facturas</button>
@@ -274,7 +274,7 @@
         <button type="button" id="tabCalidad">Calidad y lotes</button>
         <button type="button" id="tabTrazabilidad">Trazabilidad</button>
         <button type="button" id="tabBodega">Bodega</button>
-        <button type="button" id="tabKardex">Kárdex y traslados</button>
+        <button type="button" id="tabKardex">Traslados</button>
         <div class="grupo">Ventas y exportación</div>
         <button type="button" id="tabVentas">Ventas locales</button>
         <button type="button" id="tabContratos">Contratos</button>
@@ -285,8 +285,8 @@
         <button type="button" id="tabCaja">Caja</button>
         <button type="button" id="tabAnticipos">Anticipos</button>
         <button type="button" id="tabCuentas">Por pagar y cobrar</button>
-        <button type="button" id="tabTesoreriaNomina">Tesorería y nómina</button>
-        <button type="button" id="tabNomina">Empleados</button>
+        <button type="button" id="tabTesoreriaNomina">Cajas y bancos</button>
+        <button type="button" id="tabNomina">Empleados y sueldos</button>
         <button type="button" id="tabActivos">Activos</button>
         <div class="grupo">Matriz</div>
         <button type="button" id="tabSucursales">Sucursales y usuarios</button>
@@ -747,16 +747,10 @@
       <div>
         <label>Tipo de movimiento</label>
         <select id="tesTipoMov" required>
-          <option value="INGRESO_VENTA">Ingreso Venta</option>
-          <option value="INGRESO_EXPORTACION">Ingreso Exportación</option>
-          <option value="PAGO_PRODUCTOR">Pago Productor</option>
-          <option value="PAGO_PROVEEDOR">Pago Proveedor</option>
-          <option value="PAGO_NOMINA">Pago Nómina</option>
-          <option value="ANTICIPO_PRODUCTOR">Anticipo Productor</option>
-          <option value="TRASPASO_EGRESO">Traspaso Egreso</option>
-          <option value="TRASPASO_INGRESO">Traspaso Ingreso</option>
+          <option value="PAGO_PROVEEDOR">Pago a proveedor o gasto por banco</option>
+          <option value="INGRESO_VENTA">Otra venta que no sale de bodega</option>
         </select>
-        <p id="tesAvisoVenta" style="margin-top:4px;color:#b45309">¿Vendió producto? Regístrelo en "Ventas locales": así también sale de bodega y no se cuenta dos veces.</p>
+        <p style="margin-top:4px;color:#b45309">Lo demás se registra en su pantalla, para que se actualicen los saldos: ventas en "Ventas locales", cobros y pagos a agricultores en "Por pagar y cobrar", anticipos en "Anticipos", sueldos en "Empleados y sueldos". El traspaso entre cuentas está abajo.</p>
       </div>
       <div>
         <label>Forma de pago</label>
@@ -1144,6 +1138,7 @@
     // Navegación
     document.getElementById('tabTesoreriaNomina')?.addEventListener('click', activarPestanaTesoreriaNomina);
     document.getElementById('btnRefrescarTesoreria')?.addEventListener('click', cargarModuloTesoreriaNomina);
+    document.getElementById('tabNomina')?.addEventListener('click', cargarModuloTesoreriaNomina);
 
     // ---------- Editar / eliminar cuentas ----------
     const formCta = document.getElementById('formEditarCuenta');
@@ -1584,7 +1579,7 @@
         <!-- ================= CONTROL ================= -->
         <section id="seccionControl" class="space-y-3">
             <div class="card">
-                <h2 class="text-base font-bold mb-0.5">Centro de control ACOPIOCACAO</h2>
+                <h2 class="text-base font-bold mb-0.5">Reporte de compras</h2>
                 <p class="text-xs text-gray-500 mb-3" id="ctrlFechaHora"></p>
                 <div class="grid grid-cols-2 gap-3 text-sm">
                     <div><p class="text-xs text-gray-500">Total de productores</p><p class="text-lg font-bold" id="ctrlTotalProd">0</p></div>
@@ -1918,7 +1913,7 @@
                             <option value="Transporte">Transporte</option>
                             <option value="Combustible">Combustible</option>
                             <option value="Mantenimiento">Mantenimiento</option>
-                            <option value="Sueldos">Sueldos</option>
+                            <option value="Sueldos">Jornales sueltos (sin rol de pagos)</option>
                             <option value="Insumos">Insumos</option>
                             <option value="Servicios">Servicios</option>
                             <option value="Otros">Otros</option>
@@ -1957,12 +1952,12 @@
                     <p class="flex items-center"><span class="w-3 h-3 rounded-full bg-red-500 mr-2"></span> Sin realizar: <span id="transSinRealizar" class="ml-2 font-semibold">0 · $0,00</span></p>
                 </div>
             </div>
-            <div class="card">
+            <div class="card" hidden>
                 <h3 class="text-base font-bold mb-1">Tendencia del neto pagado</h3>
                 <p class="text-xs text-gray-500 mb-2" id="maxTend">máx $1,00</p>
                 <div class="grafico-box"><canvas id="graficoTendencia"></canvas></div>
             </div>
-            <div class="card">
+            <div class="card" hidden>
                 <h3 class="text-base font-bold mb-3">Por producto (% del valor)</h3>
                 <p class="text-xs text-gray-500" id="textoProducto">Sin datos.</p>
                 <div class="grafico-box" id="boxProducto"><canvas id="graficoProducto"></canvas></div>
@@ -2230,11 +2225,11 @@
                 <input type="text" id="cfgImpresoraWifi" placeholder="192.168.1.50">
                 <button class="btn-outline w-full py-2.5 text-sm" onclick="alertaSoloApp('Impresora Wi-Fi')">Usar impresora Wi-Fi</button>
                 <button class="btn-outline w-full py-2.5 text-sm" onclick="alertaSoloApp('Impresora Bluetooth clásica')">Impresora Bluetooth clásica</button>
-                <button id="btnDescargarExcel" class="btn-primary w-full py-2.5 mt-3">Descargar Excel facturas</button>
-                <button id="btnDescargarItems" class="btn-outline w-full py-2.5 mt-2">Descargar Excel ítems</button>
-                <button id="btnDescargarAgricultores" class="btn-outline w-full py-2.5 mt-2">Descargar Excel agricultores</button>
-                <button id="btnDescargarGastos" class="btn-outline w-full py-2.5 mt-2">Descargar Excel gastos</button>
-                <button id="btnDescargarResumen" class="btn-primary w-full py-2.5 mt-2">Descargar resumen mensual</button>
+                <button hidden id="btnDescargarExcel" class="btn-primary w-full py-2.5 mt-3">Descargar Excel facturas</button>
+                <button hidden id="btnDescargarItems" class="btn-outline w-full py-2.5 mt-2">Descargar Excel ítems</button>
+                <button hidden id="btnDescargarAgricultores" class="btn-outline w-full py-2.5 mt-2">Descargar Excel agricultores</button>
+                <button hidden id="btnDescargarGastos" class="btn-outline w-full py-2.5 mt-2">Descargar Excel gastos</button>
+                <button hidden id="btnDescargarResumen" class="btn-primary w-full py-2.5 mt-2">Descargar resumen mensual</button>
             </div>
         </section>
 <!-- ===== SECCIÓN NÓMINA DE EMPLEADOS (SUPABASE) ===== -->

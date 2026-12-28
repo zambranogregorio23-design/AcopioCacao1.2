@@ -19,7 +19,6 @@
     ['tabControl', 'Ver compras por producto y fecha', 'grafico reporte dia agricultor vendio quintales'],
     ['tabReportes', 'Cierre del periodo y auditoría', 'reportes retenciones bitacora quien cambio'],
     ['tabBodega', 'Inventario de bodega', 'insumos productos ingreso salida ajuste precio stock'],
-    ['tabKardex', 'Trasladar entre sucursales', 'kardex guia traslado movimiento stock'],
     ['tabCalidad', 'Analizar calidad de un lote', 'humedad secado fumigacion ensacado'],
     ['tabTrazabilidad', 'Ficha y mapa de una finca', 'poligono deforestacion gps origen'],
     ['tabVentas', 'Registrar una venta local', 'vender venta exportadora cliente cobrar ganancia', '#seccionVentas [name=producto_id]'],
@@ -31,8 +30,8 @@
     ['tabFirma', 'Firma electrónica', 'p12 certificado'],
     ['tabAjustes', 'Mensajes SMS al agricultor', 'mensaje celular aviso pago venta prueba', '#cardSms input'],
     ['tabAjustes', 'Cambiar logo, RUC o datos del ticket', 'ajustes configuracion impresora telefono nombre'],
-    ['tabTesoreriaNomina', 'Cuentas de caja y bancos', 'tesoreria saldo cuenta editar eliminar nomina'],
-    ['tabNomina', 'Empleados', 'personal sueldo trabajador'],
+    ['tabTesoreriaNomina', 'Cuentas de caja y bancos', 'tesoreria saldo cuenta editar eliminar traspaso banco'],
+    ['tabNomina', 'Empleados y sueldos', 'personal sueldo trabajador nomina rol de pagos'],
     ['tabActivos', 'Activos del centro', 'equipos balanza vehiculo'],
     ['tabAlertas', 'Alertas y rendimiento por zona', 'conversion monilla baba escurrido avisos'],
   ];

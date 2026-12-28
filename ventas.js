@@ -150,8 +150,6 @@
     });
   }
 
-  document.getElementById('tesTipoMov')?.addEventListener('change', (e) => { document.getElementById('tesAvisoVenta').hidden = e.target.value !== 'INGRESO_VENTA'; });
-
   window.moduloVentas = cargar;
   // desde "Por pagar y cobrar": abre la venta con el formulario de cobro a la vista
   window.abrirCobroVenta = (id) => {
