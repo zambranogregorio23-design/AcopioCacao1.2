@@ -643,7 +643,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabVentas: (el) => window.moduloVentas(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
+  const MODULOS = { tabUtilidad: (el) => window.moduloUtilidad(el), tabVentas: (el) => window.moduloVentas(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
@@ -733,6 +733,7 @@
     if (rolUsuario === 'operador') cargarSucursales().catch(() => {});
     document.getElementById('tabRecepcion').style.display = rolUsuario === 'consulta' ? 'none' : '';
     document.getElementById('tabVentas').style.display = '';
+    document.getElementById('tabUtilidad').style.display = admin() || rolUsuario === 'consulta' ? '' : 'none';
     document.body.classList.toggle('solo-compras', soloCompras);
     if (soloCompras) document.querySelectorAll('#appNav button').forEach((b) => { if (!['tabComprar', 'tabAgricultores', 'tabCaja'].includes(b.id)) b.style.display = 'none'; });
     document.body.classList.toggle('solo-campo', soloCampo);
