@@ -1300,6 +1300,12 @@
                 </div>
                 <button type="button" id="btnAgregarPesada" class="btn-outline w-full py-2.5 text-sm mb-2">+ Agregar pesada (mismo ítem y humedad)</button>
                 <p class="text-xs text-gray-500 mb-2" id="pesadasAcumuladas"></p>
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <div><label>Humedad medida %</label><input type="number" step="0.1" min="0" max="100" id="itemHumedad" placeholder="Opcional"></div>
+                    <div><label>Impurezas %</label><input type="number" step="0.1" min="0" max="100" id="itemImpurezas" placeholder="Opcional"></div>
+                </div>
+                <label>Fecha de cosecha (opcional)</label>
+                <input type="date" id="itemCosecha" class="mb-2">
                 <label>Descuento directo % (opcional)</label>
                 <input type="number" step="0.01" id="itemDescuento" placeholder="Ej: 2" class="mb-2">
                 <label>Precio por <span id="lblPrecioUnidad">libra</span> ($)</label>
@@ -2067,6 +2073,9 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+if (!window.supabase) document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:sans-serif"><strong style="font-size:20px">No se pudo conectar</strong><span>No cargó una parte necesaria de la aplicación. Revise su internet y vuelva a intentar.</span><button onclick="location.reload()" style="padding:10px 22px;border:0;border-radius:8px;background:#3f6212;color:#fff;font-size:16px">Reintentar</button></div>'));
+</script>
     <script>
         const SUPABASE_URL = 'https://tjbdegjktmemdovbzaez.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqYmRlZ2prdG1lbWRvdmJ6YWV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTcwMTgsImV4cCI6MjExMjY3MzAxOH0.FjE8uJ_tNteKujoYfmWZvuVKQ577mlQMF3iI7cHfWpE';
@@ -3011,7 +3020,11 @@ document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: $
             const esCacaoSeco = productoSeleccionado.toLowerCase().includes('cacao seco');
             const bono = esCacaoSeco ? (pesoNetoKg / kgPorQuintal) * bonoPorQuintal : 0;
 
+            const medida = (id) => { const v = parseFloat(document.getElementById(id).value); return v >= 0 && v <= 100 ? v : null; };
             itemsFactura.push({
+                humedadMedida: medida('itemHumedad'),
+                impurezas: medida('itemImpurezas'),
+                cosecha: document.getElementById('itemCosecha').value || null,
                 producto: productoSeleccionado,
                 unidad: unidadSeleccionada,
                 pesadas,
@@ -3030,7 +3043,7 @@ document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: $
             pesadasActuales = [];
             document.getElementById('pesadasAcumuladas').textContent = '';
             document.getElementById('itemPeso').value = '';
-            document.getElementById('itemDescuento').value = '';
+            ['itemDescuento', 'itemHumedad', 'itemImpurezas', 'itemCosecha'].forEach((id) => { document.getElementById(id).value = ''; });
             document.getElementById('itemExcedente').value = '';
         });
 
@@ -3355,6 +3368,9 @@ try {
     peso_neto: it.pesoNetoKg,
     descuento_pct: it.descuentoPct,
     humedad: it.descuentoPct,
+    humedad_medida: it.humedadMedida ?? null,
+    impurezas: it.impurezas ?? null,
+    cosecha: it.cosecha || null,
     precio_unitario: it.precioUnidad,
     precio_base: it.precioUnidad,
     bono: it.bono,
@@ -3639,6 +3655,23 @@ try {
             alert('Ingresa coordenadas GPS (lat, lng) o usa "Usar mi ubicación" para buscarlas en el mapa.');
         });
 
+        // Las mismas reglas que aplica la base, para avisar antes (también sin conexión)
+        window.errorAgricultor = (cedula, hectareas, textoHa, gps) => {
+            const c = String(cedula || '');
+            const prov = Number(c.slice(0, 2));
+            if (!/^(\d{10}|\d{10}001)$/.test(c) || !((prov >= 1 && prov <= 24) || prov === 30)) return 'La cédula o RUC no es válida: deben ser 10 o 13 dígitos.';
+            if (c.length === 10) {
+                const suma = [...c.slice(0, 9)].reduce((a, x, i) => { const d = Number(x) * (i % 2 ? 1 : 2); return a + (d > 9 ? d - 9 : d); }, 0);
+                if ((10 - (suma % 10)) % 10 !== Number(c[9])) return 'La cédula no es válida: revise los dígitos.';
+            }
+            if (textoHa !== '' && !(Number(textoHa) > 0)) return 'Las hectáreas deben ser mayores a cero.';
+            if (gps) {
+                const m = gps.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+                if (!m || +m[1] < -5.1 || +m[1] > 1.8 || +m[2] < -92.1 || +m[2] > -75.1) return 'Las coordenadas no están en Ecuador. Escriba latitud, longitud (ej. -0.253000, -79.175000).';
+            }
+            return null;
+        };
+
                document.getElementById('formAgricultor').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!centroValido()) return;
@@ -3656,6 +3689,8 @@ try {
             };
             const estadoFinca = document.getElementById('estadoFincaInput').value;
             const certificaciones = estadoFinca === 'certificada' ? Array.from(document.querySelectorAll('.chk-cert:checked')).map(c => c.value) : [];
+            const falla = window.errorAgricultor(cedula, hectareas, document.getElementById('hectareasInput').value, gps);
+            if (falla) { alert(falla); return; }
             const btn = document.getElementById('btnGuardar');
             const msg = document.getElementById('mensajeForm');
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');

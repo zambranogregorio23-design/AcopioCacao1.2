@@ -14,6 +14,9 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+if (!window.supabase) document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:sans-serif"><strong style="font-size:20px">No se pudo conectar</strong><span>No cargó una parte necesaria de la aplicación. Revise su internet y vuelva a intentar.</span><button onclick="location.reload()" style="padding:10px 22px;border:0;border-radius:8px;background:#3f6212;color:#fff;font-size:16px">Reintentar</button></div>'));
+</script>
 </head>
 
 <body class="bg-gray-900 text-white flex items-center justify-center min-h-screen font-sans p-4">
