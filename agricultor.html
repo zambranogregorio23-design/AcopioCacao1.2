@@ -54,7 +54,8 @@
     <label>Mes<input type="month" id="mes"></label>
     <div class="caja"><h2>Resultado del mes</h2><div id="resultado"></div></div>
     <div class="caja"><h2>Lo que vendió</h2><div id="productos"></div>
-      <details><summary class="suave" style="cursor:pointer;margin-top:8px">Ver cada venta</summary><div id="ventas"></div></details></div>
+      </div>
+    <div class="caja"><h2>Mis ventas por fecha</h2><div id="ventas"></div></div>
     <div class="caja"><h2>Jornales y gastos de la finca</h2>
       <form id="fGasto">
         <label>Tipo<select name="tipo"><option value="jornal">Jornales (trabajo en la finca)</option><option value="quimico">Productos químicos y abonos</option><option value="material">Materiales y herramientas</option><option value="otro">Otro gasto</option></select></label>
@@ -148,7 +149,11 @@
       + fila('Bono del mes', usd(d.mes.bono)) + fila('Bono acumulado total', usd(d.bono_total));
 
     $('productos').innerHTML = d.productos.length ? d.productos.map((p) => fila(`${esc(p.producto)}<small>${num(p.qq)} qq (${num(p.qq * 100)} lb)</small>`, usd(p.valor))).join('') : '<p class="suave">No tiene ventas este mes.</p>';
-    $('ventas').innerHTML = d.ventas.map((v) => fila(`${fecha(v.fecha)} · ${esc(v.producto)}<small>Comprobante ${esc(v.numero)} · ${num(v.qq)} qq a ${usd(v.precio)}</small>`, usd(v.valor))).join('');
+    // cada venta con su fecha, el peso en la unidad en que se pesó y el precio por esa unidad
+    const UNIDADES = { lb: ['libra', 'libras'], kg: ['kilo', 'kilos'] };
+    const cuanto = (v) => (UNIDADES[v.unidad] && v.peso != null ? `${num(v.peso)} ${UNIDADES[v.unidad][Number(v.peso) === 1 ? 0 : 1]}` : `${num(v.qq)} qq`);
+    const precio = (v) => (UNIDADES[v.unidad] && v.precio_unidad != null ? `${usd(v.precio_unidad)} por ${UNIDADES[v.unidad][0]}` : `${usd(v.precio)} por quintal`);
+    $('ventas').innerHTML = d.ventas.length ? d.ventas.map((v) => fila(`<b>${fecha(v.fecha)}</b> · ${cuanto(v)} de ${esc(v.producto)}<small>${precio(v)} · Comprobante ${esc(v.numero)}</small>`, usd(v.valor))).join('') : '<p class="suave">No tiene ventas este mes.</p>';
     $('gastos').innerHTML = d.gastos.length ? d.gastos.map((g) => fila(`${esc(g.detalle)}<small>${fecha(g.fecha)} · ${TIPOS[g.tipo]} · ${num(g.cantidad)} × ${usd(g.valor_unitario)}</small>`,
       `${usd(g.total)} <button type="button" data-borrar="${esc(g.id)}" aria-label="Borrar gasto">✕</button>`)).join('') : '<p class="suave">No ha anotado gastos este mes.</p>';
 
