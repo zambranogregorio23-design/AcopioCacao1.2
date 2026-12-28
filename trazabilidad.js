@@ -89,7 +89,7 @@
     const features = [];
     fincas.forEach((f) => {
       const p = punto(f.gps);
-      if (!f.poligono && !p) return;
+      if (!f.poligono && (!p || Number(f.hectareas || 0) > 4)) return; // más de 4 ha exige polígono
       let geometry;
       if (f.poligono) {
         // anillo exterior en sentido antihorario y cerrado
@@ -118,6 +118,14 @@
     const cab = Object.keys(filas[0]);
     descargarCSV(`${nombre}_${fechaLocalEcuador()}.csv`, [cab.join(','), ...filas.map((f) => cab.map((k) => celda(f[k])).join(','))].join('\n'));
   }
+
+  window.eudrGeojson = (nombre, fincas) => {
+    const g = geojson(fincas);
+    if (!g.features.length) return aviso('Ninguna de estas fincas tiene ubicación válida.', true);
+    if (g.features.length < fincas.length) aviso(`${fincas.length - g.features.length} finca(s) sin ubicación válida no están en el archivo.`, true);
+    bajar(nombre, g);
+  };
+  window.eudrHoja = bajarCSV;
 
   // Certificaciones que antes se guardaban solo en el equipo: se suben a la base una vez
   async function subirCertificacionesLocales(fincas) {
@@ -156,6 +164,7 @@
         <div><label>Hectáreas</label><input type="number" step="0.01" min="0" id="fHa" value="${esc(f.hectareas ?? '')}" ${dis}></div>
         <div><label>Punto GPS (latitud, longitud)</label><input id="fGps" value="${esc(f.gps || '')}" ${dis}></div>
         <div><label>Certificación</label><select id="fEstado" ${dis}><option value="sin_certificar">Sin certificar</option><option value="certificada" ${f.estado_finca === 'certificada' ? 'selected' : ''}>Certificada</option></select></div>
+        <div><label>Código GUIA (Agrocalidad)</label><input id="fGuia" value="${esc(f.codigo_guia || '')}" ${dis}></div>
         <div class="checks filtros">${siglas.map((s) => `<label><input type="checkbox" class="f-cert" value="${esc(s)}" ${(f.certificaciones || []).includes(s) ? 'checked' : ''} ${dis}>${esc(s)}</label>`).join('')}</div>
       </div>
       <div class="dos" style="margin-top:10px">
@@ -175,9 +184,12 @@
       <h3 style="margin-top:16px">Revisión de deforestación</h3>
       <p class="suave">Registre aquí el resultado de comparar la finca con mapas satelitales (bosque al 31/12/2020). La app no hace esa comparación. Si cambia la ubicación, la revisión se borra.</p>
       ${esAdmin() ? `<div class="campos"><div><label>Resultado</label><select id="rEstado">${Object.entries(REVISION).map(([k, [t]]) => `<option value="${k}" ${f.revision_deforestacion === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-        <div><label>Fuente o nota</label><input id="rNota" value="${esc(f.revision_nota || '')}" placeholder="Ej.: mapa consultado y quién revisó"></div>
+        <div><label>Mapa o fuente consultada</label><input id="rNota" value="${esc(f.revision_nota || '')}" placeholder="Ej.: nombre del mapa y versión"></div>
+        <div><label>Fecha de la imagen satelital</label><input type="date" id="rImagen" value="${esc(f.revision_imagen || '')}"></div>
         <div><button type="button" class="btn" id="rGuardar">Guardar revisión</button></div></div>`
       : `<p>${chip(...REVISION[f.revision_deforestacion || 'pendiente'])} ${esc(f.revision_nota || '')}</p>`}
+      ${f.revision_fecha ? `<p class="suave">Revisada el ${new Date(f.revision_fecha).toLocaleDateString('es-EC')}; vale hasta un año después. Adjunte el mapa en el expediente.</p>` : ''}
+      <div id="fExpediente"></div>
     </div>`;
 
     const $ = (id) => zona.querySelector('#' + id);
@@ -246,19 +258,21 @@
         poligono: puntos,
         estado_finca: $('fEstado').value,
         certificaciones: certificada ? Array.from(zona.querySelectorAll('.f-cert:checked')).map((c) => c.value) : [],
+        codigo_guia: $('fGuia').value.trim() || null,
       }, 'Finca guardada.');
     });
     $('rGuardar')?.addEventListener('click', (ev) => {
       if (borrador.leer(f.id) != null) return aviso('Primero guarde la finca.', true);
       if ($('rEstado').value !== 'pendiente' && !$('rNota').value.trim()) return aviso('Anote la fuente de la revisión.', true);
       if ($('rEstado').value === 'sin_deforestacion' && !f.poligono && !punto(f.gps)) return aviso('La finca no tiene ubicación que revisar.', true);
-      enviar(ev.currentTarget, { revision_deforestacion: $('rEstado').value, revision_nota: $('rNota').value.trim() || null }, 'Revisión guardada.');
+      enviar(ev.currentTarget, { revision_deforestacion: $('rEstado').value, revision_nota: $('rNota').value.trim() || null, revision_imagen: $('rImagen').value || null }, 'Revisión guardada.');
     });
     $('fMapa').addEventListener('click', () => {
       const p = punto($('fGps').value) || leerPoligono(area.value).puntos?.[0];
       if (!p) return aviso('La finca no tiene ubicación.', true);
       window.open(`https://www.google.com/maps?q=${p[0]},${p[1]}&t=k`, '_blank', 'noopener');
     });
+    window.eudr.finca($('fExpediente'), f, { recargar }).catch((x) => aviso(x.message, true));
     $('fGeo').addEventListener('click', () => {
       if (!f.poligono && !punto(f.gps)) return aviso('Guarde primero la ubicación.', true);
       bajar(`finca_${f.codigo_finca}`, geojson([f]));
@@ -266,7 +280,9 @@
   }
 
   // ---------- origen por embarque ----------
-  async function origen(zona, fincas) {
+  async function origen(zona, propias) {
+    const todas = await window.eudr.mapa('eudr_fincas', 'id');
+    const fincas = todas ? Object.values(todas).map((f) => ({ ...propias.find((p) => p.id === f.id), ...f })) : propias;
     const lista = await pedir(db().from('exportaciones').select('id, codigo, estado, destino, exportacion_lotes(cantidad, lote_id)').neq('estado', 'ANULADO').order('creado_en', { ascending: false }));
     zona.innerHTML = `<div class="caja"><h3>Origen por embarque</h3>
       <div class="campos"><div><label>Embarque</label><select id="oExp"><option value="">Elija un embarque</option>${lista.map((e) => `<option value="${esc(e.id)}" ${e.id === embarque ? 'selected' : ''}>${esc(e.codigo)} ${esc(e.destino || '')}</option>`).join('')}</select></div></div>
@@ -283,7 +299,7 @@
       const filas = e.exportacion_lotes.map((x) => {
         const l = lotes.find((v) => v.id === x.lote_id) || {};
         const f = fincas.find((v) => v.id === l.tercero_id);
-        return { l, f, cantidad: Number(x.cantidad), falta: f ? pendientes(f) : ['lote sin agricultor de origen'] };
+        return { l, f, cantidad: Number(x.cantidad), falta: f ? f.faltas || pendientes(f) : ['lote sin agricultor de origen'] };
       });
       const total = filas.reduce((a, x) => a + x.cantidad, 0);
       const completo = filas.filter((x) => !x.falta.length).reduce((a, x) => a + x.cantidad, 0);
@@ -315,13 +331,15 @@
   window.moduloTrazabilidad = async function moduloTrazabilidad(el) {
     const fincas = await pedir(db().from('agricultores').select('*').eq('centro_id', centroIdActual).order('nombre'));
     await subirCertificacionesLocales(fincas);
+    const estados = await window.eudr.mapa('eudr_fincas', 'id');
+    const faltasDe = (f) => estados?.[f.id]?.faltas || pendientes(f);
     const cuenta = (fn) => fincas.filter(fn).length;
     el.innerHTML = `<div class="mod-titulo"><h2>Trazabilidad de fincas</h2><button type="button" class="btn" id="tGeo">GeoJSON de todas</button></div>
       <div class="kpis">
         <div class="kpi"><span>Fincas</span><b>${fincas.length}</b></div>
         <div class="kpi"><span>Con ubicación</span><b>${cuenta((f) => f.poligono || punto(f.gps))}</b><small>${cuenta((f) => f.poligono)} con polígono</small></div>
         <div class="kpi"><span>Certificadas</span><b>${cuenta((f) => f.estado_finca === 'certificada')}</b></div>
-        <div class="kpi"><span>Datos completos</span><b>${cuenta((f) => !pendientes(f).length)}</b><small>${cuenta((f) => f.revision_deforestacion === 'con_riesgo')} con riesgo</small></div>
+        <div class="kpi"><span>Conformes EUDR</span><b>${cuenta((f) => !faltasDe(f).length)}</b><small>${cuenta((f) => f.revision_deforestacion === 'con_riesgo')} con riesgo</small></div>
       </div>
       <div id="tFicha"></div>
       <div class="caja"><input id="tBuscar" placeholder="Buscar por nombre, cédula o código de finca" value="${esc(busqueda)}" style="width:100%;margin-bottom:8px"><div id="tLista"></div></div>
@@ -333,7 +351,7 @@
       const ver = fincas.filter((f) => !q || [f.nombre, f.cedula, f.codigo_finca].some((v) => String(v || '').toLowerCase().includes(q)));
       el.querySelector('#tLista').innerHTML = ver.length ? `<div class="tabla"><table><thead><tr><th>Finca</th><th>ha</th><th>Ubicación</th><th>Certificación</th><th>Revisión</th><th></th></tr></thead><tbody>${ver.map((f) => `<tr>
         <td><b>${esc(f.codigo_finca)}</b><br><span class="suave">${esc(f.nombre)}</span></td><td>${f.hectareas ? num(f.hectareas) : '—'}</td><td>${geoTexto(f)}</td><td>${esc(certTexto(f))}</td>
-        <td>${chip(...REVISION[f.revision_deforestacion || 'pendiente'])}</td><td><button type="button" class="btn" data-finca="${esc(f.id)}">Abrir</button></td></tr>`).join('')}</tbody></table></div>`
+        <td>${chip(...REVISION[f.revision_deforestacion || 'pendiente'])}<br>${window.eudr.conforme(faltasDe(f))}</td><td><button type="button" class="btn" data-finca="${esc(f.id)}">Abrir</button></td></tr>`).join('')}</tbody></table></div>`
         : `<p class="suave">${fincas.length ? 'Ninguna finca coincide.' : 'Aún no hay agricultores registrados.'}</p>`;
     };
     listar();

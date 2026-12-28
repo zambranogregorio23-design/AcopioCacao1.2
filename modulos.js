@@ -253,8 +253,8 @@
     let q = db().from('v_lotes').select('*').order('creado_en', { ascending: false }).limit(300);
     if (filtro()) q = q.eq('bodega_id', filtro());
     if (estadoLote) q = q.eq('estado', estadoLote);
-    const [lotes, analisis, limites] = await Promise.all([
-      pedir(q), pedir(db().from('analisis_calidad').select('*').order('fecha', { ascending: false }).limit(2000)), leerLimites(),
+    const [lotes, analisis, limites, eudr] = await Promise.all([
+      pedir(q), pedir(db().from('analisis_calidad').select('*').order('fecha', { ascending: false }).limit(2000)), leerLimites(), window.eudr.mapa('eudr_lotes', 'lote_id'),
     ]);
     const de = {};
     analisis.forEach((a) => (de[a.lote_id] = de[a.lote_id] || []).push(a));
@@ -276,7 +276,7 @@
         <td><b>${esc(l.codigo)}</b><br><span class="suave">${fecha(l.creado_en)}</span></td><td>${esc(l.sucursal)}</td><td>${esc(l.producto)}</td><td>${esc(l.productor || '—')}</td>
         <td>${num(l.disponible)} / ${num(l.cantidad)} ${esc(l.unidad)}</td><td>${celda('humedad_pct')}</td><td>${celda('fermentacion_pct')}</td><td>${celda('cadmio_mg_kg')}</td>
         <td>${fuera.length ? `<span class="chip mal" title="${esc(fuera.map((p) => p[1]).join(', '))}">${fuera.length} fuera</span>` : '—'}</td>
-        <td>${chip(ESTADOS_LOTE, l.estado)}</td><td><button class="btn" data-lote="${l.id}">Abrir</button></td></tr>`; }), 'No hay lotes. Cada compra crea uno.')}</div>`;
+        <td>${chip(ESTADOS_LOTE, l.estado)}${eudr?.[l.id] && /cacao|caf[eé]/i.test(l.producto) ? '<br>' + window.eudr.conforme(eudr[l.id].faltas) : ''}</td><td><button class="btn" data-lote="${l.id}">Abrir</button></td></tr>`; }), 'No hay lotes. Cada compra crea uno.')}</div>`;
     el.querySelector('#fEstado').addEventListener('change', (e) => { estadoLote = e.target.value; abrir('tabCalidad'); });
     el.querySelector('#csvLotes').addEventListener('click', () => csv('lotes', lotes.map(({ id, bodega_id, ...r }) => {
       const v = resumen({ ...r, id });
@@ -490,6 +490,7 @@
         <div><label>Cliente</label><select name="cliente_id">${opciones(clientesL.map((c) => [c.id, c.razon_social]), '', 'Sin asignar')}</select></div>
         <div><label>Destino</label><input name="destino"></div>
         <div><label>Valor de venta (USD)</label><input name="ingreso_usd" type="number" min="0" step="0.01" value="0"></div>
+        <div class="checks"><label><input type="checkbox" name="mercado_ue" checked> Va a la Unión Europea (EUDR)</label></div>
         <div><button class="btn pri" type="submit">Crear embarque</button></div></form>` : ''}
       <div id="detalleExp"></div>
       ${bf.html('embarques', `${ver.length} embarque(s) · venta ${usd(ver.filter((x) => x.estado !== 'ANULADO').reduce((a, x) => a + Number(x.ingreso_usd), 0))}. Los que no tienen la fecha elegida no aparecen al buscar.`, [['fecha_embarque', 'Fecha de embarque'], ['eta', 'Llegada estimada (ETA)'], ['creado_en', 'Fecha de registro']])}
@@ -500,7 +501,7 @@
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));
       accion(ev.submitter, async () => {
-        const [nuevo] = await pedir(db().from('exportaciones').insert([{ codigo: d.codigo.trim(), cliente_id: d.cliente_id || null, destino: d.destino || null, ingreso_usd: Number(d.ingreso_usd || 0) }]).select('id'));
+        const [nuevo] = await pedir(db().from('exportaciones').insert([{ codigo: d.codigo.trim(), cliente_id: d.cliente_id || null, destino: d.destino || null, ingreso_usd: Number(d.ingreso_usd || 0), mercado_ue: Boolean(d.mercado_ue) }]).select('id'));
         embarqueAbierto = nuevo.id;
         aviso('Embarque creado. Asigna los lotes.');
         await abrir('tabExportaciones');
@@ -517,6 +518,8 @@
     const abierto = e.estado !== 'ANULADO';
     const armando = admin() && ['PREPARACION', 'EN_ADUANA'].includes(e.estado);
     const libres = lotes.filter((l) => Number(l.disponible) > 0 && l.estado !== 'OBSERVADO' && !e.exportacion_lotes.some((x) => x.lote_id === l.id));
+    const eudr = e.mercado_ue ? await window.eudr.mapa('eudr_lotes', 'lote_id') : null;
+    const noConforme = (id) => Boolean(eudr?.[id]?.faltas.length);
     const qq = e.exportacion_lotes.reduce((a, x) => a + Number(x.cantidad), 0);
     const costoLotes = e.exportacion_lotes.reduce((a, x) => a + Number(x.costo), 0);
     const gastos = e.exportacion_costos.reduce((a, x) => a + Number(x.monto), 0);
@@ -533,7 +536,7 @@
         <h3>Lotes del embarque</h3>
         ${tabla(['Lote', 'Origen', 'Cantidad', 'Costo', ''], e.exportacion_lotes.map((x) => { const l = porId[x.lote_id] || {}; return `<tr><td>${esc(l.codigo || '—')}</td><td>${esc(l.productor || '—')}<br><span class="suave">${esc(l.sucursal || '')}</span></td><td>${num(x.cantidad)} qq</td><td>${usd(x.costo)}</td><td>${armando ? `<button class="btn peligro" data-quitar="${x.lote_id}">Quitar</button>` : ''}</td></tr>`; }), 'Sin lotes asignados.')}
         ${armando ? `<form id="formLote" class="campos" style="margin-top:10px">
-          <div><label>Lote disponible</label><select name="lote" required>${opciones(libres.map((l) => [l.id, `${l.codigo} · ${l.producto} · ${num(l.disponible)} qq · ${l.sucursal}`]), '', 'Elige…')}</select></div>
+          <div><label>Lote disponible</label><select name="lote" required>${opciones(libres.map((l) => [l.id, `${noConforme(l.id) ? '✗ NO CONFORME UE · ' : ''}${l.codigo} · ${l.producto} · ${num(l.disponible)} qq · ${l.sucursal}`]), '', 'Elige…')}</select></div>
           <div><label>Cantidad (qq)</label><input name="cant" type="number" step="0.0001" min="0.0001" required></div>
           <div><button class="btn pri" type="submit">Asignar</button></div></form>` : ''}
       </div><div>
@@ -554,6 +557,7 @@
         ${admin() && abierto ? '<div><button class="btn" type="submit">Guardar datos</button></div>' : ''}</form>
         <div class="checks"><h3>Documentos</h3>${Object.entries(DOCS).map(([k, t]) => `<label><input type="checkbox" data-doc="${k}" ${e.documentos?.[k] ? 'checked' : ''} ${admin() && abierto ? '' : 'disabled'}> ${t}</label>`).join('')}</div></div>
       <div id="extraExp"></div>
+      <div id="eudrExp"></div>
     </div>`;
     const recargar = () => abrir('tabExportaciones');
     z.querySelector('[data-cerrar]').addEventListener('click', () => { embarqueAbierto = null; z.innerHTML = ''; });
@@ -594,6 +598,7 @@
       await pedir(db().from('exportaciones').update({ documentos: e.documentos }).eq('id', e.id));
     })));
     await window.extraExpediente(z.querySelector('#extraExp'), e, porId, { editable: admin() && abierto, recargar, docs: DOCS });
+    await window.eudr.embarque(z.querySelector('#eudrExp'), e, porId, { admin: admin(), recargar });
   }
 
   // ---------- Reportes y auditoría ----------
