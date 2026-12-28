@@ -22,6 +22,7 @@
     ['tabKardex', 'Trasladar entre sucursales', 'kardex guia traslado movimiento stock'],
     ['tabCalidad', 'Analizar calidad de un lote', 'humedad secado fumigacion ensacado'],
     ['tabTrazabilidad', 'Ficha y mapa de una finca', 'poligono deforestacion gps origen'],
+    ['tabVentas', 'Registrar una venta local', 'vender venta exportadora cliente cobrar ganancia', '#seccionVentas [name=producto_id]'],
     ['tabContratos', 'Crear contrato de venta', 'toneladas bolsa precio exportacion'],
     ['tabExportaciones', 'Crear o revisar un embarque', 'exportacion contenedor aduana documentos'],
     ['tabClientes', 'Clientes y proveedores', 'ruc comprador'],

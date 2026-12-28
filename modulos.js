@@ -21,7 +21,7 @@
   const opciones = (lista, sel, vacio) => (vacio !== undefined ? `<option value="">${esc(vacio)}</option>` : '') +
     lista.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 
-  const ESTADOS_LOTE = { EN_ACOPIO: ['En acopio', 'info'], EN_PROCESO: ['En secado / proceso', 'aviso'], APTO: ['Apto para embarque', 'ok'], OBSERVADO: ['Observado', 'mal'], ANULADO: ['Anulado', ''] };
+  const ESTADOS_LOTE = { EN_ACOPIO: ['En acopio', 'info'], EN_PROCESO: ['En secado / proceso', 'aviso'], APTO: ['Apto para embarque', 'ok'], OBSERVADO: ['Observado', 'mal'], ANULADO: ['Anulado', ''], VENDIDO: ['Vendido', ''] };
   const ESTADOS_EXP = { PREPARACION: ['En preparación', 'info'], EN_ADUANA: ['En aduana', 'aviso'], EN_TRANSITO: ['En tránsito', 'info'], ENTREGADO: ['Entregado', 'ok'], ANULADO: ['Anulado', 'mal'] };
   const DOCS = { factura_comercial: 'Factura comercial', dae: 'Declaración aduanera (DAE)', certificado_origen: 'Certificado de origen', fitosanitario: 'Certificado fitosanitario', bl: 'Conocimiento de embarque (BL)', lista_empaque: 'Lista de empaque', seguro: 'Póliza de seguro', peso_calidad: 'Certificado de peso y calidad' };
   const chip = (mapa, k) => { const [t, c] = mapa[k] || [k, '']; return `<span class="chip ${c}">${esc(t)}</span>`; };
@@ -643,7 +643,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
+  const MODULOS = { tabVentas: (el) => window.moduloVentas(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
@@ -732,6 +732,7 @@
     ['tabExportaciones', 'tabContratos', 'tabClientes', 'tabTesoreriaNomina', 'tabNomina', 'tabActivos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
     if (rolUsuario === 'operador') cargarSucursales().catch(() => {});
     document.getElementById('tabRecepcion').style.display = rolUsuario === 'consulta' ? 'none' : '';
+    document.getElementById('tabVentas').style.display = '';
     document.body.classList.toggle('solo-compras', soloCompras);
     if (soloCompras) document.querySelectorAll('#appNav button').forEach((b) => { if (!['tabComprar', 'tabAgricultores', 'tabCaja'].includes(b.id)) b.style.display = 'none'; });
     document.body.classList.toggle('solo-campo', soloCampo);
