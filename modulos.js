@@ -21,7 +21,7 @@
   const opciones = (lista, sel, vacio) => (vacio !== undefined ? `<option value="">${esc(vacio)}</option>` : '') +
     lista.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 
-  const ESTADOS_LOTE = { EN_ACOPIO: ['En acopio', 'info'], EN_PROCESO: ['En secado / proceso', 'aviso'], APTO: ['Apto para embarque', 'ok'], OBSERVADO: ['Observado', 'mal'], ANULADO: ['Anulado', ''], VENDIDO: ['Vendido', ''] };
+  const ESTADOS_LOTE = { EN_ACOPIO: ['En acopio', 'info'], EN_PROCESO: ['En secado / proceso', 'aviso'], APTO: ['Apto para embarque', 'ok'], OBSERVADO: ['Observado', 'mal'], ANULADO: ['Anulado', ''], VENDIDO: ['Vendido', ''], TRASLADADO: ['Trasladado', ''] };
   const ESTADOS_EXP = { PREPARACION: ['En preparación', 'info'], EN_ADUANA: ['En aduana', 'aviso'], EN_TRANSITO: ['En tránsito', 'info'], ENTREGADO: ['Entregado', 'ok'], ANULADO: ['Anulado', 'mal'] };
   const DOCS = { factura_comercial: 'Factura comercial', dae: 'Declaración aduanera (DAE)', certificado_origen: 'Certificado de origen', fitosanitario: 'Certificado fitosanitario', bl: 'Conocimiento de embarque (BL)', lista_empaque: 'Lista de empaque', seguro: 'Póliza de seguro', peso_calidad: 'Certificado de peso y calidad' };
   const chip = (mapa, k) => { const [t, c] = mapa[k] || [k, '']; return `<span class="chip ${c}">${esc(t)}</span>`; };
@@ -395,7 +395,7 @@
     const zona = el.querySelector('#bForm');
     const recargar = () => abrir('tabBodega');
     pedir(db().from('guias_transferencia').select('id').eq('estado', 'EN_TRANSITO')).then((g) => {
-      if (g?.length && puedeEditar()) el.querySelector('.mod-titulo .filtros').insertAdjacentHTML('afterbegin', `<button class="btn" data-ir="tabKardex">Recibir traslado (${g.length})</button>`);
+      if (g?.length && puedeEditar()) el.querySelector('.mod-titulo .filtros').insertAdjacentHTML('afterbegin', `<button class="btn" data-ir="tabTraslados">Recibir traslado (${g.length})</button>`);
     }).catch(() => {});
     el.querySelector('#bBodega').addEventListener('change', (e) => { bodegaVista = e.target.value; verSel.value = ''; marcarSucursal(); recargar(); });
     el.querySelector('#bBuscar').addEventListener('input', (e) => {
@@ -646,7 +646,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabUtilidad: (el) => window.moduloUtilidad(el), tabVentas: (el) => window.moduloVentas(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
+  const MODULOS = { tabUtilidad: (el) => window.moduloUtilidad(el), tabVentas: (el) => window.moduloVentas(el), tabTraslados: (el) => window.moduloTraslados(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
@@ -691,10 +691,6 @@
   const banco = tarjeta('btnCrearBanco');
   if (banco) document.getElementById('seccionTesoreriaNomina').insertBefore(banco, tarjeta('formMovTesoreria'));
   document.getElementById('btnCrearBanco')?.addEventListener('click', () => setTimeout(() => document.getElementById('btnRefrescarTesoreria')?.click(), 1500));
-  // Kárdex: existencias, entradas y salidas ya están en Bodega; aquí solo queda recibir traslados
-  const kardex = document.getElementById('seccionKardex');
-  [...kardex.children].forEach((c) => { c.hidden = !c.querySelector('#formRecibirTransferencia'); });
-
   const nav = document.getElementById('appNav');
   function marcar(id) {
     nav.querySelectorAll('button').forEach((b) => b.toggleAttribute('aria-current', false));
@@ -742,7 +738,7 @@
   const permisosOriginales = window.aplicarPermisosUI;
   window.aplicarPermisosUI = function () {
     permisosOriginales();
-    document.getElementById('tabKardex').style.display = 'none';
+    document.getElementById('tabTraslados').style.display = '';
     ['tabSucursales', 'tabReportes', 'tabFirma'].forEach((id) => { document.getElementById(id).style.display = admin() ? '' : 'none'; });
     ['tabExportaciones', 'tabContratos', 'tabClientes', 'tabTesoreriaNomina', 'tabNomina', 'tabActivos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
     if (rolUsuario === 'operador') cargarSucursales().catch(() => {});

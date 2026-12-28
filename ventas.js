@@ -151,6 +151,7 @@
   }
 
   window.moduloVentas = cargar;
+  window.imprimirHoja = imprimir;
   // desde "Por pagar y cobrar": abre la venta con el formulario de cobro a la vista
   window.abrirCobroVenta = (id) => {
     cobrando = id;
