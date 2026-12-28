@@ -46,7 +46,7 @@
         </div>
         <p><label><input name="autorizo" type="checkbox" required> Autorizo guardar la firma de mi empresa, cifrada, en el servidor de esta aplicación.</label></p>
         <p class="suave">La app no permite descargarla. El administrador de la plataforma tiene acceso al servidor donde se guarda.
-          Subir la firma todavía no envía facturas al SRI.</p>
+          Con la firma guardada puede emitir en <b>Facturación SRI</b>.</p>
         <button class="btn pri" type="submit">Guardar firma</button>
       </form>`;
 

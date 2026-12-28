@@ -597,7 +597,7 @@
   }
 
   // ---------- Reportes y auditoría ----------
-  const TABLAS = { ventas_locales: 'Venta local', ventas_locales_cobros: 'Cobro de venta local', recepciones_comprador: 'Recepción de comprador', productos: 'Producto', precios_producto: 'Precio de venta', documentos_comerciales: 'Compra', gastos: 'Gasto', cierres_caja: 'Cierre de caja', movimientos_tesoreria: 'Movimiento de dinero', lotes: 'Lote', analisis_calidad: 'Análisis de calidad', labores_lote: 'Labor de lote', contratos: 'Contrato', cobros_exportacion: 'Cobro', apoyos_productor: 'Apoyo a productor', exportaciones: 'Embarque', exportacion_lotes: 'Lote en embarque', exportacion_costos: 'Costo de exportación', guias_transferencia: 'Traslado', agencias_bodegas: 'Sucursal', perfiles: 'Usuario', terceros_socios: 'Productor / cliente' };
+  const TABLAS = { ventas_locales: 'Venta local', ventas_locales_cobros: 'Cobro de venta local', recepciones_comprador: 'Recepción de comprador', productos: 'Producto', precios_producto: 'Precio de venta', documentos_comerciales: 'Compra', gastos: 'Gasto', cierres_caja: 'Cierre de caja', movimientos_tesoreria: 'Movimiento de dinero', lotes: 'Lote', analisis_calidad: 'Análisis de calidad', labores_lote: 'Labor de lote', contratos: 'Contrato', cobros_exportacion: 'Cobro', apoyos_productor: 'Apoyo a productor', exportaciones: 'Embarque', exportacion_lotes: 'Lote en embarque', exportacion_costos: 'Costo de exportación', guias_transferencia: 'Traslado', sri_config: 'Datos SRI', sri_comprobantes: 'Comprobante SRI', agencias_bodegas: 'Sucursal', perfiles: 'Usuario', terceros_socios: 'Productor / cliente' };
   const ACCIONES = { INSERT: 'Creó', UPDATE: 'Editó', DELETE: 'Borró' };
   let desde = null;
   let hasta = null;
@@ -646,7 +646,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabUtilidad: (el) => window.moduloUtilidad(el), tabVentas: (el) => window.moduloVentas(el), tabTraslados: (el) => window.moduloTraslados(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
+  const MODULOS = { tabUtilidad: (el) => window.moduloUtilidad(el), tabVentas: (el) => window.moduloVentas(el), tabTraslados: (el) => window.moduloTraslados(el), tabSri: (el) => window.moduloSri(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {
@@ -739,6 +739,7 @@
   window.aplicarPermisosUI = function () {
     permisosOriginales();
     document.getElementById('tabTraslados').style.display = '';
+    document.getElementById('tabSri').style.display = '';
     ['tabSucursales', 'tabReportes', 'tabFirma'].forEach((id) => { document.getElementById(id).style.display = admin() ? '' : 'none'; });
     ['tabExportaciones', 'tabContratos', 'tabClientes', 'tabTesoreriaNomina', 'tabNomina', 'tabActivos'].forEach((id) => { document.getElementById(id).style.display = rolUsuario === 'operador' ? 'none' : ''; });
     if (rolUsuario === 'operador') cargarSucursales().catch(() => {});

@@ -22,6 +22,7 @@
     ['tabCalidad', 'Analizar calidad de un lote', 'humedad secado fumigacion ensacado'],
     ['tabTrazabilidad', 'Ficha y mapa de una finca', 'poligono deforestacion gps origen'],
     ['tabTraslados', 'Enviar o recibir un traslado', 'traslado transferencia sucursal bodega guia chofer', '#seccionTraslados [name=destino]'],
+    ['tabSri', 'Emitir factura o liquidación de compra (SRI)', 'sri factura electronica liquidacion compra comprobante autorizacion', '#seccionSri'],
     ['tabVentas', 'Registrar una venta local', 'vender venta exportadora cliente cobrar ganancia', '#seccionVentas [name=producto_id]'],
     ['tabUtilidad', 'Ver la utilidad del mes', 'ganancia perdida resultado rentabilidad ventas gastos sueldos'],
     ['tabContratos', 'Crear contrato de venta', 'toneladas bolsa precio exportacion'],
