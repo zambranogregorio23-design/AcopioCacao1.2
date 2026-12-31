@@ -1,50 +1,56 @@
-// Precio sugerido para el cacao seco a partir de la cotización de la bolsa de Nueva York.
+// Precios sugeridos del cacao: los de referencia (pagados con una bolsa conocida) ajustados a la bolsa de hoy.
 (function () {
   'use strict';
 
-  const TONELADAS_POR_QQ = 0.045359237; // un quintal de 100 libras
-  const CAMPOS = { bolsa: 'sugBolsa', diferencial: 'sugDiferencial', gastos: 'sugGastos', ganancia: 'sugGanancia' };
+  // promedio de Valle Hermoso (233; 67…89) y El Recreo (220; 63…88), con la bolsa en 5.700
+  const BASE = { bolsa: 5700, precios: { seco: 226.5, d0: 65, d1: 76, d2: 79, d3: 82, d4: 85, d5: 88.5 } };
+  const FILAS = [['seco', 'Cacao seco (0 %)'], ['d0', 'En baba, cogido el mismo día'], ['d1', '1 día de cogido'], ['d2', '2 días de cogido'], ['d3', '3 días de cogido'], ['d4', '4 días de cogido'], ['d5', '5 días de cogido']];
   const usd = (v) => '$' + Number(v).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  function calcular({ bolsa, diferencial = 0, gastos = 0, ganancia = 0 }) {
-    const t = Number(bolsa) || 0;
-    if (t <= 0) return null;
-    const referencia = (t + (Number(diferencial) || 0)) * TONELADAS_POR_QQ;
-    const sugerido = Math.round((referencia - (Number(gastos) || 0) - (Number(ganancia) || 0)) * 100) / 100;
-    return { referencia, sugerido };
+  // sube o baja en la misma proporción que la bolsa
+  function calcular(hoy, refBolsa, referencias) {
+    const h = Number(hoy) || 0, r = Number(refBolsa) || 0;
+    if (h <= 0 || r <= 0) return null;
+    return Object.fromEntries(Object.entries(referencias).map(([k, v]) => [k, Math.round((Number(v) || 0) * h / r * 100) / 100]));
   }
 
   const el = (id) => document.getElementById(id);
-  const leer = () => Object.fromEntries(Object.entries(CAMPOS).map(([k, id]) => [k, parseFloat(el(id)?.value) || 0]));
+  const referencias = () => Object.fromEntries(FILAS.map(([k]) => [k, parseFloat(el('sugRef_' + k).value) || 0]));
+  const sugeridos = () => calcular(el('sugBolsa').value, el('sugRefBolsa').value, referencias());
 
   function pintar() {
-    const r = calcular(leer());
-    const sirve = r && r.sugerido > 0;
-    el('sugResultado').textContent = !r ? 'Escriba la cotización de la bolsa.'
-      : sirve ? `El quintal vale ${usd(r.referencia)} en bolsa. Precio sugerido a pagar: ${usd(r.sugerido)}`
-        : 'Los gastos y la ganancia superan el valor de bolsa. Revise las cifras.';
-    el('sugUsar').disabled = !sirve;
+    const s = sugeridos();
+    FILAS.forEach(([k]) => { el('sugHoy_' + k).textContent = s && s[k] > 0 ? usd(s[k]) : '—'; });
+    el('sugUsar').disabled = !(s && s.seco > 0);
+    el('sugResultado').textContent = s ? '' : 'Escriba la cotización de la bolsa de hoy.';
   }
 
   // lo que se guarda con los ajustes del centro y lo que se vuelve a mostrar
-  const datos = () => (leer().bolsa > 0 ? { ...leer(), fecha: el('sugBolsa').dataset.fecha || new Date().toISOString() } : null);
+  function datos() {
+    return { bolsa: parseFloat(el('sugBolsa').value) || 0, refBolsa: parseFloat(el('sugRefBolsa').value) || BASE.bolsa, ref: referencias(), fecha: el('sugBolsa').dataset.fecha || new Date().toISOString() };
+  }
   function cargar(guardado) {
-    Object.entries(CAMPOS).forEach(([k, id]) => { el(id).value = guardado?.[k] || ''; });
-    el('sugBolsa').dataset.fecha = guardado?.fecha || '';
-    el('sugFecha').textContent = guardado?.fecha ? 'Cotización anotada el ' + new Date(guardado.fecha).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil' }) : '';
+    el('sugBolsa').value = guardado?.bolsa || '';
+    el('sugRefBolsa').value = guardado?.refBolsa || BASE.bolsa;
+    FILAS.forEach(([k]) => { el('sugRef_' + k).value = guardado?.ref?.[k] || BASE.precios[k]; });
+    const fecha = guardado?.bolsa ? guardado.fecha : '';
+    el('sugBolsa').dataset.fecha = fecha || '';
+    el('sugFecha').textContent = fecha ? 'Cotización anotada el ' + new Date(fecha).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil' }) : '';
     pintar();
   }
 
-  if (typeof document !== 'undefined') {
-    Object.values(CAMPOS).forEach((id) => el(id)?.addEventListener('input', () => {
-      if (id === CAMPOS.bolsa) { el(id).dataset.fecha = ''; el('sugFecha').textContent = ''; }
+  if (typeof document !== 'undefined' && el('sugTabla')) {
+    el('sugTabla').innerHTML = FILAS.map(([k, t]) => `<tr><td class="py-1 pr-2">${t}</td><td><input type="number" min="0" step="0.01" id="sugRef_${k}" aria-label="Referencia ${t}" style="width:90px"></td><td class="pl-2 text-right font-semibold" id="sugHoy_${k}">—</td></tr>`).join('');
+    cargar();
+    el('sugCaja').addEventListener('input', (e) => {
+      if (e.target.id === 'sugBolsa') { e.target.dataset.fecha = ''; el('sugFecha').textContent = ''; }
       pintar();
-    }));
-    el('sugUsar')?.addEventListener('click', () => {
-      el('cfgPrecioBase').value = calcular(leer()).sugerido.toFixed(2);
-      el('sugResultado').textContent += ' · Copiado al precio base del cacao: toque «Guardar ajustes».';
+    });
+    el('sugUsar').addEventListener('click', () => {
+      el('cfgPrecioBase').value = sugeridos().seco.toFixed(2);
+      el('sugResultado').textContent = 'Copiado al precio base del cacao: toque «Guardar ajustes».';
     });
   }
 
-  window.precioSugerido = { calcular, datos, cargar };
+  window.precioSugerido = { calcular, datos, cargar, BASE };
 })();

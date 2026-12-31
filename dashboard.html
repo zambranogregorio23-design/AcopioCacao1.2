@@ -1703,15 +1703,14 @@
                     <div><label>Cupo anual por hectárea (kg de cacao seco)</label><input type="number" step="0.01" id="cfgCupo" value="1300"></div>
                     <div><label>Bono por quintal de cacao seco (USD)</label><input type="number" step="0.01" id="cfgBono" value="3.17"></div>
                     <div><label>Kilos por quintal</label><input type="number" step="0.01" id="cfgKgQuintal" value="45.36"></div>
-                    <div class="border rounded-lg p-3 space-y-2">
-                        <p class="font-semibold text-sm">Precio sugerido según la bolsa de Nueva York (cacao seco)</p>
-                        <label class="text-xs block">Cotización de la bolsa (USD por tonelada)<input type="number" min="0" step="0.01" id="sugBolsa" placeholder="Ej: 5300"></label>
-                        <label class="text-xs block">Premio (+) o castigo (−) del comprador (USD por tonelada)<input type="number" step="0.01" id="sugDiferencial" placeholder="Ej: -200"></label>
-                        <label class="text-xs block">Gastos del centro por quintal (USD)<input type="number" min="0" step="0.01" id="sugGastos" placeholder="Secado, transporte, sacos"></label>
-                        <label class="text-xs block">Su ganancia por quintal (USD)<input type="number" min="0" step="0.01" id="sugGanancia"></label>
-                        <p class="text-sm font-semibold" id="sugResultado">Escriba la cotización de la bolsa.</p>
+                    <div class="border rounded-lg p-3 space-y-2" id="sugCaja">
+                        <p class="font-semibold text-sm">Precio sugerido según la bolsa de Nueva York</p>
+                        <label class="text-xs block">Bolsa de hoy (USD por tonelada)<input type="number" min="0" step="0.01" id="sugBolsa" placeholder="Ej: 5300"></label>
+                        <label class="text-xs block">Bolsa cuando se pagaron los precios de referencia<input type="number" min="0" step="0.01" id="sugRefBolsa"></label>
+                        <table class="w-full text-xs"><thead><tr><th class="text-left">Cacao</th><th class="text-left">Referencia</th><th class="text-right">Sugerido hoy</th></tr></thead><tbody id="sugTabla"></tbody></table>
+                        <p class="text-sm font-semibold" id="sugResultado"></p>
                         <p class="text-xs text-gray-500" id="sugFecha"></p>
-                        <button type="button" class="btn-outline px-3 py-1.5 text-xs" id="sugUsar" disabled>Usar como precio base del cacao</button>
+                        <button type="button" class="btn-outline px-3 py-1.5 text-xs" id="sugUsar" disabled>Usar el sugerido de cacao seco</button>
                     </div>
                     <div><label>Precio base del día por quintal de 100 libras de cacao (USD)</label><input type="number" step="0.01" id="cfgPrecioBase" placeholder="Ej: 215.00"></div>
                     <div><label>Precio base del día por quintal de 100 libras de café (USD)</label><input type="number" step="0.01" id="cfgPrecioCafe" placeholder="Ej: 35.00"></div>
