@@ -51,7 +51,7 @@
   </section>
 
   <section id="panel" hidden>
-    <div class="caja" id="cajaPrecios" hidden><h2>Precio del día</h2><div id="precios"></div></div>
+    <div class="caja" id="cajaPrecios" hidden><h2>Precio sugerido</h2><div id="precios"></div></div>
     <label>Mes<input type="month" id="mes"></label>
     <div class="caja"><h2>Resultado del mes</h2><div id="resultado"></div></div>
     <div class="caja"><h2>Lo que vendió</h2><div id="productos"></div>
@@ -131,7 +131,7 @@
     if (!hay) return;
     const cuando = data.fecha ? new Date(data.fecha).toLocaleString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'short', timeStyle: 'short' }) : '';
     $('precios').innerHTML = data.precios.map((p) => fila(`${esc(p.producto)}<small>por ${esc(p.unidad)}</small>`, usd(p.precio))).join('')
-      + `<p class="suave">${cuando ? 'Actualizado el ' + cuando + '. ' : ''}Precio base: el valor final depende del peso y la calidad.</p>`;
+      + `<p class="suave">Es solo una referencia según la bolsa de Nueva York${data.bolsa ? ' (' + usd(data.bolsa) + ' la tonelada)' : ''}${cuando ? ', anotada el ' + cuando : ''}. No es una oferta de compra: el precio final lo fija el centro según el peso y la calidad.</p>`;
   }
 
   async function cargar() {

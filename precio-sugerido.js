@@ -21,7 +21,6 @@
   function pintar() {
     const s = sugeridos();
     FILAS.forEach(([k]) => { el('sugHoy_' + k).textContent = s && s[k] > 0 ? usd(s[k]) : '—'; });
-    el('sugUsar').disabled = !(s && s.seco > 0);
     el('sugResultado').textContent = s ? '' : 'Escriba la cotización de la bolsa de hoy.';
   }
 
@@ -45,11 +44,6 @@
     el('sugCaja').addEventListener('input', (e) => {
       if (e.target.id === 'sugBolsa') { e.target.dataset.fecha = ''; el('sugFecha').textContent = ''; }
       pintar();
-    });
-    el('sugUsar').addEventListener('click', () => {
-      const s = sugeridos();
-      [['seco', 'cfgPrecioBase'], ['semiseco', 'cfgPrecio_semiseco'], ['d0', 'cfgPrecio_baba']].forEach(([k, id]) => { if (s[k] > 0) el(id).value = s[k].toFixed(2); });
-      el('sugResultado').textContent = 'Copiados a los precios de seco, semiseco y baba: toque «Guardar ajustes».';
     });
   }
 
