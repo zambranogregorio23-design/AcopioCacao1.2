@@ -3,8 +3,8 @@
   'use strict';
 
   // promedio de Valle Hermoso (233; 67…89) y El Recreo (220; 63…88), con la bolsa en 5.700
-  const BASE = { bolsa: 5700, precios: { seco: 226.5, d0: 65, d1: 76, d2: 79, d3: 82, d4: 85, d5: 88.5 } };
-  const FILAS = [['seco', 'Cacao seco (0 %)'], ['d0', 'En baba, cogido el mismo día'], ['d1', '1 día de cogido'], ['d2', '2 días de cogido'], ['d3', '3 días de cogido'], ['d4', '4 días de cogido'], ['d5', '5 días de cogido']];
+  const BASE = { bolsa: 5700, precios: { seco: 226.5, semiseco: 215, d0: 65, d1: 76, d2: 79, d3: 82, d4: 85, d5: 88.5 } };
+  const FILAS = [['seco', 'Cacao seco (0 %)'], ['semiseco', 'Cacao semiseco (solo El Recreo)'], ['d0', 'En baba, cogido el mismo día'], ['d1', '1 día de cogido'], ['d2', '2 días de cogido'], ['d3', '3 días de cogido'], ['d4', '4 días de cogido'], ['d5', '5 días de cogido']];
   const usd = (v) => '$' + Number(v).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // sube o baja en la misma proporción que la bolsa
@@ -47,8 +47,9 @@
       pintar();
     });
     el('sugUsar').addEventListener('click', () => {
-      el('cfgPrecioBase').value = sugeridos().seco.toFixed(2);
-      el('sugResultado').textContent = 'Copiado al precio base del cacao: toque «Guardar ajustes».';
+      const s = sugeridos();
+      [['seco', 'cfgPrecioBase'], ['semiseco', 'cfgPrecio_semiseco'], ['d0', 'cfgPrecio_baba']].forEach(([k, id]) => { if (s[k] > 0) el(id).value = s[k].toFixed(2); });
+      el('sugResultado').textContent = 'Copiados a los precios de seco, semiseco y baba: toque «Guardar ajustes».';
     });
   }
 

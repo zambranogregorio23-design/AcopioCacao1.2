@@ -1710,9 +1710,13 @@
                         <table class="w-full text-xs"><thead><tr><th class="text-left">Cacao</th><th class="text-left">Referencia</th><th class="text-right">Sugerido hoy</th></tr></thead><tbody id="sugTabla"></tbody></table>
                         <p class="text-sm font-semibold" id="sugResultado"></p>
                         <p class="text-xs text-gray-500" id="sugFecha"></p>
-                        <button type="button" class="btn-outline px-3 py-1.5 text-xs" id="sugUsar" disabled>Usar el sugerido de cacao seco</button>
+                        <button type="button" class="btn-outline px-3 py-1.5 text-xs" id="sugUsar" disabled>Usar sugeridos: seco, semiseco y baba del día</button>
                     </div>
                     <div><label>Precio base del día por quintal de 100 libras de cacao (USD)</label><input type="number" step="0.01" id="cfgPrecioBase" placeholder="Ej: 215.00"></div>
+                    <div><label>Precio del día por quintal de 100 libras de cacao semiseco (USD)</label><input type="number" step="0.01" min="0" id="cfgPrecio_semiseco"></div>
+                    <div><label>Precio del día por quintal de 100 libras de cacao escurrido (USD)</label><input type="number" step="0.01" min="0" id="cfgPrecio_escurrido"></div>
+                    <div><label>Precio del día por quintal de 100 libras de cacao en baba (USD)</label><input type="number" step="0.01" min="0" id="cfgPrecio_baba"></div>
+                    <div><label>Precio del día por quintal de 100 libras de cacao monilla (USD)</label><input type="number" step="0.01" min="0" id="cfgPrecio_monilla"></div>
                     <div><label>Precio base del día por quintal de 100 libras de café (USD)</label><input type="number" step="0.01" id="cfgPrecioCafe" placeholder="Ej: 35.00"></div>
                     <div><label>Precio base del día por quintal de 100 libras de pimienta (USD)</label><input type="number" step="0.01" id="cfgPrecioPimienta" placeholder="Ej: 120.00"></div>
                     <div><label>Precio base del día por kilogramo de maracuyá (USD)</label><input type="number" step="0.01" id="cfgPrecioMaracuyaKg" placeholder="Ej: 0.50"></div>
@@ -2129,6 +2133,7 @@ window.addEventListener('online', () => { window.__forceOffline = false; });
         let retencionDefecto = 10;
         let cupoAnualHa = 1300;
         let precioBaseCacao = 100;
+        let preciosCacao = {}; // semiseco, escurrido, baba y monilla, por quintal
         let precioBaseCafe = 0;
         let precioBasePimienta = 0;
         let precioMaracuyaKg = 0;
@@ -2269,6 +2274,7 @@ function _aplicarConfig(cfg) {
   retencionDefecto     = parseFloat(cfg.retencion_pct ?? 10);
   cupoAnualHa          = parseFloat(cfg.cupo_anual_ha ?? 1300);
   precioBaseCacao      = parseFloat(cfg.precio_base || 100);
+  preciosCacao         = cfg.precios_cacao || {};
   precioBaseCafe       = parseFloat(cfg.precio_base_cafe || 0);
   precioBasePimienta   = parseFloat(cfg.precio_base_pimienta || 0);
   precioMaracuyaKg     = parseFloat(cfg.precio_maracuya_kg || 0);
@@ -2783,6 +2789,15 @@ return true;
             actualizarUnidadPorProducto();
         }
 
+        // cada tipo de cacao tiene su precio; baba y escurrido van mojados y nunca toman el precio del seco
+        function precioCacaoDe(producto) {
+            const tipo = claveProductoConversion(producto);
+            if (!tipo || tipo === 'seco') return { quintal: precioBaseCacao, propio: true };
+            const propio = Number(preciosCacao[tipo]) || 0;
+            if (propio > 0) return { quintal: propio, propio: true };
+            return { quintal: tipo === 'baba' || tipo === 'escurrido' ? 0 : precioBaseCacao, propio: false };
+        }
+
         function actualizarUnidadPorProducto() {
             const prod = productoSeleccionado.toLowerCase();
             let precioSugerido = 0;
@@ -2818,8 +2833,10 @@ return true;
                 document.getElementById('btnUnidadKg').classList.remove('active');
                 document.getElementById('lblPrecioUnidad').textContent = 'libra';
                 document.getElementById('lblUnidadPeso').textContent = 'lb';
-                precioSugerido = precioBaseCacao / 100;
-                textoBase = `Precio base: $${precioBaseCacao.toFixed(2)} / 100 lb ($${precioSugerido.toFixed(2)}/lb)`;
+                const cacao = precioCacaoDe(productoSeleccionado);
+                precioSugerido = cacao.quintal / 100;
+                textoBase = !cacao.quintal ? `Falta el precio de ${productoSeleccionado}: póngalo en Ajustes o escríbalo aquí.`
+                    : `Precio base: $${cacao.quintal.toFixed(2)} / 100 lb ($${precioSugerido.toFixed(2)}/lb)${cacao.propio ? '' : ' · es el del cacao seco: falta el propio en Ajustes'}`;
             }
 
             document.getElementById('itemPrecio').value = precioSugerido > 0 ? precioSugerido.toFixed(2) : '';
@@ -2918,7 +2935,8 @@ document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: $
             document.getElementById('lblPrecioUnidad').textContent = 'kilo';
 
             if (productoSeleccionado.toLowerCase().includes('cacao')) {
-                document.getElementById('itemPrecio').value = (precioBaseCacao / 100 / 0.453592).toFixed(2);
+                const q = precioCacaoDe(productoSeleccionado).quintal;
+                document.getElementById('itemPrecio').value = q ? (q / 100 / 0.453592).toFixed(2) : '';
             }
             actualizarResumenFactura();
         });
@@ -2930,7 +2948,8 @@ document.getElementById('agricultorSeleccionado').textContent = `Seleccionado: $
             document.getElementById('lblPrecioUnidad').textContent = 'libra';
 
             if (productoSeleccionado.toLowerCase().includes('cacao')) {
-                document.getElementById('itemPrecio').value = (precioBaseCacao / 100).toFixed(2);
+                const q = precioCacaoDe(productoSeleccionado).quintal;
+                document.getElementById('itemPrecio').value = q ? (q / 100).toFixed(2) : '';
             }
             actualizarResumenFactura();
         });
@@ -4927,6 +4946,7 @@ try {
                 document.getElementById('cfgPrecioMaracuyaKg').value = config.precio_maracuya_kg ?? '';
                 document.getElementById('cfgMostrarPrecio').checked = config.mostrar_precio_agricultor === true;
                 window.precioSugerido.cargar(config.calculo_precio);
+                ['semiseco', 'escurrido', 'baba', 'monilla'].forEach((k) => { document.getElementById('cfgPrecio_' + k).value = config.precios_cacao?.[k] || ''; });
                 document.getElementById('cfgDescuentoHumedad').value = config.descuento_humedad || 'peso';
             }
         }
@@ -4950,6 +4970,7 @@ try {
                 precio_maracuya_kg: parseFloat(document.getElementById('cfgPrecioMaracuyaKg').value || 0),
                 mostrar_precio_agricultor: document.getElementById('cfgMostrarPrecio').checked,
                 calculo_precio: window.precioSugerido.datos(),
+                precios_cacao: Object.fromEntries(['semiseco', 'escurrido', 'baba', 'monilla'].map((k) => [k, parseFloat(document.getElementById('cfgPrecio_' + k).value) || 0])),
                 descuento_humedad: document.getElementById('cfgDescuentoHumedad').value,
                 ruc: document.getElementById('cfgRuc').value.trim() || null,
                 telefono: document.getElementById('cfgTelefono').value.trim() || null,
@@ -4984,6 +5005,7 @@ try {
                 retencionDefecto = payload.retencion_pct;
                 cupoAnualHa = payload.cupo_anual_ha;
                 precioBaseCacao = payload.precio_base;
+                preciosCacao = payload.precios_cacao;
                 precioBaseCafe = payload.precio_base_cafe;
                 precioBasePimienta = payload.precio_base_pimienta;
                 precioMaracuyaKg = payload.precio_maracuya_kg;
