@@ -1,5 +1,5 @@
 // Soporte técnico dentro de la página. El cliente comparte su pantalla (con permiso del navegador),
-// el propietario la ve en su panel, señala dónde tocar y le escribe. No puede manejar el equipo.
+// el propietario la ve en su panel, señala dónde tocar y le escribe. Con un segundo permiso puede manejar solo esta página, no el resto del equipo.
 // La imagen viaja cifrada de un equipo al otro (WebRTC) y no se graba.
 (() => {
   'use strict';
@@ -29,7 +29,7 @@
     </div>
     <div data-solicitud style="display:none;border:2px solid #f59e0b;border-radius:14px;padding:14px;margin-bottom:12px">
       <p class="text-sm font-bold mb-1">El técnico quiere ver su pantalla</p>
-      <p class="text-xs mb-2">La verá, le señalará dónde tocar y le escribirá. No puede manejar su equipo. Elija <b>esta pestaña</b>.</p>
+      <p class="text-xs mb-2">La verá, le señalará dónde tocar y le escribirá. Solo podrá hacer clic y escribir si usted además toca "Permitir control". Elija <b>esta pestaña</b>.</p>
       <div style="display:flex;gap:8px">
         <button type="button" class="btn-primary text-sm" style="flex:1;padding:10px" data-aceptar>Aceptar</button>
         <button type="button" class="btn-danger text-sm" style="flex:1;padding:10px" data-rechazar>Rechazar</button>
@@ -46,6 +46,74 @@
   barra.id = 'barraSoporte';
   barra.style.cssText = 'display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100000;background:#111827;color:#fff;border-radius:14px;padding:10px 14px;gap:12px;align-items:center;font-size:13px;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.4)';
   barra.innerHTML = '<span data-texto></span><form style="display:flex;gap:6px;margin:0"><input data-responder maxlength="200" placeholder="Responder…" style="width:150px;margin:0;padding:4px 8px;color:#111;border-radius:8px;font-size:13px"><button type="submit" style="background:#22c55e;color:#06210f;border-radius:8px;padding:4px 10px;font-weight:700">Enviar</button></form><button type="button" data-cortar style="background:#dc2626;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;white-space:nowrap">Dejar de compartir</button>';
+  const permiso = barra.insertBefore(document.createElement('button'), barra.querySelector('[data-cortar]'));
+  permiso.type = 'button';
+  permiso.style.cssText = 'border-radius:8px;padding:6px 10px;font-weight:700;white-space:nowrap';
+  let control = false;
+  function darControl(si) {
+    control = si;
+    permiso.textContent = si ? 'Quitar control' : 'Permitir control';
+    permiso.style.background = si ? '#f59e0b' : '#2563eb';
+    barra.style.outline = si ? '3px solid #f59e0b' : 'none';
+    enviar({ t: 'control', si });
+  }
+  permiso.addEventListener('click', () => {
+    if (control) return darControl(false);
+    if (sesion?.pantalla?.getVideoTracks()[0].getSettings().displaySurface !== 'browser' && !window.soporteSiempreSenala) {
+      return alert('Para dar el control comparta "esta pestaña". Toque "Dejar de compartir" y pida soporte otra vez.');
+    }
+    if (confirm('El técnico podrá hacer clic y escribir en AcopioCacao con su usuario. Usted verá todo y puede quitarle el control con el botón o con la tecla Esc. ¿Permitir?')) darControl(true);
+  });
+  window.addEventListener('keydown', (e) => { if (e.isTrusted && e.key === 'Escape' && control) darControl(false); }, true);
+
+  // Lo que el técnico nunca puede tocar: la barra de soporte, claves, archivos, la firma y cerrar sesión
+  const PROHIBIDO = '#barraSoporte, #dlgSoporte, #btnSoporte, #btnLogout, #tabFirma, #seccionFirma, input[type=password], input[type=file]';
+  const vetado = (el) => !el || el.closest(PROHIBIDO) || el.closest('label')?.querySelector('input[type=password], input[type=file]');
+  let campo = null; // donde escribe el técnico
+  let escrito = '';
+
+  function clic(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (vetado(el)) return texto('Esa parte solo la puede tocar usted.');
+    const destino = el.closest('label')?.control || el;
+    if (destino.matches('input, textarea, select')) {
+      campo = destino;
+      escrito = destino.value;
+      destino.focus();
+      if (!['checkbox', 'radio', 'button', 'submit'].includes(destino.type)) return;
+    }
+    (el.closest('button, a, label, input, [onclick]') || el).click();
+  }
+
+  function cambiar(valor) {
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function tecla(k) {
+    if (!campo?.isConnected || vetado(campo)) return;
+    if (campo.tagName === 'SELECT') {
+      const paso = k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
+      const i = paso ? campo.selectedIndex + paso : [...campo.options].findIndex((o) => o.text.toLowerCase().startsWith(k.toLowerCase()));
+      if (i >= 0 && i < campo.options.length) { campo.selectedIndex = i; cambiar(campo.value); }
+      return;
+    }
+    if (k === 'Enter') {
+      if (campo.tagName === 'TEXTAREA') return cambiar((escrito += '\n'));
+      campo.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+      return campo.form?.requestSubmit();
+    }
+    if (k !== 'Backspace' && k.length !== 1) return;
+    escrito = k === 'Backspace' ? escrito.slice(0, -1) : escrito + k;
+    cambiar(escrito); // un número a medio escribir ("12.") queda guardado en "escrito"
+  }
+
+  function rueda(x, y, dy) {
+    let el = document.elementFromPoint(x, y);
+    while (el && !(el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+    (el || document.scrollingElement).scrollBy(0, dy);
+  }
   const punto = document.body.appendChild(document.createElement('div'));
   punto.id = 'puntoSoporte';
   punto.style.cssText = 'display:none;position:fixed;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:5px solid #f59e0b;background:rgba(245,158,11,.25);z-index:100001;pointer-events:none';
@@ -65,6 +133,8 @@
     sesion = null;
     clearTimeout(s.tiempo);
     s.par?.close();
+    control = false;
+    campo = null;
     s.pantalla?.getTracks().forEach((t) => t.stop());
     supabaseClient.removeChannel(s.canal);
     barra.style.display = 'none';
@@ -115,7 +185,15 @@
       else sesion.pendientes.push(m.c);
     }
     if (m.t === 'nota') texto('Soporte: ' + String(m.texto).slice(0, 200));
-    if (m.t === 'punto') {
+    if (control && ['clic', 'tecla', 'rueda'].includes(m.t)) {
+      if (m.t === 'tecla') return tecla(String(m.k));
+      const x = Math.min(1, Math.max(0, m.x)) * innerWidth;
+      const y = Math.min(1, Math.max(0, m.y)) * innerHeight;
+      if (m.t === 'rueda') return rueda(x, y, Math.max(-600, Math.min(600, m.dy)));
+      punto.style.display = 'none';
+      return clic(x, y);
+    }
+    if (m.t === 'punto' || m.t === 'clic') {
       // el punto solo coincide cuando se comparte esta pestaña
       if (sesion.pantalla.getVideoTracks()[0].getSettings().displaySurface !== 'browser' && !window.soporteSiempreSenala) return;
       punto.style.left = Math.min(1, Math.max(0, m.x)) * innerWidth + 'px';
@@ -162,6 +240,7 @@
     d.close();
     texto('Compartiendo su pantalla con soporte.');
     barra.style.display = 'flex';
+    darControl(false);
     await ofrecer();
   }
 

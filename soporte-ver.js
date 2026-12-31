@@ -12,8 +12,8 @@
       <button type="button" data-completa style="border:1px solid #2a4a38;color:#fff;border-radius:8px;padding:8px 14px">Pantalla completa</button>
       <button type="button" data-fin style="background:#dc2626;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700">Terminar</button>
     </div>
-    <video autoplay playsinline muted style="width:100%;max-height:70vh;background:#000;border-radius:10px;cursor:crosshair;object-fit:contain"></video>
-    <p style="font-size:12px;opacity:.7;margin:6px 0">Haga clic sobre la imagen para señalarle al cliente dónde tocar.</p>
+    <video autoplay playsinline muted tabindex="0" style="width:100%;max-height:70vh;background:#000;border-radius:10px;cursor:crosshair;object-fit:contain"></video>
+    <p style="font-size:12px;opacity:.7;margin:6px 0"><span data-modo>Haga clic sobre la imagen para señalarle al cliente dónde tocar.</span></p>
     <form style="display:flex;gap:8px"><input type="text" maxlength="200" placeholder="Escriba una indicación para el cliente" style="flex:1;margin:0"><button type="submit" style="background:#22c55e;color:#06210f;border-radius:8px;padding:8px 16px;font-weight:700">Enviar</button></form>`;
   const video = d.querySelector('video');
   const estado = d.querySelector('[data-estado]');
@@ -29,6 +29,17 @@
       sb.removeChannel(v.canal);
     }
     video.srcObject = null;
+    modo(false);
+  }
+
+  let control = false;
+  function modo(si) {
+    control = si;
+    video.style.outline = si ? '4px solid #f59e0b' : 'none';
+    d.querySelector('[data-modo]').textContent = si
+      ? 'TIENE EL CONTROL: haga clic, escriba y use la rueda sobre la imagen. En las listas use las flechas arriba y abajo.'
+      : 'Haga clic sobre la imagen para señalarle al cliente dónde tocar. Para manejarla, pídale que toque "Permitir control".';
+    if (si) video.focus();
   }
 
   async function recibir(m) {
@@ -54,6 +65,7 @@
       if (s.par?.remoteDescription) await s.par.addIceCandidate(m.c);
       else s.pendientes.push(m.c);
     }
+    if (m.t === 'control') modo(Boolean(m.si));
     if (m.t === 'espera') { clearInterval(s.reloj); estado.textContent = 'Esperando que el cliente toque "Aceptar"…'; }
     if (m.t === 'rechazo') estado.textContent = 'El cliente no aceptó la conexión.';
     if (m.t === 'nota') estado.textContent = 'Cliente: ' + String(m.texto).slice(0, 200);
@@ -78,15 +90,36 @@
     });
   };
 
-  // señalar: se descuentan las franjas negras que deja el video
-  video.addEventListener('click', (e) => {
-    if (!video.videoWidth) return;
+  // posición dentro de la imagen, descontando las franjas negras que deja el video
+  function lugar(e) {
+    if (!video.videoWidth) return null;
     const r = video.getBoundingClientRect();
     const k = Math.min(r.width / video.videoWidth, r.height / video.videoHeight);
     const x = (e.clientX - r.left - (r.width - video.videoWidth * k) / 2) / (video.videoWidth * k);
     const y = (e.clientY - r.top - (r.height - video.videoHeight * k) / 2) / (video.videoHeight * k);
-    if (x >= 0 && x <= 1 && y >= 0 && y <= 1) enviar({ t: 'punto', x, y });
+    return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
+  }
+  let ultimo = 0;
+  video.addEventListener('click', (e) => {
+    const p = lugar(e);
+    video.focus();
+    if (p) enviar({ t: control ? 'clic' : 'punto', ...p });
   });
+  video.addEventListener('mousemove', (e) => {
+    const p = control && Date.now() - ultimo > 120 && lugar(e);
+    if (p) { ultimo = Date.now(); enviar({ t: 'punto', ...p }); }
+  });
+  video.addEventListener('keydown', (e) => {
+    if (!control || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    if (e.key !== 'Escape') enviar({ t: 'tecla', k: e.key });
+  });
+  video.addEventListener('wheel', (e) => {
+    const p = control && lugar(e);
+    if (!p) return;
+    e.preventDefault();
+    enviar({ t: 'rueda', ...p, dy: e.deltaY });
+  }, { passive: false });
   d.querySelector('form').addEventListener('submit', (e) => {
     e.preventDefault();
     const i = d.querySelector('input');
