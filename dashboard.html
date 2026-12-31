@@ -1703,6 +1703,16 @@
                     <div><label>Cupo anual por hectárea (kg de cacao seco)</label><input type="number" step="0.01" id="cfgCupo" value="1300"></div>
                     <div><label>Bono por quintal de cacao seco (USD)</label><input type="number" step="0.01" id="cfgBono" value="3.17"></div>
                     <div><label>Kilos por quintal</label><input type="number" step="0.01" id="cfgKgQuintal" value="45.36"></div>
+                    <div class="border rounded-lg p-3 space-y-2">
+                        <p class="font-semibold text-sm">Precio sugerido según la bolsa de Nueva York (cacao seco)</p>
+                        <label class="text-xs block">Cotización de la bolsa (USD por tonelada)<input type="number" min="0" step="0.01" id="sugBolsa" placeholder="Ej: 5300"></label>
+                        <label class="text-xs block">Premio (+) o castigo (−) del comprador (USD por tonelada)<input type="number" step="0.01" id="sugDiferencial" placeholder="Ej: -200"></label>
+                        <label class="text-xs block">Gastos del centro por quintal (USD)<input type="number" min="0" step="0.01" id="sugGastos" placeholder="Secado, transporte, sacos"></label>
+                        <label class="text-xs block">Su ganancia por quintal (USD)<input type="number" min="0" step="0.01" id="sugGanancia"></label>
+                        <p class="text-sm font-semibold" id="sugResultado">Escriba la cotización de la bolsa.</p>
+                        <p class="text-xs text-gray-500" id="sugFecha"></p>
+                        <button type="button" class="btn-outline px-3 py-1.5 text-xs" id="sugUsar" disabled>Usar como precio base del cacao</button>
+                    </div>
                     <div><label>Precio base del día por quintal de 100 libras de cacao (USD)</label><input type="number" step="0.01" id="cfgPrecioBase" placeholder="Ej: 215.00"></div>
                     <div><label>Precio base del día por quintal de 100 libras de café (USD)</label><input type="number" step="0.01" id="cfgPrecioCafe" placeholder="Ej: 35.00"></div>
                     <div><label>Precio base del día por quintal de 100 libras de pimienta (USD)</label><input type="number" step="0.01" id="cfgPrecioPimienta" placeholder="Ej: 120.00"></div>
@@ -4917,6 +4927,7 @@ try {
                 document.getElementById('cfgPrecioPimienta').value = config.precio_base_pimienta ?? '';
                 document.getElementById('cfgPrecioMaracuyaKg').value = config.precio_maracuya_kg ?? '';
                 document.getElementById('cfgMostrarPrecio').checked = config.mostrar_precio_agricultor === true;
+                window.precioSugerido.cargar(config.calculo_precio);
                 document.getElementById('cfgDescuentoHumedad').value = config.descuento_humedad || 'peso';
             }
         }
@@ -4939,6 +4950,7 @@ try {
                 precio_base_pimienta: parseFloat(document.getElementById('cfgPrecioPimienta').value || 0),
                 precio_maracuya_kg: parseFloat(document.getElementById('cfgPrecioMaracuyaKg').value || 0),
                 mostrar_precio_agricultor: document.getElementById('cfgMostrarPrecio').checked,
+                calculo_precio: window.precioSugerido.datos(),
                 descuento_humedad: document.getElementById('cfgDescuentoHumedad').value,
                 ruc: document.getElementById('cfgRuc').value.trim() || null,
                 telefono: document.getElementById('cfgTelefono').value.trim() || null,
@@ -6194,6 +6206,7 @@ function renderizarNominaSectorizada() {
 <script src="./whatsapp.js"></script>
 <script src="./evidencia.js"></script>
 <script src="./cuenta-agricultor.js"></script>
+<script src="./precio-sugerido.js"></script>
     <script src="./buscador.js"></script>
     <script src="./facturas-csv.js"></script>
     <script src="./cuentas.js"></script>
