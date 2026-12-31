@@ -4,8 +4,8 @@
   const usd = (v) => (Number(v) < 0 ? '−$' : '$') + Math.abs(Number(v || 0)).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   // [concepto, texto, signo]
-  const INGRESOS = [['ventas_locales', 'Ventas locales', 1], ['embarques', 'Embarques de exportación', 1], ['otras_ventas', 'Otras ventas anotadas en Tesorería', 1]];
-  const COSTOS = [['costo_locales', 'Costo de lo vendido localmente', -1], ['costo_embarques', 'Costo de lo exportado', -1]];
+  const INGRESOS = [['ventas_locales', 'Ventas locales', 1], ['embarques', 'Embarques de exportación', 1], ['ventas_chocolate', 'Ventas de chocolate', 1], ['otras_ventas', 'Otras ventas anotadas en Tesorería', 1]];
+  const COSTOS = [['costo_locales', 'Costo de lo vendido localmente', -1], ['costo_embarques', 'Costo de lo exportado', -1], ['costo_chocolate', 'Costo del chocolate vendido', -1]];
   const GASTOS = [['gastos_exportacion', 'Gastos de exportación', -1], ['gastos', 'Gastos del centro', -1], ['apoyos', 'Apoyos a productores', -1], ['proveedores', 'Pagos a proveedores (Tesorería)', -1], ['nomina', 'Sueldos (roles aprobados)', -1], ['comisiones', 'Comisiones bancarias', -1], ['bajas', 'Bajas y salidas manuales de bodega', -1]];
   const TODOS = [...INGRESOS, ...COSTOS, ...GASTOS];
   let anio = null;

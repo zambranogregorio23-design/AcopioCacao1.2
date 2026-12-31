@@ -78,7 +78,7 @@
   window.cuentasDePago = async () => {
     const cuentas = await pedir(supabaseClient.from('cuentas_tesoreria').select('id, nombre, saldo_actual, comprador_id').eq('activa', true).order('nombre'));
     const lista = cuentas.filter((c) => !c.comprador_id);
-    return { nombre: (id) => cuentas.find((c) => c.id === id)?.nombre || 'una cuenta',
+    return { lista, nombre: (id) => cuentas.find((c) => c.id === id)?.nombre || 'una cuenta',
       opciones: '<option value="" disabled selected>Elija de dónde sale</option><option value="no">No sale dinero (donado o ya anotado)</option>'
         + lista.map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)} · ${usd(c.saldo_actual)}</option>`).join('') };
   };
