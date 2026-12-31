@@ -212,6 +212,7 @@
             <select id="verSucursal" aria-label="Sucursal que se muestra"><option value="">Todas las sucursales</option></select>
             <span id="estadoRed">● En línea</span>
             <span id="rolBadge" class="solo-ancho text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">—</span>
+            <a id="btnPanelDueno" href="owner.html" style="display:none" class="text-xs font-bold px-2 py-1 rounded-full bg-amber-400 text-gray-900 whitespace-nowrap">Mi panel</a>
             <button id="btnLogout">Salir</button>
         </div>
     </header>
@@ -2218,6 +2219,8 @@ let logoCentroDataUrl = '';
         }
 
         function aplicarPermisosUI() {
+            const panel = document.getElementById('btnPanelDueno');
+            if (panel) panel.style.display = rolUsuario === 'superadmin' ? '' : 'none';
             const badge = document.getElementById('rolBadge');
             if (badge) {
                 badge.textContent = soloCampo ? 'técnico' : soloCompras ? 'comprador' : rolUsuario;

@@ -116,6 +116,7 @@
                     <span class="w-1.5 h-1.5 bg-neon-green rounded-full pulse-dot"></span>
                     Cloud & Offline
                 </span>
+                <a id="btnPanelDueno" href="owner.html" style="display:none" class="border border-neon-green text-neon-green px-4 py-2.5 rounded-full text-sm font-extrabold">Mi panel</a>
                 <a href="index.html" class="bg-neon-green hover:bg-neon-lime text-neon-bg px-5 py-2.5 rounded-full text-sm font-extrabold transition glow-green">
                     Iniciar sesión
                 </a>
@@ -759,6 +760,14 @@
 
         const { createClient } = supabase;
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // "Mi panel": solo aparece si la sesión abierta es la del propietario (superadmin)
+        (async () => {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) return;
+            const { data: perfil } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).single();
+            if (perfil?.rol === 'superadmin') document.getElementById('btnPanelDueno').style.display = '';
+        })().catch(() => {});
 
         document.getElementById('formContacto').addEventListener('submit', async (e) => {
             e.preventDefault();
