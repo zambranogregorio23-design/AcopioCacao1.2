@@ -1707,6 +1707,7 @@
                     <div><label>Precio base del día por quintal de 100 libras de café (USD)</label><input type="number" step="0.01" id="cfgPrecioCafe" placeholder="Ej: 35.00"></div>
                     <div><label>Precio base del día por quintal de 100 libras de pimienta (USD)</label><input type="number" step="0.01" id="cfgPrecioPimienta" placeholder="Ej: 120.00"></div>
                     <div><label>Precio base del día por kilogramo de maracuyá (USD)</label><input type="number" step="0.01" id="cfgPrecioMaracuyaKg" placeholder="Ej: 0.50"></div>
+                    <label class="text-sm block"><input type="checkbox" id="cfgMostrarPrecio"> Mostrar estos precios a mis agricultores en su aplicación</label>
                     <div>
                         <label>Cómo se aplica el descuento por humedad</label>
                         <select id="cfgDescuentoHumedad">
@@ -4915,6 +4916,7 @@ try {
                 document.getElementById('cfgPrecioCafe').value = config.precio_base_cafe ?? '';
                 document.getElementById('cfgPrecioPimienta').value = config.precio_base_pimienta ?? '';
                 document.getElementById('cfgPrecioMaracuyaKg').value = config.precio_maracuya_kg ?? '';
+                document.getElementById('cfgMostrarPrecio').checked = config.mostrar_precio_agricultor === true;
                 document.getElementById('cfgDescuentoHumedad').value = config.descuento_humedad || 'peso';
             }
         }
@@ -4936,6 +4938,7 @@ try {
                 precio_base_cafe: parseFloat(document.getElementById('cfgPrecioCafe').value || 0),
                 precio_base_pimienta: parseFloat(document.getElementById('cfgPrecioPimienta').value || 0),
                 precio_maracuya_kg: parseFloat(document.getElementById('cfgPrecioMaracuyaKg').value || 0),
+                mostrar_precio_agricultor: document.getElementById('cfgMostrarPrecio').checked,
                 descuento_humedad: document.getElementById('cfgDescuentoHumedad').value,
                 ruc: document.getElementById('cfgRuc').value.trim() || null,
                 telefono: document.getElementById('cfgTelefono').value.trim() || null,

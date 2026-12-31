@@ -51,6 +51,7 @@
   </section>
 
   <section id="panel" hidden>
+    <div class="caja" id="cajaPrecios" hidden><h2>Precio del día</h2><div id="precios"></div></div>
     <label>Mes<input type="month" id="mes"></label>
     <div class="caja"><h2>Resultado del mes</h2><div id="resultado"></div></div>
     <div class="caja"><h2>Lo que vendió</h2><div id="productos"></div>
@@ -122,6 +123,17 @@
     boton.disabled = false;
   });
 
+  // si el centro no publica precios (o no hay señal), la tarjeta no aparece
+  async function pintarPrecios() {
+    const { data, error } = await db.rpc('agricultor_precios', { p_token: token });
+    const hay = !error && data?.precios?.length;
+    $('cajaPrecios').hidden = !hay;
+    if (!hay) return;
+    const cuando = data.fecha ? new Date(data.fecha).toLocaleString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'short', timeStyle: 'short' }) : '';
+    $('precios').innerHTML = data.precios.map((p) => fila(`${esc(p.producto)}<small>por ${esc(p.unidad)}</small>`, usd(p.precio))).join('')
+      + `<p class="suave">${cuando ? 'Actualizado el ' + cuando + '. ' : ''}Precio base: el valor final depende del peso y la calidad.</p>`;
+  }
+
   async function cargar() {
     if (!token) return mostrarAcceso();
     const mes = $('mes').value;
@@ -132,6 +144,8 @@
     $('acceso').hidden = true; $('panel').hidden = false; $('salir').hidden = false;
     $('titulo').textContent = d.nombre;
     $('sub').textContent = [d.centro, d.finca && 'Finca ' + d.finca, d.hectareas && num(d.hectareas) + ' ha'].filter(Boolean).join(' · ');
+
+    pintarPrecios();
 
     const porTipo = {};
     d.gastos.forEach((g) => { porTipo[g.tipo] = (porTipo[g.tipo] || 0) + Number(g.total); });
