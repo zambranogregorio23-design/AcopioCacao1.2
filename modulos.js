@@ -222,20 +222,66 @@
 
   // ---------- Clientes ----------
   async function clientes(el) {
-    const lista = await pedir(db().from('terceros_socios').select('id, identificacion, razon_social, telefono, direccion').eq('es_cliente', true).order('razon_social'));
+    const lista = await pedir(db().from('terceros_socios').select('id, identificacion, razon_social, telefono, direccion, es_productor').eq('es_cliente', true).order('razon_social'));
+    const botones = (c) => (puedeEditar() ? `<button type="button" class="btn" data-editar="${esc(c.id)}">Editar</button> ` : '') +
+      (esAdmin() ? `<button type="button" class="btn" data-eliminar="${esc(c.id)}">Eliminar</button>` : '');
     el.innerHTML = `<div class="mod-titulo"><h2>Clientes de exportación</h2></div>
       ${puedeEditar() ? `<form class="caja campos" id="formCliente">
         <div><label>Nombre o razón social</label><input name="razon_social" required></div>
         <div><label>Identificación fiscal</label><input name="identificacion" required></div>
         <div><label>País y dirección</label><input name="direccion"></div>
         <div><label>Teléfono o correo</label><input name="telefono"></div>
-        <div><button class="btn pri" type="submit">Guardar cliente</button></div></form>` : ''}
-      <div class="caja">${tabla(['Cliente', 'Identificación', 'País / dirección', 'Contacto'], lista.map((c) => `<tr><td><b>${esc(c.razon_social)}</b></td><td>${esc(c.identificacion)}</td><td>${esc(c.direccion || '—')}</td><td>${esc(c.telefono || '—')}</td></tr>`), 'Aún no hay clientes.')}</div>`;
-    el.querySelector('#formCliente')?.addEventListener('submit', (ev) => {
+        <div><button class="btn pri" type="submit">Guardar cliente</button> <button type="button" class="btn" data-cancelar style="display:none">Cancelar</button></div>
+        <p class="suave" data-nota></p></form>` : ''}
+      <div class="caja">${tabla(['Cliente', 'Identificación', 'País / dirección', 'Contacto', ''], lista.map((c) => `<tr><td><b>${esc(c.razon_social)}</b>${c.es_productor ? ' <span class="suave">(también agricultor)</span>' : ''}</td><td>${esc(c.identificacion)}</td><td>${esc(c.direccion || '—')}</td><td>${esc(c.telefono || '—')}</td><td>${botones(c)}</td></tr>`), 'Aún no hay clientes.')}</div>`;
+    const form = el.querySelector('#formCliente');
+    let editando = null;
+    const modo = (c) => {
+      editando = c;
+      form.reset();
+      ['razon_social', 'identificacion', 'direccion', 'telefono'].forEach((k) => { form.elements[k].value = c?.[k] || ''; });
+      // la cédula de un agricultor identifica sus compras: no se cambia desde aquí
+      form.elements.identificacion.readOnly = !!c?.es_productor;
+      form.querySelector('[type="submit"]').textContent = c ? 'Guardar cambios' : 'Guardar cliente';
+      form.querySelector('[data-cancelar]').style.display = c ? '' : 'none';
+      form.querySelector('[data-nota]').textContent = c?.es_productor ? 'También es agricultor: el nombre, la dirección y el teléfono cambian en las dos partes.' : '';
+    };
+    form?.querySelector('[data-cancelar]').addEventListener('click', () => modo(null));
+    el.querySelectorAll('[data-editar]').forEach((b) => b.addEventListener('click', () => {
+      modo(lista.find((c) => c.id === b.dataset.editar));
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    el.querySelectorAll('[data-eliminar]').forEach((b) => b.addEventListener('click', () => accion(b, async () => {
+      const c = lista.find((x) => x.id === b.dataset.eliminar);
+      const usos = await Promise.all(['ventas_locales', 'contratos', 'exportaciones'].map((t) => pedir(db().from(t).select('id').eq('cliente_id', c.id).limit(1))));
+      if (usos.some((u) => u?.length)) return aviso('No se puede eliminar: este cliente ya tiene ventas, contratos o embarques. Puede editar sus datos.', true);
+      if (!confirm(c.es_productor ? `¿Quitar a ${c.razon_social} de sus clientes? Seguirá como agricultor.` : `¿Eliminar al cliente ${c.razon_social}? No se puede deshacer.`)) return;
+      const consulta = c.es_productor ? db().from('terceros_socios').update({ es_cliente: false }) : db().from('terceros_socios').delete();
+      const { data, error } = await consulta.eq('id', c.id).select('id');
+      if (error) throw new Error(error.code === '23503' ? 'No se puede eliminar: este cliente tiene movimientos registrados.' : error.message);
+      if (!data?.length) throw new Error('No se pudo eliminar. Revise sus permisos.');
+      aviso(c.es_productor ? 'Quitado de clientes.' : 'Cliente eliminado.');
+      await abrir('tabClientes');
+    })));
+    form?.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));
+      d.identificacion = d.identificacion.trim();
       accion(ev.submitter, async () => {
-        await pedir(db().from('terceros_socios').insert([{ ...d, centro_id: centroIdActual, es_cliente: true, es_productor: false }]));
+        const [otro] = await pedir(db().from('terceros_socios').select('id, razon_social, es_cliente').eq('centro_id', centroIdActual).eq('identificacion', d.identificacion).limit(1)) || [];
+        if (otro && otro.id !== editando?.id) {
+          if (editando || otro.es_cliente) return aviso(`Esa identificación ya es de ${otro.razon_social}.`, true);
+          if (!confirm(`${otro.razon_social} ya está registrado como agricultor. ¿Marcarlo también como cliente?`)) return;
+          // se conserva su ficha; solo se completa lo que se escribió aquí
+          const extra = Object.fromEntries(['direccion', 'telefono'].filter((k) => d[k]).map((k) => [k, d[k]]));
+          const r = await pedir(db().from('terceros_socios').update({ ...extra, es_cliente: true }).eq('id', otro.id).select('id'));
+          if (!r?.length) throw new Error('No se pudo guardar. Revise sus permisos.');
+        } else if (editando) {
+          const r = await pedir(db().from('terceros_socios').update(d).eq('id', editando.id).select('id'));
+          if (!r?.length) throw new Error('No se pudo guardar. Revise sus permisos.');
+        } else {
+          await pedir(db().from('terceros_socios').insert([{ ...d, centro_id: centroIdActual, es_cliente: true, es_productor: false }]));
+        }
         aviso('Cliente guardado.');
         await abrir('tabClientes');
       });
