@@ -681,30 +681,33 @@
         }
 
         // ============ MÓDULOS ============
-        const MODULOS_ALL = ['compras','caja','precios','respaldo','agricultores','cupos','retenciones','liquidaciones','reportes','alertas','sucursales','trazabilidad','balanza','soporte_preferencial'];
+        const MODULOS_GRUPOS = [
+            ['Compras y acopio', [['compras','Nueva compra y Facturas'],['recepcion','Recibir de compradores'],['agricultores','Agricultores y Apoyo'],['cupos','Cupos'],['alertas','Alertas'],['balanza','Balanza']]],
+            ['Calidad e inventario', [['calidad','Calidad y lotes'],['trazabilidad','Trazabilidad y Campo'],['bodega','Bodega'],['sucursales','Sucursales, usuarios y Traslados']]],
+            ['Ventas y exportación', [['ventas','Ventas locales'],['contratos','Contratos'],['embarques','Embarques'],['chocolate','Chocolate'],['clientes','Clientes']]],
+            ['Finanzas', [['caja','Caja'],['anticipos','Anticipos'],['cuentas','Por pagar y cobrar'],['bancos','Cajas y bancos'],['empleados','Empleados y sueldos'],['activos','Activos']]],
+            ['Matriz y otros', [['reportes','Reportes y Utilidad'],['liquidaciones','SRI y Firma electrónica'],['ajustes','Ajustes'],['precios','Precios base'],['respaldo','Descargas en Excel'],['asistente','Asistente'],['retenciones','Retenciones'],['soporte_preferencial','Soporte preferencial']]]
+        ];
+        const MODULOS_FIJOS = ['retenciones','soporte_preferencial'];
         function renderModulos() {
             if (empresas.length === 0) { document.getElementById('content').innerHTML = '<div class="card"><p class="text-white/40 text-sm text-center py-8">No hay empresas.</p></div>'; return; }
             document.getElementById('content').innerHTML = `
-                <div class="card overflow-x-auto">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th class="sticky left-0 bg-neon-panel">Empresa</th>
-                                ${MODULOS_ALL.map(m => `<th class="text-center text-[9px]">${m}</th>`).join('')}
-                            </tr>
-                        </thead>
-                        <tbody>${empresas.map(e => `
-                            <tr>
-                                <td class="font-semibold text-white sticky left-0 bg-neon-panel">${esc(e.nombre)}</td>
-                                ${MODULOS_ALL.map(m => {
-                                    const fijo = ['retenciones','soporte_preferencial'].includes(m);
-                                    const activo = fijo || modulos.find(x => x.empresa_id === e.id && x.modulo === m)?.activo !== false;
-                                    return `<td class="text-center"><input type="checkbox" ${activo ? 'checked' : ''} onchange="toggleModulo('${e.id}','${m}',this.checked)" ${fijo ? 'disabled title="Siempre activo"' : ''} class="w-4 h-4 cursor-pointer"></td>`;
-                                }).join('')}
-                            </tr>`).join('')}
-                        </tbody>
-                    </table>
-                </div>
+                <p class="text-white/60 text-sm mb-4">Marcada: el cliente la usa. Sin marcar: suspendida. Cada cambio se guarda solo.</p>
+                ${empresas.map(e => `
+                <div class="card mb-4">
+                    <h3 class="font-display text-base font-bold text-white mb-3">${esc(e.nombre)}</h3>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px">
+                        ${MODULOS_GRUPOS.map(([grupo, lista]) => `
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-white/40 mb-2">${grupo}</div>
+                            ${lista.map(([m, nombre]) => {
+                                const fijo = MODULOS_FIJOS.includes(m);
+                                const activo = fijo || modulos.find(x => x.empresa_id === e.id && x.modulo === m)?.activo !== false;
+                                return `<label class="flex items-center gap-2 py-1.5 cursor-pointer" style="text-transform:none;letter-spacing:0"><input type="checkbox" style="width:16px;height:16px;flex:none;margin:0" ${activo ? 'checked' : ''} ${fijo ? 'disabled title="Siempre activo"' : ''} onchange="toggleModulo('${e.id}','${m}',this.checked)"><span class="text-sm ${activo ? 'text-white' : 'text-white/40'}">${nombre}</span></label>`;
+                            }).join('')}
+                        </div>`).join('')}
+                    </div>
+                </div>`).join('')}
             `;
         }
         async function toggleModulo(empresa_id, modulo, activo) {

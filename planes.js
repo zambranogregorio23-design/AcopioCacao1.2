@@ -3,7 +3,22 @@
 (() => {
   'use strict';
   const PANTALLAS = {
-    compras: ['#tabComprar', '#tabFacturas', '#tabRecepcion'],
+    compras: ['#tabComprar', '#tabFacturas'],
+    recepcion: ['#tabRecepcion'],
+    calidad: ['#tabCalidad'],
+    bodega: ['#tabBodega'],
+    ventas: ['#tabVentas'],
+    contratos: ['#tabContratos'],
+    embarques: ['#tabExportaciones'],
+    chocolate: ['#tabChocolate'],
+    clientes: ['#tabClientes'],
+    anticipos: ['#tabAnticipos'],
+    cuentas: ['#tabCuentas'],
+    bancos: ['#tabTesoreriaNomina'],
+    empleados: ['#tabNomina'],
+    activos: ['#tabActivos'],
+    ajustes: ['#tabAjustes'],
+    asistente: ['#tabAsistente'],
     caja: ['#tabCaja'],
     precios: ['div:has(> #cfgPrecioBase)', 'div:has(> #cfgPrecioCafe)', 'div:has(> #cfgPrecioPimienta)', 'div:has(> #cfgPrecioMaracuyaKg)'],
     agricultores: ['#tabAgricultores', '#tabApoyos'],
@@ -27,6 +42,13 @@
     ocultos = lista.flatMap((m) => PANTALLAS[m] || []);
     // una regla por selector: si un navegador no entiende alguno, las demás siguen
     estilo.textContent = ocultos.map((s) => `${s}{display:none !important}`).join('\n');
+    // un título del menú sin ninguna opción visible también se oculta
+    document.querySelectorAll('#appNav .grupo').forEach((g) => {
+      let b = g.nextElementSibling;
+      let alguna = false;
+      for (; b && !b.classList.contains('grupo'); b = b.nextElementSibling) alguna ||= getComputedStyle(b).display !== 'none';
+      g.style.display = alguna ? '' : 'none';
+    });
   }
   // también frena los accesos que abren una pantalla oculta desde otro botón
   document.addEventListener('click', (e) => {
