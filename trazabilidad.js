@@ -126,6 +126,7 @@
     bajar(nombre, g);
   };
   window.eudrHoja = bajarCSV;
+  window.eudrGeojsonDatos = geojson;
 
   // Certificaciones que antes se guardaban solo en el equipo: se suben a la base una vez
   async function subirCertificacionesLocales(fincas) {

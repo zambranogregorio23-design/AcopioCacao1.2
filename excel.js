@@ -82,7 +82,7 @@
     let pos = 0;
     archivos.forEach(([nombre, texto]) => {
       const nom = enc.encode(nombre);
-      const datos = enc.encode(texto);
+      const datos = typeof texto === 'string' ? enc.encode(texto) : texto; // texto o bytes
       const comun = [...n(20, 2), ...n(0x800, 2), ...n(0, 2), ...n(0, 2), ...n(0x21, 2), ...n(crc(datos), 4), ...n(datos.length, 4), ...n(datos.length, 4), ...n(nom.length, 2), ...n(0, 2)];
       partes.push(new Uint8Array([...n(0x04034b50, 4), ...comun]), nom, datos);
       indice.push(new Uint8Array([...n(0x02014b50, 4), ...n(20, 2), ...comun, ...n(0, 2), ...n(0, 2), ...n(0, 2), ...n(0, 4), ...n(pos, 4)]), nom);
@@ -92,6 +92,8 @@
     const final = new Uint8Array([...n(0x06054b50, 4), ...n(0, 4), ...n(archivos.length, 2), ...n(archivos.length, 2), ...n(tam, 4), ...n(pos, 4), ...n(0, 2)]);
     return new Blob([...partes, ...indice, final], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
+
+  window.crearZip = (archivos) => new Blob([zip(archivos)], { type: 'application/zip' });
 
   const NS = 'http://schemas.openxmlformats.org';
   window.crearExcel = (contenido) => zip([

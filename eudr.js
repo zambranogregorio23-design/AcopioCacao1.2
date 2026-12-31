@@ -114,7 +114,7 @@
   }
   const fincasDe = (p) => [...new Map(p.lineas.filter((l) => l.finca).map((l) => [l.finca.codigo, { ...l.finca, codigo_finca: l.finca.codigo }])).values()];
 
-  function imprimirPaquete(p) {
+  function hojaPaquete(p) {
     const fila = (t, v) => `<tr><th style="text-align:left">${t}</th><td>${esc(v || '—')}</td></tr>`;
     const hoja = `<h2>Expediente de origen EUDR · ${esc(p.embarque.codigo)}</h2>
       <p>${p.congelado ? 'Copia congelada al despachar: ' + dia(p.congelado) : 'BORRADOR: el embarque aún no se despacha.'}</p>
@@ -126,11 +126,76 @@
       ${p.lineas.map((l) => `<tr><td>${esc(l.lote)}</td><td>${esc(l.producto)} (${esc(l.codigo_sa || '—')})</td><td>${num(l.kg_netos)}</td><td>${dia(l.cosecha_desde)} – ${dia(l.cosecha_hasta)}</td>
         <td>${esc(l.finca?.codigo || '—')}</td><td>${esc(l.finca?.nombre || '—')}</td><td>${l.finca?.hectareas ? num(l.finca.hectareas) : '—'}</td><td>${esc(l.finca?.revision?.fuente || '—')} ${l.finca?.revision?.fecha ? dia(l.finca.revision.fecha) : ''}</td></tr>`).join('')}</table>
       <p>Las coordenadas de las parcelas van en el archivo GeoJSON adjunto.</p>`;
+    return hoja;
+  }
+  function imprimirPaquete(p) {
+    const hoja = hojaPaquete(p);
     const w = window.open('', '_blank');
     if (!w) return aviso('Permita las ventanas emergentes para imprimir.', true);
     w.document.write(`<!doctype html><meta charset="utf-8"><body style="font:13px sans-serif;margin:24px">${hoja}`);
     w.document.close();
     w.print();
+  }
+
+  // lo que un comprador europeo va a echar de menos en el paquete
+  function pendientes(p, fincas) {
+    const lista = [];
+    if (!p.congelado) lista.push('El embarque todavía no se despacha: los datos son un borrador.');
+    if (!p.dds_referencia) lista.push('Falta el número de referencia de la declaración (DDS).');
+    if (!p.exportador.direccion) lista.push('Falta la dirección del exportador.');
+    if (!p.importador.nombre || !p.importador.direccion || !p.importador.correo) lista.push('Faltan datos del importador (nombre, dirección o correo).');
+    p.lineas.forEach((l) => {
+      if (!l.finca) lista.push(`Lote ${l.lote}: no tiene finca de origen.`);
+      if (l.faltas?.length) lista.push(`Lote ${l.lote}: falta ${l.faltas.join(', ')}.`);
+    });
+    fincas.forEach((f) => {
+      const poligono = Array.isArray(f.poligono) && f.poligono.length >= 3;
+      if (Number(f.hectareas) > 4 && !poligono) lista.push(`Finca ${f.codigo}: tiene más de 4 ha y necesita el contorno (polígono), no solo un punto.`);
+      if (!poligono && !f.gps) lista.push(`Finca ${f.codigo}: no tiene ubicación.`);
+    });
+    return lista;
+  }
+  const limpio = (t) => String(t || 'sin_codigo').replace(/[^A-Za-z0-9_-]+/g, '_');
+
+  // un solo archivo con todo lo del embarque: expediente, coordenadas, datos y documentos de cada finca
+  async function paqueteZip(p) {
+    if (window.planBloqueado?.('respaldo')) return window.avisoPlan();
+    const fincas = fincasDe(p);
+    const faltan = pendientes(p, fincas);
+    if (faltan.length && !confirm(`El paquete tiene ${faltan.length} pendiente(s):\n\n- ${faltan.slice(0, 8).join('\n- ')}${faltan.length > 8 ? '\n…' : ''}\n\n¿Descargarlo así? Quedarán anotados dentro.`)) return;
+    aviso('Armando el paquete…');
+    const archivos = [];
+    for (const f of fincas) {
+      let n = 0;
+      for (const d of f.documentos || []) {
+        n += 1;
+        const { data, error } = await db().storage.from('expedientes').download(d.archivo);
+        if (error) { faltan.push(`Finca ${f.codigo}: no se pudo adjuntar el documento "${d.tipo}".`); continue; }
+        const ext = limpio(String(d.archivo).split('.').pop());
+        archivos.push([`documentos/${limpio(f.codigo)}/${limpio(d.tipo)}_${n}.${ext}`, new Uint8Array(await data.arrayBuffer())]);
+      }
+    }
+    const geo = window.eudrGeojsonDatos(fincas);
+    const celda = (v) => { let t = v == null ? '' : String(v); if (typeof v === 'string' && /^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const filas = filasHoja(p);
+    const cab = Object.keys(filas[0]);
+    const excel = window.crearExcel([cab.join(','), ...filas.map((x) => cab.map((k) => celda(x[k])).join(','))].join('\n'));
+    const leeme = [`Paquete EUDR del embarque ${p.embarque.codigo}`, `Exportador: ${p.exportador.nombre}`, `Generado: ${new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' })}`, '',
+      'expediente.html   resumen para leer o imprimir', 'fincas.geojson    coordenadas para el sistema de la UE (TRACES)', 'datos.xlsx        una fila por lote', 'documentos/       respaldos de cada finca', '',
+      `Lotes: ${p.lineas.length}   Fincas: ${fincas.length}   Con ubicación: ${geo.features.length}`, '',
+      faltan.length ? 'PENDIENTES:' : 'Sin pendientes detectados por el sistema.', ...faltan.map((t) => '- ' + t)].join('\r\n');
+    archivos.unshift(['LEEME.txt', leeme],
+      ['expediente.html', `<!doctype html><meta charset="utf-8"><title>Expediente EUDR ${esc(p.embarque.codigo)}</title><body style="font:13px sans-serif;margin:24px">${hojaPaquete(p)}`],
+      ['fincas.geojson', JSON.stringify(geo, null, 1)],
+      ['datos.xlsx', new Uint8Array(await excel.arrayBuffer())]);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(window.crearZip(archivos));
+    a.download = `EUDR_${limpio(p.embarque.codigo)}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    aviso('Paquete descargado.');
   }
 
   async function embarque(z, e, lotes, { admin, recargar }) {
@@ -160,7 +225,7 @@
         ${campo('dds_referencia', 'N.º de referencia de la declaración (DDS)', e.dds_referencia)}
         ${campo('dds_verificacion', 'N.º de verificación de la DDS', e.dds_verificacion)}
         <div><button class="btn pri" type="submit">Guardar datos para la UE</button></div></form>
-      <div class="filtros" style="margin-top:8px"><button type="button" class="btn" data-geo>GeoJSON para el comprador</button><button type="button" class="btn" data-hoja>Hoja de datos (Excel)</button><button type="button" class="btn" data-imprimir>Imprimir expediente</button></div>
+      <div class="filtros" style="margin-top:8px"><button type="button" class="btn pri" data-paquete>Paquete para el comprador (ZIP)</button><button type="button" class="btn" data-geo>GeoJSON para el comprador</button><button type="button" class="btn" data-hoja>Hoja de datos (Excel)</button><button type="button" class="btn" data-imprimir>Imprimir expediente</button></div>
       <p class="suave">La declaración (DDS) la presenta el importador en el sistema de la UE y le entrega los dos números.</p>` : ''}</div>`;
     z.querySelector('[data-ue]').addEventListener('change', (ev) => hacer(ev.target, async () => {
       const { error } = await db().from('exportaciones').update({ mercado_ue: ev.target.checked }).eq('id', e.id);
@@ -186,8 +251,9 @@
     const conPaquete = (boton, fn) => hacer(boton, async () => {
       const p = await pedir(db().rpc('eudr_paquete', { p: e.id }));
       if (!p.lineas.length) throw new Error('El embarque no tiene lotes.');
-      fn(p);
+      await fn(p);
     });
+    z.querySelector('[data-paquete]')?.addEventListener('click', (ev) => conPaquete(ev.currentTarget, paqueteZip));
     z.querySelector('[data-geo]')?.addEventListener('click', (ev) => conPaquete(ev.currentTarget, (p) => window.eudrGeojson(`eudr_${p.embarque.codigo}`, fincasDe(p))));
     z.querySelector('[data-hoja]')?.addEventListener('click', (ev) => conPaquete(ev.currentTarget, (p) => window.eudrHoja(`eudr_${p.embarque.codigo}`, filasHoja(p))));
     z.querySelector('[data-imprimir]')?.addEventListener('click', (ev) => conPaquete(ev.currentTarget, imprimirPaquete));
