@@ -220,20 +220,49 @@
     })));
   }
 
-  // ---------- Clientes ----------
-  async function clientes(el) {
-    const lista = await pedir(db().from('terceros_socios').select('id, identificacion, razon_social, telefono, direccion, es_productor').eq('es_cliente', true).order('razon_social'));
+  // ---------- Clientes y proveedores (misma ficha, distinto papel) ----------
+  const PAPELES = {
+    cliente: { tab: 'tabClientes', flag: 'es_cliente', otro: 'es_proveedor', uno: 'cliente', Uno: 'Cliente', titulo: 'Clientes de exportación', clave: 'cliente_id',
+      usos: ['ventas_locales', 'contratos', 'exportaciones', 'ventas_chocolate'], enUso: 'ya tiene ventas, contratos o embarques' },
+    proveedor: { tab: 'tabProveedores', flag: 'es_proveedor', otro: 'es_cliente', uno: 'proveedor', Uno: 'Proveedor', titulo: 'Proveedores', clave: 'proveedor_id',
+      usos: ['gastos', 'exportacion_costos', 'activos_fijos'], enUso: 'ya tiene pagos registrados' },
+  };
+
+  // lo pagado a cada proveedor: gastos del centro, gastos de embarque y activos
+  async function pagosAProveedores() {
+    const leer = (tabla, campos) => pedir(db().from(tabla).select(campos).not('proveedor_id', 'is', null).limit(1000));
+    const [g, x, a] = await Promise.all([leer('gastos', 'proveedor_id, fecha, categoria, descripcion, monto'),
+      admin() ? leer('exportacion_costos', 'proveedor_id, fecha, tipo, descripcion, monto') : [], leer('activos_fijos', 'proveedor_id, fecha, nombre, valor')]);
+    return [...(g || []).map((p) => ({ ...p, que: [p.categoria, p.descripcion].filter(Boolean).join(' · ') })),
+      ...(x || []).map((p) => ({ ...p, que: 'Embarque: ' + [p.tipo, p.descripcion].filter(Boolean).join(' · ') })),
+      ...(a || []).map((p) => ({ ...p, que: 'Activo: ' + p.nombre, monto: p.valor }))]
+      .sort((m, n) => String(n.fecha).localeCompare(String(m.fecha)));
+  }
+
+  const clientes = (el) => contactos(el, PAPELES.cliente);
+  async function contactos(el, K) {
+    const lista = await pedir(db().from('terceros_socios').select('id, identificacion, razon_social, telefono, direccion, es_productor, es_cliente, es_proveedor').eq(K.flag, true).order('razon_social'));
+    const pagos = K.flag === 'es_proveedor' ? await pagosAProveedores() : [];
+    const pagado = (id) => pagos.filter((p) => p.proveedor_id === id).reduce((t, p) => t + Number(p.monto || 0), 0);
     const botones = (c) => (puedeEditar() ? `<button type="button" class="btn" data-editar="${esc(c.id)}">Editar</button> ` : '') +
+      (pagos.some((p) => p.proveedor_id === c.id) ? `<button type="button" class="btn" data-pagos="${esc(c.id)}">Ver pagos</button> ` : '') +
       (esAdmin() ? `<button type="button" class="btn" data-eliminar="${esc(c.id)}">Eliminar</button>` : '');
-    el.innerHTML = `<div class="mod-titulo"><h2>Clientes de exportación</h2></div>
+    el.innerHTML = `<div class="mod-titulo"><h2>${K.titulo}</h2></div>
       ${puedeEditar() ? `<form class="caja campos" id="formCliente">
         <div><label>Nombre o razón social</label><input name="razon_social" required></div>
         <div><label>Identificación fiscal</label><input name="identificacion" required></div>
-        <div><label>País y dirección</label><input name="direccion"></div>
+        <div><label>${K.uno === 'cliente' ? 'País y dirección' : 'Dirección'}</label><input name="direccion"></div>
         <div><label>Teléfono o correo</label><input name="telefono"></div>
-        <div><button class="btn pri" type="submit">Guardar cliente</button> <button type="button" class="btn" data-cancelar style="display:none">Cancelar</button></div>
+        <div><button class="btn pri" type="submit">Guardar ${K.uno}</button> <button type="button" class="btn" data-cancelar style="display:none">Cancelar</button></div>
         <p class="suave" data-nota></p></form>` : ''}
-      <div class="caja">${tabla(['Cliente', 'Identificación', 'País / dirección', 'Contacto', ''], lista.map((c) => `<tr><td><b>${esc(c.razon_social)}</b>${c.es_productor ? ' <span class="suave">(también agricultor)</span>' : ''}</td><td>${esc(c.identificacion)}</td><td>${esc(c.direccion || '—')}</td><td>${esc(c.telefono || '—')}</td><td>${botones(c)}</td></tr>`), 'Aún no hay clientes.')}</div>`;
+      <div class="caja">${tabla([K.Uno, 'Identificación', 'Dirección', 'Contacto', ...(K.uno === 'proveedor' ? ['Total pagado'] : []), ''], lista.map((c) => `<tr><td><b>${esc(c.razon_social)}</b>${c.es_productor ? ' <span class="suave">(también agricultor)</span>' : ''}</td><td>${esc(c.identificacion)}</td><td>${esc(c.direccion || '—')}</td><td>${esc(c.telefono || '—')}</td>${K.uno === 'proveedor' ? `<td><b>${usd(pagado(c.id))}</b></td>` : ''}<td>${botones(c)}</td></tr>`), `Aún no hay ${K.uno === 'cliente' ? 'clientes' : 'proveedores'}.`)}</div>
+      <div data-detalle></div>`;
+    el.querySelectorAll('[data-pagos]').forEach((b) => b.addEventListener('click', () => {
+      const c = lista.find((x) => x.id === b.dataset.pagos);
+      const zona = el.querySelector('[data-detalle]');
+      zona.innerHTML = `<div class="caja"><h3>Pagos a ${esc(c.razon_social)}</h3>${tabla(['Fecha', 'Concepto', 'Monto'], pagos.filter((p) => p.proveedor_id === c.id).map((p) => `<tr><td>${fecha(p.fecha)}</td><td>${esc(p.que)}</td><td>${usd(p.monto)}</td></tr>`), '')}</div>`;
+      zona.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }));
     const form = el.querySelector('#formCliente');
     let editando = null;
     const modo = (c) => {
@@ -242,7 +271,7 @@
       ['razon_social', 'identificacion', 'direccion', 'telefono'].forEach((k) => { form.elements[k].value = c?.[k] || ''; });
       // la cédula de un agricultor identifica sus compras: no se cambia desde aquí
       form.elements.identificacion.readOnly = !!c?.es_productor;
-      form.querySelector('[type="submit"]').textContent = c ? 'Guardar cambios' : 'Guardar cliente';
+      form.querySelector('[type="submit"]').textContent = c ? 'Guardar cambios' : 'Guardar ' + K.uno;
       form.querySelector('[data-cancelar]').style.display = c ? '' : 'none';
       form.querySelector('[data-nota]').textContent = c?.es_productor ? 'También es agricultor: el nombre, la dirección y el teléfono cambian en las dos partes.' : '';
     };
@@ -253,37 +282,38 @@
     }));
     el.querySelectorAll('[data-eliminar]').forEach((b) => b.addEventListener('click', () => accion(b, async () => {
       const c = lista.find((x) => x.id === b.dataset.eliminar);
-      const usos = await Promise.all(['ventas_locales', 'contratos', 'exportaciones'].map((t) => pedir(db().from(t).select('id').eq('cliente_id', c.id).limit(1))));
-      if (usos.some((u) => u?.length)) return aviso('No se puede eliminar: este cliente ya tiene ventas, contratos o embarques. Puede editar sus datos.', true);
-      if (!confirm(c.es_productor ? `¿Quitar a ${c.razon_social} de sus clientes? Seguirá como agricultor.` : `¿Eliminar al cliente ${c.razon_social}? No se puede deshacer.`)) return;
-      const consulta = c.es_productor ? db().from('terceros_socios').update({ es_cliente: false }) : db().from('terceros_socios').delete();
+      const usos = await Promise.all(K.usos.map((t) => pedir(db().from(t).select('id').eq(K.clave, c.id).limit(1))));
+      if (usos.some((u) => u?.length)) return aviso(`No se puede eliminar: este ${K.uno} ${K.enUso}. Puede editar sus datos.`, true);
+      const sigue = c.es_productor || c[K.otro]; // la misma persona tiene otro papel: solo se le quita este
+      if (!confirm(sigue ? `¿Quitar a ${c.razon_social} de la lista? Su ficha se conserva.` : `¿Eliminar a ${c.razon_social}? No se puede deshacer.`)) return;
+      const consulta = sigue ? db().from('terceros_socios').update({ [K.flag]: false }) : db().from('terceros_socios').delete();
       const { data, error } = await consulta.eq('id', c.id).select('id');
-      if (error) throw new Error(error.code === '23503' ? 'No se puede eliminar: este cliente tiene movimientos registrados.' : error.message);
+      if (error) throw new Error(error.code === '23503' ? 'No se puede eliminar: tiene movimientos registrados.' : error.message);
       if (!data?.length) throw new Error('No se pudo eliminar. Revise sus permisos.');
-      aviso(c.es_productor ? 'Quitado de clientes.' : 'Cliente eliminado.');
-      await abrir('tabClientes');
+      aviso(sigue ? 'Quitado de la lista.' : K.Uno + ' eliminado.');
+      await abrir(K.tab);
     })));
     form?.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));
       d.identificacion = d.identificacion.trim();
       accion(ev.submitter, async () => {
-        const [otro] = await pedir(db().from('terceros_socios').select('id, razon_social, es_cliente').eq('centro_id', centroIdActual).eq('identificacion', d.identificacion).limit(1)) || [];
+        const [otro] = await pedir(db().from('terceros_socios').select('id, razon_social, es_cliente, es_proveedor, es_productor').eq('centro_id', centroIdActual).eq('identificacion', d.identificacion).limit(1)) || [];
         if (otro && otro.id !== editando?.id) {
-          if (editando || otro.es_cliente) return aviso(`Esa identificación ya es de ${otro.razon_social}.`, true);
-          if (!confirm(`${otro.razon_social} ya está registrado como agricultor. ¿Marcarlo también como cliente?`)) return;
+          if (editando || otro[K.flag]) return aviso(`Esa identificación ya es de ${otro.razon_social}.`, true);
+          if (!confirm(`${otro.razon_social} ya está registrado como ${otro.es_productor ? 'agricultor' : K.otro === 'es_cliente' ? 'cliente' : 'proveedor'}. ¿Marcarlo también como ${K.uno}?`)) return;
           // se conserva su ficha; solo se completa lo que se escribió aquí
           const extra = Object.fromEntries(['direccion', 'telefono'].filter((k) => d[k]).map((k) => [k, d[k]]));
-          const r = await pedir(db().from('terceros_socios').update({ ...extra, es_cliente: true }).eq('id', otro.id).select('id'));
+          const r = await pedir(db().from('terceros_socios').update({ ...extra, [K.flag]: true }).eq('id', otro.id).select('id'));
           if (!r?.length) throw new Error('No se pudo guardar. Revise sus permisos.');
         } else if (editando) {
           const r = await pedir(db().from('terceros_socios').update(d).eq('id', editando.id).select('id'));
           if (!r?.length) throw new Error('No se pudo guardar. Revise sus permisos.');
         } else {
-          await pedir(db().from('terceros_socios').insert([{ ...d, centro_id: centroIdActual, es_cliente: true, es_productor: false }]));
+          await pedir(db().from('terceros_socios').insert([{ ...d, centro_id: centroIdActual, [K.flag]: true, es_productor: false }]));
         }
-        aviso('Cliente guardado.');
-        await abrir('tabClientes');
+        aviso(K.Uno + ' guardado.');
+        await abrir(K.tab);
       });
     });
   }
@@ -583,6 +613,7 @@
     const porId = Object.fromEntries(lotes.map((l) => [l.id, l]));
     const abierto = e.estado !== 'ANULADO';
     const cuentas = await window.cuentasDePago();
+    const proveedores = await pedir(db().from('terceros_socios').select('id, razon_social').eq('es_proveedor', true).order('razon_social'));
     const armando = admin() && ['PREPARACION', 'EN_ADUANA'].includes(e.estado);
     const libres = lotes.filter((l) => Number(l.disponible) > 0 && l.estado !== 'OBSERVADO' && !e.exportacion_lotes.some((x) => x.lote_id === l.id));
     const eudr = e.mercado_ue ? await window.eudr.mapa('eudr_lotes', 'lote_id') : null;
@@ -613,6 +644,7 @@
           <div><label>Tipo</label><select name="tipo">${opciones(['Flete', 'Seguro', 'Inspección', 'Puerto / naviera', 'Aduana', 'Otros'].map((t) => [t, t]), 'Flete')}</select></div>
           <div><label>Detalle</label><input name="descripcion"></div>
           <div><label>Monto (USD)</label><input name="monto" type="number" step="0.01" min="0.01" required></div>
+          <div><label>Proveedor (opcional)</label><select name="proveedor_id">${opciones((proveedores || []).map((p) => [p.id, p.razon_social]), '', 'Sin proveedor')}</select></div>
           <div><label>¿De dónde sale el dinero?</label><select name="cuenta_id" required>${cuentas.opciones}</select></div>
           <div><button class="btn" type="submit">Agregar</button></div></form>` : ''}
       </div></div>
@@ -654,7 +686,7 @@
       const d = Object.fromEntries(new FormData(ev.target));
       const cuenta = d.cuenta_id === 'no' ? null : d.cuenta_id;
       if (cuenta && !confirm(`¿Sacar ${usd(d.monto)} de ${cuentas.nombre(cuenta)}?`)) return;
-      accion(ev.submitter, async () => { await pedir(db().from('exportacion_costos').insert([{ exportacion_id: e.id, tipo: d.tipo, descripcion: d.descripcion || null, monto: Number(d.monto), cuenta_id: cuenta }])); await recargar(); });
+      accion(ev.submitter, async () => { await pedir(db().from('exportacion_costos').insert([{ exportacion_id: e.id, tipo: d.tipo, descripcion: d.descripcion || null, monto: Number(d.monto), cuenta_id: cuenta, proveedor_id: d.proveedor_id || null }])); await recargar(); });
     });
     z.querySelectorAll('[data-quitar-costo]').forEach((b) => b.addEventListener('click', () => {
       const c = e.exportacion_costos.find((x) => x.id === b.dataset.quitarCosto);
@@ -732,7 +764,7 @@
   }
 
   // ---------- navegación ----------
-  const MODULOS = { tabProyeccion: (el) => window.moduloProyeccion(el), tabBolsa: (el) => window.moduloBolsa(el), tabUtilidad: (el) => window.moduloUtilidad(el), tabVentas: (el) => window.moduloVentas(el), tabTraslados: (el) => window.moduloTraslados(el), tabSri: (el) => window.moduloSri(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabChocolate: (el) => window.moduloChocolate(el), tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
+  const MODULOS = { tabProveedores: (el) => contactos(el, PAPELES.proveedor), tabProyeccion: (el) => window.moduloProyeccion(el), tabBolsa: (el) => window.moduloBolsa(el), tabUtilidad: (el) => window.moduloUtilidad(el), tabVentas: (el) => window.moduloVentas(el), tabTraslados: (el) => window.moduloTraslados(el), tabSri: (el) => window.moduloSri(el), tabPanel: panel, tabSucursales: sucursalesUsuarios, tabClientes: clientes, tabCalidad: calidad, tabTrazabilidad: (el) => window.moduloTrazabilidad(el), tabBodega: bodega, tabExportaciones: exportaciones, tabChocolate: (el) => window.moduloChocolate(el), tabReportes: reportes, tabAnticipos: (el) => window.moduloAnticipos(el), tabContratos: (el) => window.moduloContratos(el), tabCuentas: (el) => window.moduloCuentas(el), tabApoyos: (el) => window.moduloApoyos(el), tabFirma: (el) => window.moduloFirma(el), tabRecepcion: (el) => window.moduloRecepcion(el), tabCampo: (el) => window.moduloCampo(el) };
   const idSeccion = (tab) => 'seccion' + tab.slice(3);
 
   async function accion(boton, fn) {

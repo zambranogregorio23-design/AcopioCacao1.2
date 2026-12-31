@@ -289,6 +289,7 @@
         <button type="button" id="tabExportaciones">Embarques</button>
         <button type="button" id="tabChocolate">Chocolate</button>
         <button type="button" id="tabClientes">Clientes</button>
+        <button type="button" id="tabProveedores">Proveedores</button>
         <div class="grupo">Finanzas</div>
         <button type="button" id="tabUtilidad">Utilidad del negocio</button>
         <button type="button" id="tabCaja">Caja</button>
@@ -1040,6 +1041,16 @@
       </div>
 
       <div>
+        <label class="block text-xs font-medium mb-1">Proveedor (opcional)</label>
+        <select id="activoProveedor" class="w-full border rounded px-2 py-1.5"><option value="">Sin proveedor</option></select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1">¿De dónde sale el dinero?</label>
+        <select id="activoCuenta" required class="w-full border rounded px-2 py-1.5"></select>
+      </div>
+
+      <div>
         <label class="block text-xs font-medium mb-1">Fecha de compra</label>
         <input id="activoFecha" type="date" required class="w-full border rounded px-2 py-1.5" />
       </div>
@@ -1110,22 +1121,39 @@
     if (!error) localStorage.removeItem(STORAGE_KEY_ACTIVOS);
   }
 
+  // llena un selector de proveedores conservando lo elegido; devuelve {id: nombre} ya escapado
+  window.llenarProveedores = async (id) => {
+    const { data } = await supabaseClient.from('terceros_socios').select('id, razon_social').eq('es_proveedor', true).order('razon_social');
+    const sel = document.getElementById(id);
+    const elegido = sel?.value || '';
+    if (sel) {
+      sel.innerHTML = '<option value="">Sin proveedor</option>' + (data || []).map((p) => `<option value="${escA(p.id)}">${escA(p.razon_social)}</option>`).join('');
+      sel.value = elegido;
+    }
+    return Object.fromEntries((data || []).map((p) => [p.id, escA(p.razon_social)]));
+  };
+
   async function renderizarActivos() {
     if (!tablaActivosBody) return;
     subidaActivos = subidaActivos || subirActivosLocales().finally(() => { subidaActivos = null; });
     await subidaActivos;
+    const [proveedores, cuentas] = await Promise.all([window.llenarProveedores('activoProveedor'), window.cuentasDePago()]);
+    const selCuenta = document.getElementById('activoCuenta');
+    const antes = selCuenta.value;
+    selCuenta.innerHTML = cuentas.opciones;
+    if (antes) selCuenta.value = antes;
     const { data, error } = await supabaseClient.from('activos_fijos').select('*').order('creado_en');
     if (error) { tablaActivosBody.innerHTML = filaActivos('No se pudieron cargar los activos. Revisa tu conexión.'); return; }
     if (!data.length) { tablaActivosBody.innerHTML = filaActivos('Sin activos registrados aún.'); return; }
     tablaActivosBody.innerHTML = data.map((item) => `
       <tr class="hover:bg-gray-50">
         <td class="py-2 pr-2 font-medium">${escA(item.categoria)}</td>
-        <td class="py-2 px-2">${escA(item.nombre)}</td>
+        <td class="py-2 px-2">${escA(item.nombre)}${proveedores[item.proveedor_id] ? `<br><span class="text-xs text-gray-500">${proveedores[item.proveedor_id]}</span>` : ''}${item.cuenta_id ? `<br><span class="text-xs text-gray-500">Pagado de ${escA(cuentas.nombre(item.cuenta_id))}</span>` : ''}</td>
         <td class="py-2 px-2 text-gray-600">${escA(item.codigo || '-')}</td>
         <td class="py-2 px-2">${escA(item.responsable || '-')}</td>
         <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full text-[11px] bg-gray-100 text-gray-700">${escA(item.estado)}</span></td>
         <td class="py-2 px-2 text-right font-semibold">$${Number(item.valor).toFixed(2)}</td>
-        <td class="py-2 pl-2 text-right"><button type="button" data-eliminar-activo="${escA(item.id)}" class="text-red-600 hover:text-red-800 text-xs font-medium">Eliminar</button></td>
+        <td class="py-2 pl-2 text-right"><button type="button" data-eliminar-activo="${escA(item.id)}" data-pagado="${item.cuenta_id ? '1' : ''}" class="text-red-600 hover:text-red-800 text-xs font-medium">Eliminar</button></td>
       </tr>
     `).join('');
   }
@@ -1134,12 +1162,19 @@
     formActivo.addEventListener('submit', async (e) => {
       e.preventDefault();
       const boton = formActivo.querySelector('[type=submit]');
+      const selCuenta = document.getElementById('activoCuenta');
+      const cuenta = selCuenta.value === 'no' ? null : selCuenta.value;
+      const valor = parseFloat(document.getElementById('activoValor').value) || 0;
+      if (cuenta && !(valor > 0)) return alert('Escriba el valor que va a pagar.');
+      if (cuenta && !confirm(`¿Sacar $${valor.toFixed(2)} de ${selCuenta.selectedOptions[0].textContent.split(' · ')[0]}?`)) return;
       boton.disabled = true;
       const { error } = await supabaseClient.from('activos_fijos').insert([{
         categoria: document.getElementById('activoCategoria').value,
         nombre: document.getElementById('activoNombre').value.trim(),
         codigo: document.getElementById('activoCodigo').value.trim() || null,
-        valor: parseFloat(document.getElementById('activoValor').value) || 0,
+        valor,
+        cuenta_id: cuenta,
+        proveedor_id: document.getElementById('activoProveedor').value || null,
         fecha: document.getElementById('activoFecha').value || null,
         responsable: document.getElementById('activoResponsable').value.trim() || null,
         estado: document.getElementById('activoEstado').value
@@ -1154,7 +1189,7 @@
   if (tablaActivosBody) {
     tablaActivosBody.addEventListener('click', async (e) => {
       const btnEliminar = e.target.closest('[data-eliminar-activo]');
-      if (!btnEliminar || !confirm('¿Eliminar este activo?')) return;
+      if (!btnEliminar || !confirm('¿Eliminar este activo?' + (btnEliminar.dataset.pagado ? ' El pago se anula y el dinero vuelve a la cuenta.' : ''))) return;
       const { data, error } = await supabaseClient.from('activos_fijos').delete().eq('id', btnEliminar.dataset.eliminarActivo).select('id');
       if (error || !data?.length) return alert('No se pudo eliminar. Solo un administrador puede hacerlo.');
       await renderizarActivos();
@@ -1568,6 +1603,10 @@
                     <div>
                         <label>Descripción</label>
                         <input type="text" id="gastoDescripcion" placeholder="Ej: Transporte de cacao al puerto">
+                    </div>
+                    <div>
+                        <label>Proveedor: a quién le paga (opcional)</label>
+                        <select id="gastoProveedor"><option value="">Sin proveedor</option></select>
                     </div>
                     <div>
                         <label>Monto ($)</label>
@@ -4443,6 +4482,7 @@ try {
             const hasta = document.getElementById('gbHasta').value;
             const categoria = document.getElementById('gbCategoria').value;
             const buscando = desde || hasta || categoria;
+            const nombres = await llenarProveedores('gastoProveedor');
             let consulta = supabaseClient.from('gastos').select('*').match(delCentro());
             if (desde) consulta = consulta.gte('fecha', rangoDiaEcuadorUTC(desde).inicio);
             if (hasta) consulta = consulta.lte('fecha', rangoDiaEcuadorUTC(hasta).fin);
@@ -4462,7 +4502,7 @@ try {
                 <div class="py-2 flex justify-between items-center">
                     <div>
                         <p class="font-semibold text-gray-700">${g.categoria || 'Gasto'} · $${parseFloat(g.monto || 0).toFixed(2)}</p>
-                        <p class="text-gray-500">${g.descripcion || ''} · ${fecha}</p>
+                        <p class="text-gray-500">${g.descripcion || ''}${nombres[g.proveedor_id] ? ' · ' + nombres[g.proveedor_id] : ''} · ${fecha}</p>
                     </div>
                 </div>`;
             });
@@ -4477,6 +4517,7 @@ try {
             const categoria = document.getElementById('gastoCategoria').value;
             const descripcion = document.getElementById('gastoDescripcion').value.trim();
             const monto = parseFloat(document.getElementById('gastoMonto').value || 0);
+            const proveedor = document.getElementById('gastoProveedor').value || null;
 
             if (monto <= 0) { alert('Ingresa un monto válido'); return; }
             btn.textContent = 'Guardando...'; btn.disabled = true; msg.classList.add('hidden');
@@ -4506,6 +4547,7 @@ try {
                 categoria,
                 descripcion,
                 monto,
+                proveedor_id: proveedor,
                 creado_por: user ? user.id : null
             };
 
