@@ -793,7 +793,7 @@
 
         // ============ TICKETS ============
         function renderTickets() {
-            document.getElementById('headerActions').innerHTML = `<button onclick="formTicket()" class="btn-primary">+ Nuevo ticket</button>`;
+            document.getElementById('headerActions').innerHTML = `<a href="https://remotedesktop.google.com/support" target="_blank" rel="noopener" class="btn-outline">Dar soporte remoto</a> <button onclick="formTicket()" class="btn-primary">+ Nuevo ticket</button>`;
             document.getElementById('content').innerHTML = `
                 <div class="card">
                     ${tickets.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay tickets.</p>' : `
