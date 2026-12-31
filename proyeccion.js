@@ -48,7 +48,7 @@
       todas(() => delCentro(supabaseClient.from('documentos_comerciales').select('fecha_emision, efectivo, transferencia')
         .in('tipo_documento', ['LIQUIDACION_COMPRA', 'FACTURA_COMPRA']).eq('anulada', false).gte('fecha_emision', desde)).order('fecha_emision')),
       todas(() => delCentro(supabaseClient.from('gastos').select('fecha, monto').gte('fecha', desde)).order('fecha')),
-      todas(() => delCentro(supabaseClient.from('cuentas_tesoreria').select('tipo, saldo_actual').eq('activa', true)).order('tipo')),
+      todas(() => delCentro(supabaseClient.from('cuentas_tesoreria').select('tipo, saldo_actual, comprador_id').eq('activa', true)).order('tipo')),
       supabaseClient.rpc('cuentas_por_pagar').then((r) => { if (r.error) throw new Error(r.error.message); return r.data || []; }),
     ]);
     const dia = (v) => fechaLocalEcuador(new Date(v));
@@ -63,6 +63,8 @@
     p.dias[0].transferencia = Math.max(0, p.dias[0].transferencia - salidoHoy('transferencia'));
     const saldo = (caja) => cuentas.filter((c) => (c.tipo === 'CAJA_ACOPIO') === caja).reduce((a, c) => a + Number(c.saldo_actual || 0), 0);
     const enCaja = saldo(true), enBancos = saldo(false);
+    // las cajas de los compradores móviles cuentan, pero ese efectivo lo llevan ellos
+    const enMoviles = cuentas.filter((c) => c.tipo === 'CAJA_ACOPIO' && c.comprador_id).reduce((a, c) => a + Number(c.saldo_actual || 0), 0);
     const pendiente = deudas.filter((d) => !sucursal || d.sucursal === nombreSucursal).reduce((a, d) => a + Number(d.saldo || 0), 0);
     let margen = 10;
     try { margen = Number(localStorage.getItem('proyeccion_margen') ?? 10); } catch (e) { /* sin almacenamiento */ }
@@ -92,7 +94,7 @@
       const banco = tramo.reduce((a, d) => a + d.transferencia, 0) * (1 + m / 100);
       const falta = necesita - enCaja;
       q('[data-resultado]').innerHTML = `<p>Debe tener en caja <strong style="font-size:1.5rem">${usd(necesita)}</strong></p>
-        <p>Hoy tiene ${usd(enCaja)} en caja.</p>
+        <p>Hoy tiene ${usd(enCaja)} en efectivo: ${usd(enCaja - enMoviles)} en la caja del centro y ${usd(enMoviles)} con los compradores móviles.</p>
         <p style="font-weight:700;color:${falta > 0.004 ? '#b91c1c' : '#15803d'}">${falta > 0.004 ? 'Le faltan ' + usd(falta) : 'Le alcanza; sobran ' + usd(-falta)}</p>
         ${banco > 0 ? `<p>Para transferencias: ${usd(banco)} (en bancos tiene ${usd(enBancos)}).</p>` : ''}`;
     }
