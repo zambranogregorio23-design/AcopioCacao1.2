@@ -542,7 +542,7 @@
   let embarqueAbierto = null;
   async function exportaciones(el) {
     const [lista, clientesL] = await Promise.all([
-      pedir(db().from('exportaciones').select('*, exportacion_lotes(cantidad, costo, lote_id), exportacion_costos(tipo, descripcion, monto)').order('creado_en', { ascending: false })),
+      pedir(db().from('exportaciones').select('*, exportacion_lotes(cantidad, costo, lote_id), exportacion_costos(id, tipo, descripcion, monto, cuenta_id)').order('creado_en', { ascending: false })),
       pedir(db().from('terceros_socios').select('id, razon_social').eq('es_cliente', true).order('razon_social')),
     ]);
     const cliente = (id) => clientesL.find((c) => c.id === id)?.razon_social || '—';
@@ -582,6 +582,7 @@
     const lotes = await pedir(db().from('v_lotes').select('*').neq('estado', 'ANULADO').order('creado_en'));
     const porId = Object.fromEntries(lotes.map((l) => [l.id, l]));
     const abierto = e.estado !== 'ANULADO';
+    const cuentas = await window.cuentasDePago();
     const armando = admin() && ['PREPARACION', 'EN_ADUANA'].includes(e.estado);
     const libres = lotes.filter((l) => Number(l.disponible) > 0 && l.estado !== 'OBSERVADO' && !e.exportacion_lotes.some((x) => x.lote_id === l.id));
     const eudr = e.mercado_ue ? await window.eudr.mapa('eudr_lotes', 'lote_id') : null;
@@ -607,11 +608,12 @@
           <div><button class="btn pri" type="submit">Asignar</button></div></form>` : ''}
       </div><div>
         <h3>Costos de exportación</h3>
-        ${e.exportacion_costos.map((c) => `<div class="fila"><span>${esc(c.tipo)} ${esc(c.descripcion || '')}</span><b>${usd(c.monto)}</b></div>`).join('') || '<p class="suave">Sin costos.</p>'}
+        ${e.exportacion_costos.map((c) => `<div class="fila"><span>${esc(c.tipo)} ${esc(c.descripcion || '')}${c.cuenta_id ? ` <span class="suave">(pagado de ${esc(cuentas.nombre(c.cuenta_id))})</span>` : ''}</span><b>${usd(c.monto)}</b>${admin() && abierto ? `<button type="button" class="btn" data-quitar-costo="${esc(c.id)}">Quitar</button>` : ''}</div>`).join('') || '<p class="suave">Sin costos.</p>'}
         ${admin() && abierto ? `<form id="formCosto" class="campos" style="margin-top:10px">
           <div><label>Tipo</label><select name="tipo">${opciones(['Flete', 'Seguro', 'Inspección', 'Puerto / naviera', 'Aduana', 'Otros'].map((t) => [t, t]), 'Flete')}</select></div>
           <div><label>Detalle</label><input name="descripcion"></div>
           <div><label>Monto (USD)</label><input name="monto" type="number" step="0.01" min="0.01" required></div>
+          <div><label>¿De dónde sale el dinero?</label><select name="cuenta_id" required>${cuentas.opciones}</select></div>
           <div><button class="btn" type="submit">Agregar</button></div></form>` : ''}
       </div></div>
       <div class="dos" style="margin-top:12px"><form id="formDatos" class="campos">
@@ -650,8 +652,19 @@
     z.querySelector('#formCosto')?.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));
-      accion(ev.submitter, async () => { await pedir(db().from('exportacion_costos').insert([{ exportacion_id: e.id, tipo: d.tipo, descripcion: d.descripcion || null, monto: Number(d.monto) }])); await recargar(); });
+      const cuenta = d.cuenta_id === 'no' ? null : d.cuenta_id;
+      if (cuenta && !confirm(`¿Sacar ${usd(d.monto)} de ${cuentas.nombre(cuenta)}?`)) return;
+      accion(ev.submitter, async () => { await pedir(db().from('exportacion_costos').insert([{ exportacion_id: e.id, tipo: d.tipo, descripcion: d.descripcion || null, monto: Number(d.monto), cuenta_id: cuenta }])); await recargar(); });
     });
+    z.querySelectorAll('[data-quitar-costo]').forEach((b) => b.addEventListener('click', () => {
+      const c = e.exportacion_costos.find((x) => x.id === b.dataset.quitarCosto);
+      if (!confirm('¿Quitar este gasto?' + (c.cuenta_id ? ' El pago se anula y el dinero vuelve a la cuenta.' : ''))) return;
+      accion(b, async () => {
+        const borrado = await pedir(db().from('exportacion_costos').delete().eq('id', c.id).select('id'));
+        if (!borrado?.length) throw new Error('No se pudo quitar. Revise sus permisos.');
+        await recargar();
+      });
+    }));
     z.querySelector('#formDatos').addEventListener('submit', (ev) => {
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));

@@ -74,11 +74,21 @@
   }
   const quitarArchivo = (ruta) => ruta && supabaseClient.storage.from('evidencias').remove([ruta]);
 
+  // de dónde sale el dinero de un pago: caja o banco, o ninguno
+  window.cuentasDePago = async () => {
+    const cuentas = await pedir(supabaseClient.from('cuentas_tesoreria').select('id, nombre, saldo_actual, comprador_id').eq('activa', true).order('nombre'));
+    const lista = cuentas.filter((c) => !c.comprador_id);
+    return { nombre: (id) => cuentas.find((c) => c.id === id)?.nombre || 'una cuenta',
+      opciones: '<option value="" disabled selected>Elija de dónde sale</option><option value="no">No sale dinero (donado o ya anotado)</option>'
+        + lista.map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)} · ${usd(c.saldo_actual)}</option>`).join('') };
+  };
+
   window.moduloApoyos = async function moduloApoyos(el) {
     const [agricultores, apoyos] = await Promise.all([
       leerAgricultores(),
       pedir(supabaseClient.from('apoyos_productor').select('*').order('fecha', { ascending: false }).limit(1000)),
     ]);
+    const cuentas = await window.cuentasDePago();
     const de = (id) => agricultores.find((a) => a.id === id);
     const unicos = (campo) => [...new Set(agricultores.map((a) => (a[campo] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
     const siglas = [...new Set([...Object.keys(SIGLAS), ...agricultores.flatMap((a) => a.certificaciones || [])])];
@@ -102,8 +112,8 @@
       ${edita ? `<form class="caja campos" data-nuevo><h3 style="grid-column:1/-1">Registrar apoyo</h3><div><label>Agricultor</label><select name="tercero_id" required></select></div>
         <div><label>Tipo</label><select name="tipo">${Object.entries(APOYOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
         <div><label>Detalle</label><input name="descripcion" required></div><div><label>Valor (USD, opcional)</label><input name="valor" type="number" min="0" step="0.01"></div>
-        <div><label>Fecha</label><input name="fecha" type="date" value="${fechaLocalEcuador()}" required></div><div><button class="btn pri" type="submit">Registrar</button></div></form>
-        <p class="suave">Este registro no mueve dinero de la caja. Si paga algo, anótelo también como gasto.</p>` : ''}
+        <div><label>Fecha</label><input name="fecha" type="date" value="${fechaLocalEcuador()}" required></div><div><label>¿De dónde sale el dinero?</label><select name="cuenta_id" required>${cuentas.opciones}</select></div><div><button class="btn pri" type="submit">Registrar</button></div></form>
+        <p class="suave">Si elige una caja o banco, el valor se descuenta de ahí. No lo anote además como gasto.</p>` : ''}
       <div class="caja"><h3>Apoyos entregados</h3><div data-visor></div><div data-apoyos></div><input type="file" data-archivo accept="image/*,application/pdf" style="display:none"></div>`;
 
     const form = el.querySelector('[data-filtros]');
@@ -145,7 +155,7 @@
           <td>${edita ? `<button type="button" class="btn" data-editar="${esc(a.id)}">Editar</button>` : ''}</td></tr>`;
       }), centro || filtros.geo !== 'cerca' ? 'Ningún productor coincide con los filtros.' : 'Escriba un punto o use su ubicación.');
 
-      el.querySelector('[data-apoyos]').innerHTML = tabla(['Fecha', 'Agricultor', 'Tipo', 'Detalle', 'Valor', 'Evidencia', ''], verApoyos.map((x) => `<tr><td>${fecha(x.fecha)}</td><td>${esc(de(x.tercero_id)?.nombre || '—')}</td><td>${APOYOS[x.tipo]}</td><td>${esc(x.descripcion)}</td><td>${x.valor == null ? '—' : usd(x.valor)}</td><td style="white-space:nowrap">${x.evidencia ? `<button type="button" class="btn" data-ver="${esc(x.id)}">Ver</button>` : '<span class="suave">Sin evidencia</span>'} ${edita && (!x.evidencia || esAdmin()) ? `<button type="button" class="btn" data-adjuntar="${esc(x.id)}">${x.evidencia ? 'Cambiar' : 'Agregar'}</button>` : ''}</td><td>${esAdmin() ? `<button type="button" class="btn peligro" data-borrar="${esc(x.id)}">Borrar</button>` : ''}</td></tr>`), 'No hay apoyos de estos productores.');
+      el.querySelector('[data-apoyos]').innerHTML = tabla(['Fecha', 'Agricultor', 'Tipo', 'Detalle', 'Valor', 'Evidencia', ''], verApoyos.map((x) => `<tr><td>${fecha(x.fecha)}</td><td>${esc(de(x.tercero_id)?.nombre || '—')}</td><td>${APOYOS[x.tipo]}</td><td>${esc(x.descripcion)}</td><td>${x.valor == null ? '—' : usd(x.valor)}${x.cuenta_id ? `<br><span class="suave">Pagado de ${esc(cuentas.nombre(x.cuenta_id))}</span>` : ''}</td><td style="white-space:nowrap">${x.evidencia ? `<button type="button" class="btn" data-ver="${esc(x.id)}">Ver</button>` : '<span class="suave">Sin evidencia</span>'} ${edita && (!x.evidencia || esAdmin()) ? `<button type="button" class="btn" data-adjuntar="${esc(x.id)}">${x.evidencia ? 'Cambiar' : 'Agregar'}</button>` : ''}</td><td>${esAdmin() ? `<button type="button" class="btn peligro" data-borrar="${esc(x.id)}">Borrar</button>` : ''}</td></tr>`), 'No hay apoyos de estos productores.');
 
       const sel = el.querySelector('[data-nuevo] select[name="tercero_id"]');
       if (sel) {
@@ -212,7 +222,9 @@
       if (!b) return;
       if (b.dataset.ver) return mostrar(apoyos.find((x) => x.id === b.dataset.ver));
       if (b.dataset.adjuntar) { destino = apoyos.find((x) => x.id === b.dataset.adjuntar); return el.querySelector('[data-archivo]').click(); }
-      if (!b.dataset.borrar || !confirm('¿Borrar este registro y su evidencia?')) return;
+      if (!b.dataset.borrar) return;
+      const pagado = apoyos.find((y) => y.id === b.dataset.borrar)?.cuenta_id;
+      if (!confirm('¿Borrar este registro y su evidencia?' + (pagado ? ' El pago se anula y el dinero vuelve a la cuenta.' : ''))) return;
       try {
         const x = apoyos.find((y) => y.id === b.dataset.borrar);
         await pedir(supabaseClient.from('apoyos_productor').delete().eq('id', x.id));
@@ -237,10 +249,14 @@
       e.preventDefault();
       const f = e.target;
       const d = Object.fromEntries(new FormData(f));
+      const valor = d.valor === '' ? null : Number(d.valor);
+      if (d.cuenta_id === 'no') d.cuenta_id = null;
+      else if (!(valor > 0)) return aviso('Escriba el valor que va a pagar.', true);
+      else if (!confirm(`¿Sacar ${usd(valor)} de ${cuentas.nombre(d.cuenta_id)}?`)) return;
       const boton = f.querySelector('[type="submit"]');
       boton.disabled = true;
       try {
-        await pedir(supabaseClient.from('apoyos_productor').insert([{ ...d, valor: d.valor === '' ? null : Number(d.valor) }]));
+        await pedir(supabaseClient.from('apoyos_productor').insert([{ ...d, valor }]));
         await recargar();
         aviso('Apoyo registrado. Puede agregar la evidencia en la lista de abajo.');
       } catch (err) { boton.disabled = false; aviso(err.message, true); }
