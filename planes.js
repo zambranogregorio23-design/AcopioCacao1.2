@@ -20,7 +20,7 @@
     ajustes: ['#tabAjustes'],
     asistente: ['#tabAsistente'],
     caja: ['#tabCaja'],
-    precios: ['div:has(> #cfgPrecioBase)', 'div:has(> #cfgPrecioCafe)', 'div:has(> #cfgPrecioPimienta)', 'div:has(> #cfgPrecioMaracuyaKg)'],
+    precios: ['#tabBolsa', 'div:has(> #cfgPrecioBase)', 'div:has(> #cfgPrecioCafe)', 'div:has(> #cfgPrecioPimienta)', 'div:has(> #cfgPrecioMaracuyaKg)'],
     agricultores: ['#tabAgricultores', '#tabApoyos'],
     cupos: ['.mod-cupo'],
     liquidaciones: ['#tabSri', '#tabFirma'],

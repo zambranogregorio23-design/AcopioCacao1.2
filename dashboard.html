@@ -271,6 +271,7 @@
         <button type="button" id="tabControl">Reporte de compras</button>
         <div class="grupo">Compras y acopio</div>
         <button type="button" id="tabComprar">Nueva compra</button>
+        <button type="button" id="tabBolsa">Precio de bolsa</button>
         <button type="button" id="tabFacturas">Facturas</button>
         <button type="button" id="tabRecepcion">Recibir de compradores</button>
         <button type="button" id="tabAgricultores">Agricultores</button>
@@ -1703,15 +1704,6 @@
                     <div><label>Cupo anual por hectárea (kg de cacao seco)</label><input type="number" step="0.01" id="cfgCupo" value="1300"></div>
                     <div><label>Bono por quintal de cacao seco (USD)</label><input type="number" step="0.01" id="cfgBono" value="3.17"></div>
                     <div><label>Kilos por quintal</label><input type="number" step="0.01" id="cfgKgQuintal" value="45.36"></div>
-                    <div class="border rounded-lg p-3 space-y-2" id="sugCaja">
-                        <p class="font-semibold text-sm">Precio sugerido según la bolsa de Nueva York</p>
-                        <label class="text-xs block">Bolsa de hoy (USD por tonelada)<input type="number" min="0" step="0.01" id="sugBolsa" placeholder="Ej: 5300"></label>
-                        <label class="text-xs block">Bolsa cuando se pagaron los precios de referencia<input type="number" min="0" step="0.01" id="sugRefBolsa"></label>
-                        <table class="w-full text-xs"><thead><tr><th class="text-left">Cacao</th><th class="text-left">Referencia</th><th class="text-right">Sugerido hoy</th></tr></thead><tbody id="sugTabla"></tbody></table>
-                        <p class="text-sm font-semibold" id="sugResultado"></p>
-                        <p class="text-xs text-gray-500" id="sugFecha"></p>
-                        <p class="text-xs text-gray-500">Es solo una sugerencia: no cambia ningún precio de compra.</p>
-                    </div>
                     <div><label>Precio base del día por quintal de 100 libras de cacao (USD)</label><input type="number" step="0.01" id="cfgPrecioBase" placeholder="Ej: 215.00"></div>
                     <div><label>Precio del día por quintal de 100 libras de cacao semiseco (USD)</label><input type="number" step="0.01" min="0" id="cfgPrecio_semiseco"></div>
                     <div><label>Precio del día por quintal de 100 libras de cacao escurrido (USD)</label><input type="number" step="0.01" min="0" id="cfgPrecio_escurrido"></div>
@@ -1720,7 +1712,6 @@
                     <div><label>Precio base del día por quintal de 100 libras de café (USD)</label><input type="number" step="0.01" id="cfgPrecioCafe" placeholder="Ej: 35.00"></div>
                     <div><label>Precio base del día por quintal de 100 libras de pimienta (USD)</label><input type="number" step="0.01" id="cfgPrecioPimienta" placeholder="Ej: 120.00"></div>
                     <div><label>Precio base del día por kilogramo de maracuyá (USD)</label><input type="number" step="0.01" id="cfgPrecioMaracuyaKg" placeholder="Ej: 0.50"></div>
-                    <label class="text-sm block"><input type="checkbox" id="cfgMostrarPrecio"> Mostrar a mis agricultores el precio sugerido según la bolsa (solo como referencia)</label>
                     <div>
                         <label>Cómo se aplica el descuento por humedad</label>
                         <select id="cfgDescuentoHumedad">
@@ -4944,8 +4935,6 @@ try {
                 document.getElementById('cfgPrecioCafe').value = config.precio_base_cafe ?? '';
                 document.getElementById('cfgPrecioPimienta').value = config.precio_base_pimienta ?? '';
                 document.getElementById('cfgPrecioMaracuyaKg').value = config.precio_maracuya_kg ?? '';
-                document.getElementById('cfgMostrarPrecio').checked = config.mostrar_precio_agricultor === true;
-                window.precioSugerido.cargar(config.calculo_precio);
                 ['semiseco', 'escurrido', 'baba', 'monilla'].forEach((k) => { document.getElementById('cfgPrecio_' + k).value = config.precios_cacao?.[k] || ''; });
                 document.getElementById('cfgDescuentoHumedad').value = config.descuento_humedad || 'peso';
             }
@@ -4968,8 +4957,6 @@ try {
                 precio_base_cafe: parseFloat(document.getElementById('cfgPrecioCafe').value || 0),
                 precio_base_pimienta: parseFloat(document.getElementById('cfgPrecioPimienta').value || 0),
                 precio_maracuya_kg: parseFloat(document.getElementById('cfgPrecioMaracuyaKg').value || 0),
-                mostrar_precio_agricultor: document.getElementById('cfgMostrarPrecio').checked,
-                calculo_precio: window.precioSugerido.datos(),
                 precios_cacao: Object.fromEntries(['semiseco', 'escurrido', 'baba', 'monilla'].map((k) => [k, parseFloat(document.getElementById('cfgPrecio_' + k).value) || 0])),
                 descuento_humedad: document.getElementById('cfgDescuentoHumedad').value,
                 ruc: document.getElementById('cfgRuc').value.trim() || null,
