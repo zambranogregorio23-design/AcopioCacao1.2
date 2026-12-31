@@ -23,7 +23,11 @@
     return `<span style="color:${d > 0 ? '#15803d' : '#b91c1c'};white-space:nowrap">${d > 0 ? '▲ subió' : '▼ bajó'} ${formato(Math.abs(d))}</span>`;
   }
 
-  async function modulo(el) {
+  let reloj = null;
+  let activa = false;
+  const TEXTO_ACTIVA = 'Activa: la cotización se actualiza sola mientras esta pantalla esté abierta.';
+
+  async function modulo(el, sinConsultar) {
     const { data: cfg, error } = await supabaseClient.from('configuracion_centro')
       .select('calculo_precio, mostrar_precio_agricultor').eq('centro_id', centroIdActual).maybeSingle();
     if (error) throw new Error(error.message);
@@ -44,6 +48,9 @@
         ${admin ? '<button type="button" class="btn" data-guardar>Guardar precio de bolsa</button>' : ''}
         <p data-mensaje role="status"></p>
       </div>
+      ${admin ? `<div class="caja space-y-2"><h3>Actualización automática</h3>
+        <p class="suave" data-auto>Pendiente: se activa al contratar el plan pagado de cotizaciones. Mientras tanto, anote la bolsa a mano.</p>
+        <button type="button" class="btn-outline px-3 py-1.5 text-xs" data-traer disabled>Actualizar desde la bolsa</button></div>` : ''}
       <div class="caja"><h3>Precio sugerido por quintal de 100 lb</h3>
         <div class="tabla"><table><thead><tr><th>Cacao</th><th>Referencia</th><th>Sugerido hoy</th><th>Cambio</th></tr></thead><tbody>
         ${FILAS.map(([k, t]) => `<tr><td>${t}</td><td><input type="number" min="0" step="0.01" data-ref="${k}" value="${refs[k]}" aria-label="Referencia ${t}" style="width:90px" ${no}></td><td style="font-weight:700" data-hoy="${k}">—</td><td data-cambio="${k}"></td></tr>`).join('')}
@@ -81,12 +88,29 @@
       const r = await supabaseClient.from('configuracion_centro').update({ calculo_precio: calculo, mostrar_precio_agricultor: ver }).eq('centro_id', centroIdActual).select('centro_id');
       if (r.error || !r.data?.length) { q('[data-mensaje]').textContent = 'No se pudo guardar. ' + (r.error?.message || 'Primero guarde los Ajustes de este centro.'); return; }
       historial = nuevoHistorial;
-      await modulo(el);
+      await modulo(el, true); // redibuja sin volver a pedir la cotización
       el.querySelector('[data-mensaje]').textContent = aviso;
     }
 
     el.oninput = pintar;
+    // con el plan activo trae la cotización al abrir y cada 15 minutos; queda una anotación por día
+    async function traer() {
+      const { data } = await supabaseClient.functions.invoke('precio-bolsa', { body: {} }).catch(() => ({}));
+      if (!data?.activo || !el.isConnected) return;
+      activa = true;
+      q('[data-traer]').disabled = false;
+      q('[data-auto]').textContent = data.error || TEXTO_ACTIVA;
+      const ultimo = historial[historial.length - 1];
+      if (!data.precio || ultimo?.bolsa === data.precio) return;
+      const hoy = fechaLocalEcuador();
+      const previos = ultimo && fechaLocalEcuador(new Date(ultimo.fecha)) === hoy ? historial.slice(0, -1) : historial;
+      await guardar([...previos, { fecha: new Date().toISOString(), bolsa: data.precio }].slice(-60), 'Cotización actualizada desde la bolsa.');
+    }
+    clearInterval(reloj);
+    if (admin) reloj = setInterval(() => { if (el.offsetParent) traer(); }, 15 * 60 * 1000);
+
     el.onclick = (e) => {
+      if (e.target.closest('[data-traer]')) traer();
       if (e.target.closest('[data-guardar]')) {
         const bolsa = parseFloat(q('[data-bolsa]').value) || 0;
         if (bolsa <= 0) { q('[data-mensaje]').textContent = 'Escriba la cotización de la bolsa.'; return; }
@@ -97,6 +121,8 @@
       if (quitar && confirm('¿Quitar esta cotización del historial?')) guardar(historial.filter((_, i) => i !== Number(quitar.dataset.quitar)), 'Cotización quitada.');
     };
     pintar();
+    if (admin && !sinConsultar) traer();
+    else if (admin && activa) { q('[data-traer]').disabled = false; q('[data-auto]').textContent = TEXTO_ACTIVA; }
   }
 
   window.moduloBolsa = modulo;
