@@ -89,7 +89,7 @@
     }
     el.innerHTML = `
       <div class="mod-titulo"><h2>${filtro() ? esc(nombreSucursal(filtro())) : 'Panel consolidado'}</h2>
-        <div class="filtros"><button class="btn pri" data-ir="tabComprar">+ Compra</button>${admin() ? '<button class="btn" data-ir="tabExportaciones">Embarque</button>' : ''}</div></div>
+        <div class="filtros">${admin() ? '<a class="btn" style="display:none" data-resumen target="_blank" rel="noopener">Resumen de hoy por WhatsApp</a>' : ''}<button class="btn pri" data-ir="tabComprar">+ Compra</button>${admin() ? '<button class="btn" data-ir="tabExportaciones">Embarque</button>' : ''}</div></div>
       <div class="kpis">
         <div class="kpi"><span>Compras de hoy</span><b>${usd(suma('total_hoy'))}</b><small>${num(suma('qq_hoy'))} qq · ${suma('compras_hoy')} compras</small></div>
         <div class="kpi"><span>Compras del mes</span><b>${usd(suma('total_mes'))}</b><small>${num(suma('qq_mes'))} qq</small></div>
@@ -104,6 +104,23 @@
         <div class="caja"><h3>Embarques en curso</h3>${(p.exportaciones || []).length ? p.exportaciones.map((e) => `<div class="fila"><span><b>${esc(e.codigo)}</b> ${esc(e.destino || '')} <span class="suave">ETA ${fecha(e.eta)}</span></span>${chip(ESTADOS_EXP, e.estado)}</div>`).join('') : '<p class="suave">No hay embarques en curso.</p>'}</div>
       </div>`;
     let filasCentros = [];
+    const resumen = el.querySelector('[data-resumen]');
+    if (resumen) {
+      // el enlace aparece cuando ya están los datos; si la consulta falla, no se envía un resumen a medias
+      const dia = fechaLocalEcuador();
+      const rango = rangoDiaEcuadorUTC(dia);
+      Promise.all([
+        pedir(db().from('documentos_comerciales').select('bodega_id, total_neto, efectivo, transferencia, estado_transferencia, documentos_detalle(producto_texto, peso_neto, unidad)')
+          .eq('anulada', false).in('tipo_documento', ['LIQUIDACION_COMPRA', 'FACTURA_COMPRA']).gte('fecha_emision', rango.inicio).lte('fecha_emision', rango.fin).limit(1000)),
+        window.offline ? window.offline.contarPendientes().catch(() => 0) : 0,
+      ]).then(([compras, sinSincronizar]) => {
+        const centros = sucursales.filter((x) => (filtro() ? x.id === filtro() : s.some((h) => h.id === x.id)))
+          .map((x) => ({ id: x.id, nombre: x.nombre, caja: Number(s.find((h) => h.id === x.id)?.caja || 0) }));
+        if (compras.length >= 1000 || !centros.length) return;
+        resumen.href = window.whatsapp.enlace('', window.whatsapp.resumenDelDia({ fecha: dia, centros, compras, sinSincronizar }));
+        resumen.style.display = '';
+      }).catch((x) => console.warn('[resumen del día]', x.message));
+    }
     async function porCentro(lista, desdeP, hastaP) {
       const gastos = await pedir(db().from('gastos').select('bodega_id, monto').gte('fecha', rangoDiaEcuadorUTC(desdeP).inicio).lte('fecha', rangoDiaEcuadorUTC(hastaP).fin));
       const { valores } = obtenerSnapshotRendimientoActual();

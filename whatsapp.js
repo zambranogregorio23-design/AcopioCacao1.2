@@ -29,5 +29,28 @@
       `Bono acumulado: ${usd(suma(validas, 'bono_acumulado'))}`].join('\n');
   }
 
-  window.whatsapp = { numero, enlace, comprobante, estadoDeCuenta };
+  // resumen para el dueño: lo comprado hoy por centro y lo que hay en caja
+  function resumenDelDia({ fecha, centros, compras, sinSincronizar }) {
+    const kgTexto = (kg, p) => { const enKg = /maracuy/i.test(p); return `${(enKg ? kg : kg / 45.359237).toLocaleString('es-EC', { maximumFractionDigits: 2 })} ${enKg ? 'kg' : 'qq'}`; };
+    const bloque = (titulo, lista, caja) => {
+      const suma = (fn) => lista.reduce((s, d) => s + Number(fn(d) || 0), 0);
+      const productos = new Map();
+      lista.forEach((d) => (d.documentos_detalle || []).forEach((l) => {
+        const kg = Number(l.peso_neto || 0) * (l.unidad === 'kg' ? 1 : 0.45359237);
+        const nombre = l.producto_texto || 'Otro';
+        productos.set(nombre, (productos.get(nombre) || 0) + kg);
+      }));
+      const pendiente = suma((d) => (d.estado_transferencia === 'realizada' ? 0 : d.transferencia));
+      return [`*${titulo}*`, lista.length ? `Compras: ${lista.length} · ${usd(suma((d) => d.total_neto))}` : 'Sin compras hoy.',
+        ...[...productos].map(([p, kg]) => `  - ${p}: ${kgTexto(kg, p)}`),
+        ...(lista.length ? [`Efectivo: ${usd(suma((d) => d.efectivo))}`, `Transferido: ${usd(suma((d) => d.transferencia) - pendiente)}`, `Por transferir: ${usd(pendiente)}`] : []),
+        `En caja ahora: ${usd(caja)}`].join('\n');
+    };
+    return [`Resumen del día ${dia(fecha)}`,
+      ...centros.map((c) => bloque(c.nombre, compras.filter((d) => d.bodega_id === c.id), c.caja)),
+      ...(centros.length > 1 ? [bloque('TOTAL', compras.filter((d) => centros.some((c) => c.id === d.bodega_id)), centros.reduce((s, c) => s + Number(c.caja || 0), 0))] : []),
+      ...(sinSincronizar ? [`Ojo: ${sinSincronizar} registro(s) de este equipo aún sin sincronizar no están incluidos.`] : [])].join('\n\n');
+  }
+
+  window.whatsapp = { numero, enlace, comprobante, estadoDeCuenta, resumenDelDia };
 })();
