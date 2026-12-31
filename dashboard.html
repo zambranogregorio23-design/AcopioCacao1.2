@@ -322,6 +322,17 @@
       </button>
     </div>
 
+    <div id="cajaNuevaCuenta" class="hidden border rounded-lg p-3 space-y-2 text-xs">
+      <p class="font-semibold text-sm">Agregar cuenta bancaria</p>
+      <label class="block">Nombre de la cuenta<input type="text" id="nuevoBancoNombre" maxlength="100" placeholder="Ej: Banco Pichincha corriente" class="w-full border rounded px-2 py-1.5"></label>
+      <label class="block">¿Para qué se va a usar?<input type="text" id="nuevoBancoUso" maxlength="120" list="usosCuenta" placeholder="Elija o escriba" class="w-full border rounded px-2 py-1.5"></label>
+      <datalist id="usosCuenta"><option value="Pagos a agricultores"><option value="Cobros de clientes y exportación"><option value="Sueldos y jornales"><option value="Gastos del centro"><option value="Ahorro o reserva"></datalist>
+      <label class="block">Número de cuenta<input type="text" id="nuevoBancoNumero" maxlength="40" inputmode="numeric" class="w-full border rounded px-2 py-1.5"></label>
+      <label class="block">Saldo actual ($)<input type="number" id="nuevoBancoSaldo" min="0" step="0.01" value="0" class="w-full border rounded px-2 py-1.5"></label>
+      <button type="button" id="btnCrearBanco" class="btn-outline px-3 py-1.5 font-semibold">Agregar cuenta</button>
+      <p id="mensajeBanco" class="font-medium"></p>
+    </div>
+
     <div class="overflow-x-auto">
       <table class="w-full text-xs text-left">
         <thead class="border-b text-gray-500">
@@ -343,6 +354,7 @@
     <form id="formEditarCuenta" class="hidden border rounded-lg p-3 space-y-2 text-xs">
       <p class="font-semibold">Editar cuenta</p>
       <label class="block">Nombre<input id="editCtaNombre" class="w-full border rounded px-2 py-1.5" required maxlength="100"></label>
+      <label class="block">¿Para qué se usa?<input id="editCtaUso" list="usosCuenta" class="w-full border rounded px-2 py-1.5" maxlength="120"></label>
       <label class="block">Número de cuenta<input id="editCtaNumero" class="w-full border rounded px-2 py-1.5" maxlength="40"></label>
       <label class="block">Límite de efectivo por operación ($)<input id="editCtaLimite" type="number" min="0" step="0.01" class="w-full border rounded px-2 py-1.5" required></label>
       <p class="text-gray-500">El saldo no se edita aquí: cambia solo con movimientos, para que la caja cuadre.</p>
@@ -634,7 +646,7 @@
   async function cargarCatalogosYListas() {
     const [resCtas, resBods, resTerceros, resMovs, resRoles] = await Promise.all([
       supabaseClient.from('cuentas_tesoreria')
-        .select('id, bodega_id, nombre, tipo, numero_cuenta, limite_efectivo_tx, saldo_actual, activa')
+        .select('id, bodega_id, nombre, tipo, numero_cuenta, uso, limite_efectivo_tx, saldo_actual, activa')
         .order('nombre'),
       supabaseClient.from('agencias_bodegas')
         .select('id, codigo, nombre').eq('activa', true).order('nombre'),
@@ -657,6 +669,7 @@
     cuentasTablaCache = resCtas.data || [];
     cuentasTesCache = cuentasTablaCache.filter(c => c.activa !== false);
     puedeEditarCuentas = (await supabaseClient.rpc('es_admin')).data === true;
+    document.getElementById('cajaNuevaCuenta')?.classList.toggle('hidden', !puedeEditarCuentas);
     bodegasTesCache = resBods.data || [];
     tercerosCache = resTerceros.data || [];
     movsTesCache = resMovs.data || [];
@@ -691,7 +704,7 @@
       tbodyCtas.innerHTML = cuentasTablaCache.length
         ? cuentasTablaCache.map(c => `
             <tr class="hover:bg-gray-50${c.activa === false ? ' opacity-60' : ''}">
-              <td class="py-2 pr-2 font-medium">${esc(c.nombre)}${c.activa === false ? ' <span class="text-gray-500">(desactivada)</span>' : ''}${c.numero_cuenta ? `<br><span class="text-gray-500">${esc(c.numero_cuenta)}</span>` : ''}</td>
+              <td class="py-2 pr-2 font-medium">${esc(c.nombre)}${c.activa === false ? ' <span class="text-gray-500">(desactivada)</span>' : ''}${c.uso ? `<br><span class="text-gray-600 font-normal">Para: ${esc(c.uso)}</span>` : ''}${c.numero_cuenta ? `<br><span class="text-gray-500">${esc(c.numero_cuenta)}</span>` : ''}</td>
               <td class="py-2 px-2">${esc(bodMap[c.bodega_id] || '-')}</td>
               <td class="py-2 px-2">${esc(c.tipo)}</td>
               <td class="py-2 px-2 text-right">${money(c.limite_efectivo_tx)}</td>
@@ -804,6 +817,7 @@
       cuentaEditando = c.id;
       document.getElementById('editCtaNombre').value = c.nombre;
       document.getElementById('editCtaNumero').value = c.numero_cuenta || '';
+      document.getElementById('editCtaUso').value = c.uso || '';
       document.getElementById('editCtaLimite').value = c.limite_efectivo_tx ?? 0;
       document.getElementById('editCtaMsg').textContent = '';
       formCta.classList.remove('hidden');
@@ -821,6 +835,7 @@
       const fallo = await cambiarCuenta(cuentaEditando, {
         nombre,
         numero_cuenta: document.getElementById('editCtaNumero').value.trim() || null,
+        uso: document.getElementById('editCtaUso').value.trim() || null,
         limite_efectivo_tx: limite
       });
       if (fallo) { msg.textContent = 'Error: ' + fallo; return; }
@@ -1668,16 +1683,6 @@
                     <p class="text-xs text-gray-500">El operador ve solo las compras, gastos, pagos y cierres que él registra hoy en ese centro.</p>
                     <button type="button" id="btnCrearUsuario" class="btn-outline w-full">Crear usuario</button>
                     <p id="mensajeUsuario" class="text-center text-sm"></p>
-                </div>
-            </div>
-            <div class="card">
-                <h2 class="text-base font-bold mb-3">Nueva cuenta bancaria</h2>
-                <div class="space-y-3">
-                    <div><label>Banco y nombre de la cuenta</label><input type="text" id="nuevoBancoNombre"></div>
-                    <div><label>Número de cuenta</label><input type="text" id="nuevoBancoNumero"></div>
-                    <div><label>Saldo actual ($)</label><input type="number" id="nuevoBancoSaldo" min="0" step="0.01" value="0"></div>
-                    <button type="button" id="btnCrearBanco" class="btn-outline w-full">Guardar cuenta</button>
-                    <p id="mensajeBanco" class="text-center text-sm"></p>
                 </div>
             </div>
             <div class="card">
@@ -4879,12 +4884,17 @@ try {
             const { error } = await supabaseClient.rpc('crear_cuenta_banco', {
                 p_nombre: document.getElementById('nuevoBancoNombre').value,
                 p_numero: document.getElementById('nuevoBancoNumero').value.trim() || null,
-                p_saldo_inicial: parseFloat(document.getElementById('nuevoBancoSaldo').value || 0)
+                p_saldo_inicial: parseFloat(document.getElementById('nuevoBancoSaldo').value || 0),
+                p_uso: document.getElementById('nuevoBancoUso').value.trim() || null
             });
             btn.disabled = false;
             msg.textContent = error ? 'Error: ' + error.message : 'Cuenta bancaria guardada.';
             msg.className = 'text-center text-sm ' + (error ? 'text-red-500' : 'text-green-600');
-            if (!error) ['nuevoBancoNombre', 'nuevoBancoNumero'].forEach(id => document.getElementById(id).value = '');
+            if (!error) {
+                ['nuevoBancoNombre', 'nuevoBancoNumero', 'nuevoBancoUso'].forEach(id => document.getElementById(id).value = '');
+                document.getElementById('nuevoBancoSaldo').value = '0';
+                document.getElementById('btnRefrescarTesoreria').click();
+            }
         });
 
         async function cargarAjustes() {
