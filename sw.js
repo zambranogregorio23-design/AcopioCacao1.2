@@ -2,7 +2,7 @@
 // AcopioCacao — Service Worker (Fase 3B.4 Final)
 // ============================================================
 
-const SW_VERSION = 'acopiocacao-v4-multisede-66';
+const SW_VERSION = 'acopiocacao-v4-multisede-67';
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const CDN_CACHE    = `${SW_VERSION}-cdn`;
 
@@ -15,7 +15,7 @@ const STATIC_ASSETS = [
   './manifest.json',
   './offline.js',
   './modulos.js',
-  './planes.js', './whatsapp.js',
+  './planes.js', './whatsapp.js', './evidencia.js',
   './soporte.js',
   './fincas.js',
   './eudr.js',

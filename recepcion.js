@@ -38,15 +38,18 @@
         <label class="text-xs block my-2">Observación<input type="text" maxlength="200" data-nota></label>
         <button type="button" class="btn-primary w-full py-2.5" data-guardar>Guardar recepción y comparar</button>` : '<p class="suave">Todavía no hay compradores móviles.</p>'}
       </div>
-      ${ultimo ? `<div class="caja"><h3>Resultado</h3><p class="text-sm mb-2 ${ultimo.faltante ? 'text-red-600' : 'text-green-600'}"><b>${ultimo.faltante ? 'Hay faltantes' : 'Sin faltantes'}</b> · ${ultimo.compras} compra(s)</p>${tablaDetalle(ultimo.detalle)}${notaInventario(ultimo.ajustes)}</div>` : ''}
+      ${ultimo ? `<div class="caja"><h3>Resultado</h3><p class="text-sm mb-2 ${ultimo.faltante ? 'text-red-600' : 'text-green-600'}"><b>${ultimo.faltante ? 'Hay faltantes' : 'Sin faltantes'}</b> · ${ultimo.compras} compra(s)</p>${tablaDetalle(ultimo.detalle)}${notaInventario(ultimo.ajustes)}<div data-evid="recepcion" data-ref="${esc(ultimo.id)}"></div></div>` : ''}
       <div class="caja"><h3>Recepciones registradas</h3>
         ${historial.length ? `<button type="button" class="btn-outline px-3 py-1 text-xs mb-2" data-excel>Excel</button>${historial.map((r) => `<div class="border-t pt-2 mt-2">
           <p class="text-sm"><b>${esc(r.comprador)}</b> <span class="text-xs text-gray-500">· ${cuando(r.fecha)} · recibió ${esc(r.recibio)}${r.centro ? ' en ' + esc(r.centro) : ''}</span>
           ${r.anulada ? `<b class="text-gray-500">Anulada: ${esc(r.motivo)}</b>` : r.faltante ? '<b class="text-red-600">Con faltante</b>' : '<b class="text-green-600">Conforme</b>'}</p>
           ${r.nota ? `<p class="text-xs text-gray-500">${esc(r.nota)}</p>` : ''}${tablaDetalle(r.detalle)}${r.anulada ? '' : notaInventario(r.ajustes)}
+          <button type="button" class="btn-outline px-3 py-1 text-xs mt-1" data-fotos="${esc(r.id)}">📷 Fotos</button>
           ${esAdmin && !r.anulada ? `<button type="button" class="btn-outline px-3 py-1 text-xs mt-1" data-anular="${esc(r.id)}">Anular</button>` : ''}</div>`).join('')}` : '<p class="suave">Sin recepciones.</p>'}
       </div>`;
 
+    window.evidencia?.pintar(el);
+    el.querySelectorAll('[data-fotos]').forEach((b) => b.addEventListener('click', () => window.evidencia.abrir(b, 'recepcion', b.dataset.fotos)));
     el.querySelector('[data-guardar]')?.addEventListener('click', async (ev) => {
       const quien = el.querySelector('[data-quien]').value;
       if (!quien) return alert('Elija el comprador.');

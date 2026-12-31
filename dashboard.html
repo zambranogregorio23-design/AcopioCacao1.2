@@ -1389,6 +1389,7 @@
                 <img id="ticketLogo" class="ticket-logo hidden" alt="Logo del centro de acopio">
                 <div class="ticket" id="ticketContenido"></div>
                 <div id="qrWrapTicket"><div id="qrContainer"></div></div>
+                <div id="evidTicket"></div>
                 <div class="flex space-x-2">
                     <button type="button" id="btnImprimirTicket" class="btn-primary flex-1 py-2.5">Imprimir ticket</button>
                     <button type="button" id="btnGuardarFactura" class="btn-outline flex-1 py-2.5">Guardar factura</button>
@@ -3254,6 +3255,9 @@ let ticketTexto = `${encabezadoCentro}TICKET DE COMPRA\n------------------------
 
             document.getElementById('ticketContenido').textContent = ticketTexto;
             document.getElementById('cardTicket').classList.remove('hidden');
+            const evid = document.getElementById('evidTicket');
+            evid.innerHTML = `<div data-evid="pesaje" data-ref="${ticketId}"></div>`;
+            window.evidencia.pintar(evid);
             const wa = document.getElementById('waTicket'); // queda visible aunque se guarde la factura
             wa.href = window.whatsapp.enlace(agricultorSeleccionado.telefono, window.whatsapp.comprobante(ticketTexto));
             wa.textContent = `Enviar comprobante por WhatsApp a ${agricultorSeleccionado.nombre}`;
@@ -4148,6 +4152,7 @@ try {
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button type="button" class="btn-outline py-2.5 text-sm font-semibold ${anulada || esPendiente ? 'opacity-50 pointer-events-none' : ''}" onclick="corregirFactura('${f.id}')">Corregir</button>
           <button type="button" class="btn-danger py-2.5 text-sm font-semibold ${anulada || esPendiente ? 'opacity-50 pointer-events-none' : ''}" onclick="anularFactura('${f.id}')">${anulada ? 'Anulada' : 'Anular'}</button>
+          <button type="button" class="btn-outline py-2.5 text-sm font-semibold col-span-2" onclick="window.evidencia.abrir(this,'pesaje','${f.id}')">📷 Fotos de la balanza</button>
         </div>
       </div>`;
   });
@@ -6172,6 +6177,7 @@ function renderizarNominaSectorizada() {
     <script src="./soporte.js"></script>
     <script src="./planes.js"></script>
 <script src="./whatsapp.js"></script>
+<script src="./evidencia.js"></script>
     <script src="./buscador.js"></script>
     <script src="./facturas-csv.js"></script>
     <script src="./cuentas.js"></script>

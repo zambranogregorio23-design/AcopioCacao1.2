@@ -175,13 +175,16 @@
         archivos.push([`documentos/${limpio(f.codigo)}/${limpio(d.tipo)}_${n}.${ext}`, new Uint8Array(await data.arrayBuffer())]);
       }
     }
+    try {
+      (await window.evidencia?.descargar('despacho', p.id) || []).forEach((bytes, i) => archivos.push([`fotos_despacho/foto_${i + 1}.jpg`, bytes]));
+    } catch (e) { faltan.push('No se pudieron adjuntar las fotos del despacho.'); }
     const geo = window.eudrGeojsonDatos(fincas);
     const celda = (v) => { let t = v == null ? '' : String(v); if (typeof v === 'string' && /^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     const filas = filasHoja(p);
     const cab = Object.keys(filas[0]);
     const excel = window.crearExcel([cab.join(','), ...filas.map((x) => cab.map((k) => celda(x[k])).join(','))].join('\n'));
     const leeme = [`Paquete EUDR del embarque ${p.embarque.codigo}`, `Exportador: ${p.exportador.nombre}`, `Generado: ${new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' })}`, '',
-      'expediente.html   resumen para leer o imprimir', 'fincas.geojson    coordenadas para el sistema de la UE (TRACES)', 'datos.xlsx        una fila por lote', 'documentos/       respaldos de cada finca', '',
+      'expediente.html   resumen para leer o imprimir', 'fincas.geojson    coordenadas para el sistema de la UE (TRACES)', 'datos.xlsx        una fila por lote', 'documentos/       respaldos de cada finca', 'fotos_despacho/   fotos del embarque, si se tomaron', '',
       `Lotes: ${p.lineas.length}   Fincas: ${fincas.length}   Con ubicación: ${geo.features.length}`, '',
       faltan.length ? 'PENDIENTES:' : 'Sin pendientes detectados por el sistema.', ...faltan.map((t) => '- ' + t)].join('\r\n');
     archivos.unshift(['LEEME.txt', leeme],
@@ -251,7 +254,7 @@
     const conPaquete = (boton, fn) => hacer(boton, async () => {
       const p = await pedir(db().rpc('eudr_paquete', { p: e.id }));
       if (!p.lineas.length) throw new Error('El embarque no tiene lotes.');
-      await fn(p);
+      await fn({ ...p, id: e.id });
     });
     z.querySelector('[data-paquete]')?.addEventListener('click', (ev) => conPaquete(ev.currentTarget, paqueteZip));
     z.querySelector('[data-geo]')?.addEventListener('click', (ev) => conPaquete(ev.currentTarget, (p) => window.eudrGeojson(`eudr_${p.embarque.codigo}`, fincasDe(p))));

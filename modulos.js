@@ -556,10 +556,12 @@
         <div><label>Valor de venta (USD)</label><input name="ingreso_usd" type="number" min="0" step="0.01" value="${Number(e.ingreso_usd)}"></div>
         ${admin() && abierto ? '<div><button class="btn" type="submit">Guardar datos</button></div>' : ''}</form>
         <div class="checks"><h3>Documentos</h3>${Object.entries(DOCS).map(([k, t]) => `<label><input type="checkbox" data-doc="${k}" ${e.documentos?.[k] ? 'checked' : ''} ${admin() && abierto ? '' : 'disabled'}> ${t}</label>`).join('')}</div></div>
+      <h3 style="margin-top:12px">Fotos del despacho</h3><div data-evid="despacho" data-ref="${e.id}"></div>
       <div id="extraExp"></div>
       <div id="eudrExp"></div>
     </div>`;
     const recargar = () => abrir('tabExportaciones');
+    window.evidencia?.pintar(z);
     z.querySelector('[data-cerrar]').addEventListener('click', () => { embarqueAbierto = null; z.innerHTML = ''; });
     z.querySelectorAll('[data-estado]').forEach((b) => b.addEventListener('click', () => {
       const estado = b.dataset.estado;
