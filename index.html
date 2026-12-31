@@ -238,6 +238,16 @@ if (!window.supabase) document.addEventListener('DOMContentLoaded', () => docume
         const DASHBOARD_URL =
             'https://zambranogregorio23-design.github.io/AcopioCacao1.2/dashboard.html';
 
+        // El propietario (superadmin) entra a su panel; los clientes entran al sistema.
+        async function destinoDeIngreso() {
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                const { data: perfil } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).single();
+                if (perfil?.rol === 'superadmin') return 'owner.html';
+            } catch (e) { /* sin conexión: se entra al sistema */ }
+            return DASHBOARD_URL;
+        }
+
         // ==========================================
         // ELEMENTOS DE LA INTERFAZ
         // ==========================================
@@ -371,7 +381,7 @@ if (!window.supabase) document.addEventListener('DOMContentLoaded', () => docume
 
                 if (data.session) {
 
-                    window.location.replace(DASHBOARD_URL);
+                    window.location.replace(await destinoDeIngreso());
 
                 }
 
@@ -414,7 +424,7 @@ if (!window.supabase) document.addEventListener('DOMContentLoaded', () => docume
                     throw error;
                 }
 
-                window.location.replace(DASHBOARD_URL);
+                window.location.replace(await destinoDeIngreso());
 
             } catch (error) {
 
