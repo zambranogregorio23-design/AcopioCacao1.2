@@ -262,5 +262,32 @@
     z.querySelector('[data-imprimir]')?.addEventListener('click', (ev) => conPaquete(ev.currentTarget, imprimirPaquete));
   }
 
-  window.eudr = { finca, embarque, mapa, conforme };
+  // ---------- documentos por vencer ----------
+  // de cada finca y tipo de documento cuenta el más nuevo: uno ya renovado no vuelve a avisar
+  function porVencer(documentos, hoy, dias = 60) {
+    const vigente = new Map();
+    documentos.forEach((d) => {
+      const clave = `${d.tercero_id}|${d.tipo}|${d.tipo === 'certificado' || d.tipo === 'otro' ? d.numero || '' : ''}`;
+      const previo = vigente.get(clave);
+      if (!previo || (d.vence || '9999') > (previo.vence || '9999')) vigente.set(clave, d);
+    });
+    const limite = new Date(Date.parse(hoy) + dias * 864e5).toISOString().slice(0, 10);
+    return [...vigente.values()].filter((d) => d.vence && d.vence <= limite).sort((a, b) => a.vence.localeCompare(b.vence));
+  }
+
+  async function avisoVencimientos(zona) {
+    const documentos = await pedir(db().from('finca_documentos').select('tercero_id, tipo, numero, vence, terceros_socios(razon_social, telefono, codigo_trazabilidad_finca)').eq('anulado', false).limit(1000));
+    const hoy = fechaLocalEcuador();
+    const lista = porVencer(documentos, hoy);
+    if (!lista.length) { zona.innerHTML = '<p class="suave">Ningún documento vence en los próximos 60 días.</p>'; return; }
+    zona.innerHTML = lista.map((d) => {
+      const t = d.terceros_socios || {};
+      const vencido = d.vence < hoy;
+      const texto = `Hola ${t.razon_social || ''}. Su documento «${TIPOS[d.tipo] || d.tipo}» ${vencido ? 'venció' : 'vence'} el ${dia(d.vence)}. Por favor acérquese con el documento renovado.`;
+      return `<div class="fila"><span><b>${esc(t.razon_social || '—')}</b> ${esc(t.codigo_trazabilidad_finca || '')}<br><span class="suave">${esc(TIPOS[d.tipo] || d.tipo)} · ${vencido ? 'venció' : 'vence'} el ${dia(d.vence)}</span></span>
+        <span>${chip(vencido ? 'Vencido' : 'Por vencer', vencido ? 'mal' : 'aviso')} <a class="btn" target="_blank" rel="noopener" href="${esc(window.whatsapp.enlace(t.telefono, texto))}">Avisar</a></span></div>`;
+    }).join('');
+  }
+
+  window.eudr = { finca, embarque, mapa, conforme, porVencer, avisoVencimientos };
 })();

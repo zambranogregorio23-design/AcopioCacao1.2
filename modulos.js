@@ -100,10 +100,13 @@
       <div class="caja"><div class="mod-titulo"><h3>Centros${filtro() ? '' : ' y consolidado'}</h3><div class="filtros"><label>Desde <input type="date" data-pdesde value="${panelDesde || inicioMesEcuador()}"></label><label>Hasta <input type="date" data-phasta value="${panelHasta || fechaLocalEcuador()}"></label><button type="button" class="btn" data-exp-centros>Exportar Excel</button><button type="button" class="btn" data-ir="tabControl">Ver por producto</button></div></div><p class="suave">Las fechas aplican a compras y gastos; stock y caja son los de hoy. Los quintales secos de cacao usan el rendimiento de la zona activa.</p><div class="overflow-x-auto" data-pcentros><p class="suave">Cargando…</p></div></div>
       <div class="dos">
         <div class="caja"><h3>Alertas</h3>${alertas.length ? alertas.map(([c, t]) => `<div class="fila"><span>${esc(t)}</span><span class="chip ${c}">Revisar</span></div>`).join('') : '<p class="suave">Sin alertas.</p>'}</div>
+        <div class="caja"><h3>Documentos de fincas por vencer</h3><div data-vencen><p class="suave">Revisando…</p></div></div>
         <div class="caja"><h3>Stock por estado</h3>${(p.estados || []).length ? p.estados.map((e) => `<div class="fila"><span>${esc(e.producto)} ${chip(ESTADOS_LOTE, e.estado)}</span><b>${num(e.cantidad)} qq</b></div>`).join('') : '<p class="suave">Sin lotes disponibles.</p>'}</div>
         <div class="caja"><h3>Embarques en curso</h3>${(p.exportaciones || []).length ? p.exportaciones.map((e) => `<div class="fila"><span><b>${esc(e.codigo)}</b> ${esc(e.destino || '')} <span class="suave">ETA ${fecha(e.eta)}</span></span>${chip(ESTADOS_EXP, e.estado)}</div>`).join('') : '<p class="suave">No hay embarques en curso.</p>'}</div>
       </div>`;
     let filasCentros = [];
+    const vencen = el.querySelector('[data-vencen]');
+    window.eudr.avisoVencimientos(vencen).catch(() => { vencen.innerHTML = '<p class="suave">No se pudo revisar (necesita Internet).</p>'; });
     const resumen = el.querySelector('[data-resumen]');
     if (resumen) {
       // el enlace aparece cuando ya están los datos; si la consulta falla, no se envía un resumen a medias
