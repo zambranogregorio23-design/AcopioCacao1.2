@@ -59,7 +59,7 @@
         ${verCobros || totalLocal ? `<div class="kpi"><span>Por cobrar a clientes</span><b>${usd(verCobrar.reduce((a, e) => a + e.saldo, 0) + totalLocal)}</b><small>${verCobrar.filter((e) => e.cobro_vence && e.cobro_vence < hoy()).length} embarque(s) vencido(s)</small></div>` : ''}</div>
       ${bf.html('cuentas', 'Por pagar usa la fecha de compra; los cobros registrados, la fecha del cobro.', verCobros ? [['vence', 'Por cobrar: vencimiento'], ['embarque', 'Por cobrar: registro del embarque']] : null)}
       <div id="zPago"></div>
-      <div class="caja"><h3>Por pagar</h3>${tabla(['Compra', 'Agricultor', 'Neto', 'Anticipo', 'Pagado', 'Saldo', ''], verPagar.map((p) => `<tr><td><b>${esc(p.numero)}</b><br><span class="suave">${fecha(p.fecha)} · ${esc(p.sucursal)}</span></td><td>${esc(p.productor)}</td><td>${usd(p.neto)}</td><td>${usd(p.anticipo)}</td><td>${usd(p.pagado)}</td><td><b>${usd(p.saldo)}</b></td><td>${paga ? `<button type="button" class="btn" data-pagar="${p.documento_id}">Pagar</button>` : ''}</td></tr>`), bf.activo('cuentas') ? 'No hay compras pendientes en esas fechas.' : 'No hay compras pendientes de pago.')}</div>
+      <div class="caja"><h3>Por pagar</h3>${paga && verPagar.length ? '<button type="button" class="btn" data-banco style="margin-bottom:8px">Lista para el banco (Excel)</button>' : ''}${tabla(['Compra', 'Agricultor', 'Neto', 'Anticipo', 'Pagado', 'Saldo', ''], verPagar.map((p) => `<tr><td><b>${esc(p.numero)}</b><br><span class="suave">${fecha(p.fecha)} · ${esc(p.sucursal)}</span></td><td>${esc(p.productor)}</td><td>${usd(p.neto)}</td><td>${usd(p.anticipo)}</td><td>${usd(p.pagado)}</td><td><b>${usd(p.saldo)}</b></td><td>${paga ? `<button type="button" class="btn" data-pagar="${p.documento_id}">Pagar</button>` : ''}</td></tr>`), bf.activo('cuentas') ? 'No hay compras pendientes en esas fechas.' : 'No hay compras pendientes de pago.')}</div>
       ${debenLocal.length ? `<div class="caja"><h3>Por cobrar de ventas locales</h3>${tabla(['Venta', 'Cliente', 'Total', 'Saldo', ''], debenLocal.map((v) => `<tr><td><b>${esc(v.numero)}</b><br><span class="suave">${fecha(v.fecha)} · ${esc(v.bodega)}</span></td><td>${esc(v.cliente)}</td><td>${usd(v.total)}</td><td><b>${usd(v.saldo)}</b></td><td>${paga ? `<button type="button" class="btn" data-local="${v.id}">Cobrar</button>` : ''}</td></tr>`), '')}</div>` : ''}
       ${verCobros ? `<div id="zCobro"></div>
       <div class="caja"><h3>Por cobrar de embarques</h3>${tabla(['Embarque', 'Cliente', 'Venta', 'Saldo', 'Vence', ''], verCobrar.map((e) => `<tr><td><b>${esc(e.codigo)}</b><br><span class="suave">${esc(e.forma_cobro || '')}</span></td><td>${esc(cliente(e.cliente_id))}</td><td>${usd(e.ingreso_usd)}</td><td><b>${usd(e.saldo)}</b></td><td>${fecha(e.cobro_vence)} ${e.cobro_vence && e.cobro_vence < hoy() ? chip('Vencido', 'mal') : ''}</td><td>${esAdmin() ? `<button type="button" class="btn" data-cobrar="${e.id}">Cobrar</button>` : ''}</td></tr>`), bf.activo('cuentas') ? 'No hay ventas pendientes en esas fechas.' : 'No hay ventas pendientes de cobro.')}</div>
@@ -68,6 +68,19 @@
     bf.conectar(el, 'cuentas', recargar);
     el.querySelectorAll('[data-local]').forEach((b) => b.addEventListener('click', () => window.abrirCobroVenta(b.dataset.local)));
 
+    el.querySelector('[data-banco]')?.addEventListener('click', (ev) => enviar(ev.currentTarget, async () => {
+      const boton = el.querySelector('[data-banco]');
+      // la consulta de pendientes no trae el código del agricultor: se toma de cada compra
+      const docs = [];
+      for (let i = 0; i < verPagar.length; i += 100) docs.push(...await pedir(db().from('documentos_comerciales').select('id, tercero_id').in('id', verPagar.slice(i, i + 100).map((p) => p.documento_id))));
+      const tercero = new Map(docs.map((d) => [d.id, d.tercero_id]));
+      const { filas, sinCuenta } = await window.cuentaAgricultor.listaDePagos(verPagar.map((p) => ({ ...p, tercero: tercero.get(p.documento_id) })));
+      const celda = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+      const cab = Object.keys(filas[0]);
+      descargarCSV(`pagos_banco_${hoy()}.csv`, [cab.join(','), ...filas.map((f) => cab.map((k) => celda(f[k])).join(','))].join('\n'));
+      boton.disabled = false;
+      aviso(`${filas.length} agricultor(es) en la lista${sinCuenta ? `; ${sinCuenta} sin cuenta registrada` : ''}. Después de transferir, registre cada pago con «Pagar».`, Boolean(sinCuenta));
+    }));
     el.querySelectorAll('[data-pagar]').forEach((b) => b.addEventListener('click', () => {
       const p = pagar.find((x) => x.documento_id === b.dataset.pagar);
       const z = el.querySelector('#zPago');

@@ -3900,9 +3900,11 @@ try {
                     <p><span class="text-gray-500">GPS:</span> <span class="font-semibold">${a.gps || '—'}</span></p>
                     <p><span class="text-gray-500">Certificación:</span> <span class="font-semibold">${a.estado_finca === 'certificada' ? ((a.certificaciones || []).join(', ') || 'Certificada') : 'Sin certificar'}</span></p>
                     <p><span class="text-gray-500">Estado:</span> <span class="font-semibold">${a.activo === false ? 'Inactivo' : 'Activo'}</span></p>
+                    <div id="cuentaPagos" class="border-t pt-2 space-y-2">Buscando cuenta…</div>
                     <a id="waCuenta" class="btn-outline block text-center py-2.5 hidden" target="_blank" rel="noopener">Enviar estado de cuenta por WhatsApp</a>
                 </div>`;
             modal.classList.remove('hidden');
+            window.cuentaAgricultor.ficha(document.getElementById('cuentaPagos'), a, ['superadmin', 'admin', 'operador'].includes(rolUsuario));
             // solo con la consulta completa: un estado de cuenta a medias confundiría al agricultor
             supabaseClient.from('facturas').select('fecha, neto, transferencia, estado_transferencia, bono_acumulado, anulada')
                 .eq('agricultor_id', id).order('fecha', { ascending: false }).limit(1000).then(({ data, error }) => {
@@ -6188,6 +6190,7 @@ function renderizarNominaSectorizada() {
     <script src="./planes.js"></script>
 <script src="./whatsapp.js"></script>
 <script src="./evidencia.js"></script>
+<script src="./cuenta-agricultor.js"></script>
     <script src="./buscador.js"></script>
     <script src="./facturas-csv.js"></script>
     <script src="./cuentas.js"></script>
