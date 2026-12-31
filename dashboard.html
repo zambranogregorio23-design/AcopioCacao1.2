@@ -1396,6 +1396,7 @@
                 </div>
                 <p id="mensajeCompra" class="text-center mt-3 text-sm hidden"></p>
             </div>
+            <a id="waTicket" class="btn-outline block text-center py-2.5 hidden" target="_blank" rel="noopener"></a>
         </section>
 
         <!-- ================= AGRICULTORES ================= -->
@@ -3253,6 +3254,10 @@ let ticketTexto = `${encabezadoCentro}TICKET DE COMPRA\n------------------------
 
             document.getElementById('ticketContenido').textContent = ticketTexto;
             document.getElementById('cardTicket').classList.remove('hidden');
+            const wa = document.getElementById('waTicket'); // queda visible aunque se guarde la factura
+            wa.href = window.whatsapp.enlace(agricultorSeleccionado.telefono, window.whatsapp.comprobante(ticketTexto));
+            wa.textContent = `Enviar comprobante por WhatsApp a ${agricultorSeleccionado.nombre}`;
+            wa.classList.remove('hidden');
 
           const qrContainer = document.getElementById('qrContainer');
 qrContainer.innerHTML = '';
@@ -3287,6 +3292,7 @@ document.getElementById('btnImprimirTicket').addEventListener('click', () => {
         document.getElementById('btnCerrarTicket').addEventListener('click', () => {
             if (ticketActual && !confirm('¿Cerrar el ticket sin guardar la factura?')) return;
             document.getElementById('cardTicket').classList.add('hidden');
+            document.getElementById('waTicket').classList.add('hidden');
             ticketActual = null;
         });
 
@@ -3885,8 +3891,17 @@ try {
                     <p><span class="text-gray-500">GPS:</span> <span class="font-semibold">${a.gps || '—'}</span></p>
                     <p><span class="text-gray-500">Certificación:</span> <span class="font-semibold">${a.estado_finca === 'certificada' ? ((a.certificaciones || []).join(', ') || 'Certificada') : 'Sin certificar'}</span></p>
                     <p><span class="text-gray-500">Estado:</span> <span class="font-semibold">${a.activo === false ? 'Inactivo' : 'Activo'}</span></p>
+                    <a id="waCuenta" class="btn-outline block text-center py-2.5 hidden" target="_blank" rel="noopener">Enviar estado de cuenta por WhatsApp</a>
                 </div>`;
             modal.classList.remove('hidden');
+            // solo con la consulta completa: un estado de cuenta a medias confundiría al agricultor
+            supabaseClient.from('facturas').select('fecha, neto, transferencia, estado_transferencia, bono_acumulado, anulada')
+                .eq('agricultor_id', id).order('fecha', { ascending: false }).limit(1000).then(({ data, error }) => {
+                    const boton = document.getElementById('waCuenta');
+                    if (error || !boton || document.getElementById('modalAgricultorTitulo').textContent !== a.nombre) return;
+                    boton.href = window.whatsapp.enlace(a.telefono, window.whatsapp.estadoDeCuenta(a, data || [], nombreTicket));
+                    boton.classList.remove('hidden');
+                });
             window.fotos?.pintar(document.getElementById('modalAgricultorContenido'));
         };
 
@@ -6156,6 +6171,7 @@ function renderizarNominaSectorizada() {
     <script src="./fechas.js"></script>
     <script src="./soporte.js"></script>
     <script src="./planes.js"></script>
+<script src="./whatsapp.js"></script>
     <script src="./buscador.js"></script>
     <script src="./facturas-csv.js"></script>
     <script src="./cuentas.js"></script>
