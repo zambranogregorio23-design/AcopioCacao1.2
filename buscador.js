@@ -26,6 +26,7 @@
     ['tabVentas', 'Registrar una venta local', 'vender venta exportadora cliente cobrar ganancia', '#seccionVentas [name=producto_id]'],
     ['tabUtilidad', 'Ver la utilidad del mes', 'ganancia perdida resultado rentabilidad ventas gastos sueldos'],
     ['tabBolsa', 'Ver el precio de bolsa y el sugerido', 'cotizacion nueva york cacao sugerencia subio bajo'],
+    ['tabProyeccion', 'Saber cuánto efectivo tener en caja', 'proyeccion dinero falta manana semana'],
     ['tabContratos', 'Crear contrato de venta', 'toneladas bolsa precio exportacion'],
     ['tabExportaciones', 'Crear o revisar un embarque', 'exportacion contenedor aduana documentos'],
     ['tabChocolate', 'Registrar un lote de chocolate', 'produccion receta porcentaje cacao merma grano'],
