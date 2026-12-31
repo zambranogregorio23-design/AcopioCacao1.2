@@ -793,7 +793,7 @@
 
         // ============ TICKETS ============
         function renderTickets() {
-            document.getElementById('headerActions').innerHTML = `<a href="https://remotedesktop.google.com/support" target="_blank" rel="noopener" class="btn-outline">Dar soporte remoto</a> <button onclick="formTicket()" class="btn-primary">+ Nuevo ticket</button>`;
+            document.getElementById('headerActions').innerHTML = `<button onclick="actualizarTickets()" class="btn-outline">Actualizar</button> <button onclick="formTicket()" class="btn-primary">+ Nuevo ticket</button>`;
             document.getElementById('content').innerHTML = `
                 <div class="card">
                     ${tickets.length === 0 ? '<p class="text-white/40 text-sm text-center py-8">No hay tickets.</p>' : `
@@ -807,6 +807,7 @@
                                     <td><span class="badge ${t.estado === 'cerrado' ? 'badge-gray' : t.estado === 'en_progreso' ? 'badge-gold' : 'badge-red'}">${esc(t.estado || 'abierto')}</span></td>
                                     <td class="text-white/50">${fmtDate(t.creado_en)}</td>
                                     <td class="text-right">
+                                        ${/sesion:([0-9a-f-]{36})/.test(t.descripcion || '') && t.estado !== 'cerrado' ? `<button class="btn-primary text-xs" onclick="verPantalla('${t.descripcion.match(/sesion:([0-9a-f-]{36})/)[1]}')">Ver pantalla</button>` : ''}
                                         <select onchange="cambiarEstadoTicket('${t.id}', this.value)" class="w-auto inline-block text-xs">
                                             <option value="abierto" ${t.estado === 'abierto' ? 'selected' : ''}>Abierto</option>
                                             <option value="en_progreso" ${t.estado === 'en_progreso' ? 'selected' : ''}>En progreso</option>
@@ -819,6 +820,7 @@
                 </div>
             `;
         }
+        async function actualizarTickets() { await loadAll(); renderSection(); }
         function formTicket() {
             const opts = empresas.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
             openModal('Nuevo ticket', `
@@ -871,5 +873,6 @@
         }
         init();
     </script>
+<script src="./soporte-ver.js"></script>
 </body>
 </html>
