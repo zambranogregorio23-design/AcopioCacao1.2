@@ -697,8 +697,9 @@
                             <tr>
                                 <td class="font-semibold text-white sticky left-0 bg-neon-panel">${esc(e.nombre)}</td>
                                 ${MODULOS_ALL.map(m => {
-                                    const activo = modulos.find(x => x.empresa_id === e.id && x.modulo === m)?.activo === true;
-                                    return `<td class="text-center"><input type="checkbox" ${activo ? 'checked' : ''} onchange="toggleModulo('${e.id}','${m}',this.checked)" class="w-4 h-4 cursor-pointer"></td>`;
+                                    const fijo = ['retenciones','soporte_preferencial'].includes(m);
+                                    const activo = fijo || modulos.find(x => x.empresa_id === e.id && x.modulo === m)?.activo !== false;
+                                    return `<td class="text-center"><input type="checkbox" ${activo ? 'checked' : ''} onchange="toggleModulo('${e.id}','${m}',this.checked)" ${fijo ? 'disabled title="Siempre activo"' : ''} class="w-4 h-4 cursor-pointer"></td>`;
                                 }).join('')}
                             </tr>`).join('')}
                         </tbody>

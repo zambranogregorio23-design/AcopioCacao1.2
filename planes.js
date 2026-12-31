@@ -1,0 +1,52 @@
+// Módulos del plan: el propietario los activa o desactiva por empresa en su panel.
+// Sin registro = activado. Aquí solo se ocultan pantallas y botones; no cambia ningún cálculo.
+(() => {
+  'use strict';
+  const PANTALLAS = {
+    compras: ['#tabComprar', '#tabFacturas', '#tabRecepcion'],
+    caja: ['#tabCaja'],
+    precios: ['div:has(> #cfgPrecioBase)', 'div:has(> #cfgPrecioCafe)', 'div:has(> #cfgPrecioPimienta)', 'div:has(> #cfgPrecioMaracuyaKg)'],
+    agricultores: ['#tabAgricultores', '#tabApoyos'],
+    cupos: ['.mod-cupo'],
+    liquidaciones: ['#tabSri', '#tabFirma'],
+    reportes: ['#tabControl', '#tabReportes', '#tabUtilidad'],
+    alertas: ['#tabAlertas'],
+    sucursales: ['#tabSucursales', '#tabTraslados'],
+    trazabilidad: ['#tabTrazabilidad', '#tabCampo'],
+    balanza: ['button[onclick*="Balanza"]'],
+  };
+  const CLAVE = 'modulos_bloqueados';
+  let bloqueados = [];
+  let ocultos = [];
+  const estilo = document.head.appendChild(document.createElement('style'));
+  window.planBloqueado = (m) => bloqueados.includes(m);
+  window.avisoPlan = () => alert('Esta función no está incluida en su plan. Comuníquese con AcopioCacao para activarla.');
+
+  function aplicar(lista) {
+    bloqueados = lista;
+    ocultos = lista.flatMap((m) => PANTALLAS[m] || []);
+    // una regla por selector: si un navegador no entiende alguno, las demás siguen
+    estilo.textContent = ocultos.map((s) => `${s}{display:none !important}`).join('\n');
+  }
+  // también frena los accesos que abren una pantalla oculta desde otro botón
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('button, a');
+    if (!b || !ocultos.some((s) => b.matches(s))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.avisoPlan();
+  }, true);
+
+  try { aplicar(JSON.parse(localStorage.getItem(CLAVE)) || []); } catch (e) { /* sin copia guardada */ }
+
+  async function consultar() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) return;
+    const { data, error } = await supabaseClient.rpc('modulos_bloqueados');
+    if (error || !Array.isArray(data)) return; // sin conexión: queda lo último que se supo
+    localStorage.setItem(CLAVE, JSON.stringify(data));
+    aplicar(data);
+  }
+  consultar().catch(() => {});
+  window.addEventListener('focus', () => consultar().catch(() => {}));
+})();

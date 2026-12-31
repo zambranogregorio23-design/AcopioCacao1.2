@@ -3829,8 +3829,8 @@ try {
                     </div>` : ''}
 
                     <div class="mt-3 text-xs text-gray-600">
-                        <p>Cupo: ${kgCacaoEntregado.toFixed(1)} kg de ${cupoKg.toFixed(1)} kg (${pctCupo.toFixed(0)}%) · Bono acumulado: $${bonoAcumulado.toFixed(2).replace('.', ',')}</p>
-                        <div class="w-full bg-gray-100 rounded-full h-2 mt-1 overflow-hidden">
+                        <p><span class="mod-cupo">Cupo: ${kgCacaoEntregado.toFixed(1)} kg de ${cupoKg.toFixed(1)} kg (${pctCupo.toFixed(0)}%) · </span>Bono acumulado: $${bonoAcumulado.toFixed(2).replace('.', ',')}</p>
+                        <div class="mod-cupo w-full bg-gray-100 rounded-full h-2 mt-1 overflow-hidden">
                             <div class="bg-[#4d7c2a] h-2 rounded-full" style="width:${pctCupo}%"></div>
                         </div>
                         <p class="mt-1 dato-centro">Meta mensual: ${metaMensual} qq · Entregado este mes: ${qqMes.toFixed(2)} qq · Pendiente: ${pendiente.toFixed(2)} qq · ${metaMensual > 0 ? '<span class="text-green-700 font-semibold">con meta</span>' : '<span class="text-red-600 font-semibold">sin meta</span>'}</p>
@@ -5218,6 +5218,7 @@ function imprimirTicketConMacGuardada(textoTicket) {
 
     // --- EXPORTACIONES ---
 function descargarCSV(nombreArchivo, contenido) {
+    if (window.planBloqueado?.('respaldo')) return window.avisoPlan();
     // se entrega como Excel (.xlsx) para que cada dato quede en su celda
     const blob = window.crearExcel(contenido);
     nombreArchivo = nombreArchivo.replace(/\.csv$/, '.xlsx');
@@ -6153,6 +6154,7 @@ function renderizarNominaSectorizada() {
     <script src="./contratos.js"></script>
     <script src="./excel.js"></script>
     <script src="./fechas.js"></script>
+    <script src="./planes.js"></script>
     <script src="./buscador.js"></script>
     <script src="./facturas-csv.js"></script>
     <script src="./cuentas.js"></script>

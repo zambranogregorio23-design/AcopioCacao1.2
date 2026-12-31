@@ -49,7 +49,7 @@
   // solo las pantallas que este usuario tiene en el menú
   const disponible = (id) => {
     const b = document.getElementById(id);
-    return Boolean(b) && !b.hidden && !b.classList.contains('hidden') && b.style.display !== 'none';
+    return Boolean(b) && !b.hidden && !b.classList.contains('hidden') && getComputedStyle(b).display !== 'none';
   };
   function opciones() {
     const menu = [...document.querySelectorAll('#appNav button[id]')].map((b) => [b.id, b.textContent.trim(), '']);
