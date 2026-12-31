@@ -9,6 +9,7 @@
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px">
       <span data-estado style="font-size:14px"></span>
       <span style="margin-left:auto"></span>
+      <button type="button" data-pedir style="background:#2563eb;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700">Pedir control</button>
       <button type="button" data-completa style="border:1px solid #2a4a38;color:#fff;border-radius:8px;padding:8px 14px">Pantalla completa</button>
       <button type="button" data-fin style="background:#dc2626;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700">Terminar</button>
     </div>
@@ -36,6 +37,7 @@
   function modo(si) {
     control = si;
     video.style.outline = si ? '4px solid #f59e0b' : 'none';
+    d.querySelector('[data-pedir]').style.display = si ? 'none' : '';
     d.querySelector('[data-modo]').textContent = si
       ? 'TIENE EL CONTROL: haga clic, escriba y use la rueda sobre la imagen. En las listas use las flechas arriba y abajo.'
       : 'Haga clic sobre la imagen para señalarle al cliente dónde tocar. Para manejarla, pídale que toque "Permitir control".';
@@ -125,6 +127,11 @@
     const i = d.querySelector('input');
     if (i.value.trim()) enviar({ t: 'nota', texto: i.value.trim() });
     i.value = '';
+  });
+  d.querySelector('[data-pedir]').addEventListener('click', () => {
+    if (!video.videoWidth) return;
+    enviar({ t: 'pedir-control' });
+    estado.textContent = 'Control pedido: el cliente debe tocar "Permitir control" en su barra.';
   });
   d.querySelector('[data-completa]').addEventListener('click', () => video.requestFullscreen?.());
 

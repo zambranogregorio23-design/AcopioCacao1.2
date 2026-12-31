@@ -2,7 +2,7 @@
 // AcopioCacao — Service Worker (Fase 3B.4 Final)
 // ============================================================
 
-const SW_VERSION = 'acopiocacao-v4-multisede-63';
+const SW_VERSION = 'acopiocacao-v4-multisede-64';
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const CDN_CACHE    = `${SW_VERSION}-cdn`;
 
@@ -177,18 +177,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4) Estáticos locales (mismo origen): cache-first con fallback a red
+  // 4) Estáticos locales (mismo origen): red primero con fallback a cache
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
+      // primero la red, para que las mejoras lleguen al recargar; sin Internet, la copia guardada
       const cache = await caches.open(STATIC_CACHE);
-      const cached = await cache.match(req);
-      if (cached) return cached;
       try {
-        const fresh = await fetch(req);
+        const fresh = await fetch(req, { cache: 'no-cache' });
         if (fresh && fresh.ok) cache.put(req, fresh.clone());
         return fresh;
       } catch (e) {
-        return new Response('', { status: 504, statusText: 'Offline' });
+        return (await cache.match(req)) || new Response('', { status: 504, statusText: 'Offline' });
       }
     })());
     return;

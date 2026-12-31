@@ -184,6 +184,10 @@
       if (sesion.par.remoteDescription) await sesion.par.addIceCandidate(m.c);
       else sesion.pendientes.push(m.c);
     }
+    if (m.t === 'pedir-control' && sesion.pantalla && !control) {
+      texto('El técnico pide el control. Si está de acuerdo, toque "Permitir control".');
+      barra.style.outline = '3px solid #2563eb';
+    }
     if (m.t === 'nota') texto('Soporte: ' + String(m.texto).slice(0, 200));
     if (control && ['clic', 'tecla', 'rueda'].includes(m.t)) {
       if (m.t === 'tecla') return tecla(String(m.k));
